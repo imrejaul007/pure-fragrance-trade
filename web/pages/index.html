@@ -1,0 +1,102 @@
+<section class="px-4 pt-10 pb-8 md:pt-16 md:pb-12">
+<div class="max-w-6xl mx-auto">
+<div class="text-xs font-semibold uppercase tracking-widest text-primary ink-primary mb-3">
+      Price checker · 4 US shops · 30 scents
+    </div>
+<h1 class="text-4xl md:text-5xl mb-3">Compare fragrance oil prices <span class="text-primary ink-primary">by scent.</span></h1>
+<p class="text-base-content/70 mb-6 max-w-2xl">Find a scent, compare prices per ounce and visit the shop with the best offer.</p>
+<form action="/oils" class="price-search flex gap-2 w-full max-w-2xl" method="GET" role="search">
+<div class="relative flex-1">
+<label class="sr-only" for="price-search-q">Search a scent</label>
+<input aria-label="Search a scent" autocomplete="off" class="input input-bordered input-lg w-full" id="price-search-q" name="q" placeholder='Try "lavender" or "vanilla"' type="search"/>
+<div class="absolute z-20 left-0 right-0 mt-1 text-left" id="search-suggest"></div>
+</div>
+<button class="btn btn-primary btn-lg hidden sm:inline-flex" type="submit">Compare</button>
+</form>
+<div class="mt-6">
+<div class="text-xs text-base-content/60 mb-2">Popular scents</div>
+<div class="flex flex-wrap gap-2">
+<a class="badge badge-outline badge-lg hover:border-primary" href="/oils/amber">Amber</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/coconut">Coconut</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/lavender">Lavender</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/mahogany-teakwood">Mahogany Teakwood</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/pink-sugar">Pink Sugar</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/sandalwood">Sandalwood</a><a class="badge badge-outline badge-lg hover:border-primary" href="/oils/vanilla">Vanilla</a>
+</div>
+</div>
+</div>
+</section>
+<section class="px-4 py-10 border-t border-base-300">
+<div class="max-w-6xl mx-auto">
+<div class="flex flex-wrap items-end justify-between gap-2 mb-5">
+<div>
+<div class="text-xs font-semibold uppercase tracking-widest text-primary ink-primary mb-1">Lowest recorded prices</div>
+<h2 class="text-2xl md:text-3xl">Lowest price per ounce, 16 oz bottles</h2>
+</div>
+<span class="inline-flex items-center gap-2 text-sm text-base-content/60"><span class="w-2 h-2 rounded-full bg-success"></span>Prices last checked Nov 14, 2026</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/lavender">
+<div class="card-body p-4 gap-1">
+<span class="font-normal">Lavender</span>
+<span class="text-sm text-base-content/60">The Flaming Candle Company</span>
+<span class="mt-1"><b class="text-2xl font-semibold tabular-nums text-primary ink-primary" title="Sold by volume (fl oz) and compared as 1 fl oz ≈ 1 oz">≈$1.27</b><span class="text-sm text-base-content/60">/oz · 16 fl oz</span></span>
+</div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/brown-sugar">
+<div class="card-body p-4 gap-1">
+<span class="font-normal">Brown Sugar</span>
+<span class="text-sm text-base-content/60">Wholesale Supplies Plus</span>
+<span class="mt-1"><b class="text-2xl font-semibold tabular-nums text-primary ink-primary" title="Sold by volume (fl oz) and compared as 1 fl oz ≈ 1 oz">≈$1.28</b><span class="text-sm text-base-content/60">/oz · 16 fl oz</span></span>
+</div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/coffee">
+<div class="card-body p-4 gap-1">
+<span class="font-normal">Coffee</span>
+<span class="text-sm text-base-content/60">The Flaming Candle Company</span>
+<span class="mt-1"><b class="text-2xl font-semibold tabular-nums text-primary ink-primary" title="Sold by volume (fl oz) and compared as 1 fl oz ≈ 1 oz">≈$1.35</b><span class="text-sm text-base-content/60">/oz · 16 fl oz</span></span>
+</div>
+</a>
+</div>
+</div>
+</section>
+<section class="px-4 py-10">
+<div class="max-w-6xl mx-auto">
+<div class="text-xs font-semibold uppercase tracking-widest text-primary ink-primary mb-1">Browse by family</div>
+<h2 class="text-2xl md:text-3xl mb-5">Scent families</h2>
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/gourmand">
+<div class="card-body p-4 gap-1"><span class="font-normal">Gourmand</span><span class="text-xs text-base-content/60">9 scents priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/floral">
+<div class="card-body p-4 gap-1"><span class="font-normal">Floral</span><span class="text-xs text-base-content/60">6 scents priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/woody">
+<div class="card-body p-4 gap-1"><span class="font-normal">Woody</span><span class="text-xs text-base-content/60">5 scents priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/fruity">
+<div class="card-body p-4 gap-1"><span class="font-normal">Fruity</span><span class="text-xs text-base-content/60">4 scents priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/oriental">
+<div class="card-body p-4 gap-1"><span class="font-normal">Oriental</span><span class="text-xs text-base-content/60">2 scents priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/citrus">
+<div class="card-body p-4 gap-1"><span class="font-normal">Citrus</span><span class="text-xs text-base-content/60">1 scent priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/fresh">
+<div class="card-body p-4 gap-1"><span class="font-normal">Fresh</span><span class="text-xs text-base-content/60">1 scent priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/musk">
+<div class="card-body p-4 gap-1"><span class="font-normal">Musk</span><span class="text-xs text-base-content/60">1 scent priced</span></div>
+</a>
+<a class="card bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/scents/spicy">
+<div class="card-body p-4 gap-1"><span class="font-normal">Spicy</span><span class="text-xs text-base-content/60">1 scent priced</span></div>
+</a>
+</div>
+</div>
+</section>
+<section class="px-4 pb-12">
+<div class="max-w-6xl mx-auto">
+<div class="text-xs text-base-content/60 mb-2">Also on Pure Fragrance Trade</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<a class="card bg-base-100 border border-base-300 hover:border-primary" href="/fragrance-oil-calculator"><div class="card-body p-4 text-sm">Fragrance calculator</div></a>
+<a class="card bg-base-100 border border-base-300 hover:border-primary" href="/suppliers"><div class="card-body p-4 text-sm">All 61 shops</div></a>
+<a class="card bg-base-100 border border-base-300 hover:border-primary" href="/data"><div class="card-body p-4 text-sm">Open data</div></a>
+</div>
+</div>
+</section>

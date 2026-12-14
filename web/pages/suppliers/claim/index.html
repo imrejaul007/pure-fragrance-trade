@@ -1,0 +1,76 @@
+<div class="max-w-2xl mx-auto px-4 py-12">
+<h1 class="text-3xl mb-2">List your business</h1>
+<p class="text-base-content/60 mb-8">Prepare a supplier listing and include a link to the business website. The first listing tier is free.</p>
+<div class="rounded-2xl bg-base-200 border border-base-300 p-6">
+<div id="rfq-result">
+<form action="/drafts" autocomplete="off" class="space-y-3" data-draft="/suppliers/claim" data-error-slot="#claim-error" method="post">
+<div aria-hidden="true" class="hidden">
+<label for="hp-claim">Fax number</label>
+<input aria-label="Fax number" autocomplete="off" id="hp-claim" name="fax_number" tabindex="-1" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-business">Business name</label>
+<input aria-label="Business name" class="input input-bordered w-full" id="claim-business" name="business_name" required="" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-website">Website</label>
+<input aria-label="Website" class="input input-bordered w-full" id="claim-website" name="website" placeholder="brambleberry.com" required="" type="text"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-contact">Your name</label>
+<input aria-label="Your name" autocomplete="name" class="input input-bordered w-full" id="claim-contact" name="contact_name" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-email">Email</label>
+<input aria-label="Email" autocomplete="email" class="input input-bordered w-full" id="claim-email" name="email" placeholder="you@yourbusiness.com" required="" type="email"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-country">
+              Country <span class="text-base-content/60 font-normal">(optional)</span>
+</label>
+<input aria-label="Country (optional)" autocomplete="country-name" class="input input-bordered w-full" id="claim-country" name="country" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="claim-sells">
+              What do you sell? <span class="text-base-content/60 font-normal">(optional)</span>
+</label>
+<input aria-label="What do you sell? (optional)" class="input input-bordered w-full" id="claim-sells" name="sells" placeholder="fragrance oils, soy wax, jars…" type="text"/>
+</div>
+</div>
+<fieldset class="pt-1">
+<legend class="block text-sm font-medium mb-2">What are you after?</legend>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<label class="cursor-pointer border border-base-300 rounded-lg p-3 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-base-100">
+<input aria-label="plan" checked="" class="radio radio-xs align-middle mr-1" name="plan" type="radio" value="free"/>
+<span class="text-sm font-medium">Free listing</span>
+<span class="block text-xs text-base-content/50 mt-1">Name, link, scents, MOQ.</span>
+</label>
+<label class="cursor-pointer border border-base-300 rounded-lg p-3 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-base-100">
+<input aria-label="plan" class="radio radio-xs align-middle mr-1" name="plan" type="radio" value="premium"/>
+<span class="text-sm font-medium">Premium</span>
+<span class="block text-xs text-base-content/50 mt-1">Logo, photos, full profile.</span>
+</label>
+<label class="cursor-pointer border border-base-300 rounded-lg p-3 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-base-100">
+<input aria-label="plan" class="radio radio-xs align-middle mr-1" name="plan" type="radio" value="featured"/>
+<span class="text-sm font-medium">Featured</span>
+<span class="block text-xs text-base-content/50 mt-1">Top of scent pages, homepage.</span>
+</label>
+</div>
+<p class="text-xs text-base-content/40 mt-2">Choose a plan to see how your request would look. No payment is taken.</p>
+</fieldset>
+<details class="text-sm">
+<summary class="cursor-pointer text-base-content/60">Anything else? (optional)</summary>
+<textarea aria-label="Minimum order, certifications, where you ship." class="textarea textarea-bordered w-full mt-2" id="claim-message" name="message" placeholder="Minimum order, certifications, where you ship." rows="3"></textarea>
+</details>
+<button class="btn btn-primary w-full sm:w-auto" type="submit">Save draft</button>
+<p class="text-xs text-base-content/40">Your details stay on this device.</p>
+<p class="text-xs mt-2 text-base-content/70">Saved in this browser only. Nothing will be sent.</p><div class="mt-2" role="status"></div></form>
+<div aria-live="polite" class="mt-2" id="claim-error"></div>
+</div>
+</div>
+</div>

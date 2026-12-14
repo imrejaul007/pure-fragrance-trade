@@ -1,0 +1,100 @@
+<nav aria-label="Breadcrumb" class="max-w-6xl mx-auto px-4 pt-6 text-sm breadcrumbs text-base-content/50">
+<ul>
+<li><a class="hover:text-base-content" href="/">Home</a></li>
+<li aria-current="page">Fragrance Oil Calculator</li>
+</ul>
+</nav>
+<div class="max-w-6xl mx-auto px-4 pt-6 pb-16">
+<header class="mb-6 md:mb-8">
+<div class="text-xs font-semibold uppercase tracking-widest text-primary ink-primary mb-2">Free tool</div>
+<h1 class="text-4xl md:text-5xl text-balance mb-3">Fragrance Oil Calculator for Candles, Soap &amp; More</h1>
+<p class="hidden sm:block text-base md:text-lg text-base-content/70 max-w-2xl">Enter the amount of base you have. The calculator uses a percentage of that base by weight.</p>
+</header>
+<section aria-label="Fragrance oil calculator" class="rounded-2xl border border-base-300 bg-base-200 shadow-sm overflow-hidden">
+<div class="grid lg:grid-cols-2">
+<div class="flex flex-col gap-5 p-5 md:p-8">
+<div>
+<label class="block text-sm font-medium mb-1.5" for="product">What are you making?</label>
+<select aria-label="What are you making?" class="select select-bordered w-full min-h-11" id="product">
+<option data-base="wax" data-load="8" data-max="10" data-min="6" value="candle">Candle (soy / paraffin wax)</option>
+<option data-base="wax" data-load="8" data-max="10" data-min="6" value="waxmelt">Wax melts</option>
+<option data-base="soap oils" data-load="4" data-max="5" data-min="3" value="cpsoap">Cold-process soap</option>
+<option data-base="soap base" data-load="2" data-max="3" data-min="1" value="mpsoap">Melt &amp; pour soap</option>
+<option data-base="lotion base" data-load="0.5" data-max="1" data-min="0.5" value="lotion">Lotion / cream</option>
+<option data-base="carrier (alcohol / oil)" data-load="15" data-max="20" data-min="10" value="perfume">Perfume / cologne</option>
+<option data-base="base liquid" data-load="2" data-max="5" data-min="1" value="spray">Room / linen spray</option>
+<option data-base="dry mix" data-load="2" data-max="3" data-min="1" value="bathbomb">Bath bomb</option>
+<option data-base="diffuser base" data-load="20" data-max="25" data-min="15" value="diffuser">Reed diffuser</option>
+</select>
+</div>
+<div class="grid grid-cols-3 gap-3">
+<div class="col-span-2">
+<label class="block text-sm font-medium mb-1.5" for="amount">Amount of <span id="base-label">wax</span></label>
+<input aria-label="Amount of wax" class="input input-bordered w-full" id="amount" inputmode="decimal" min="0" step="any" type="number" value="16"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1.5" for="unit">Unit</label>
+<select aria-label="Unit" class="select select-bordered w-full" id="unit">
+<option value="28.3495">oz</option>
+<option value="453.592">lb</option>
+<option value="1">g</option>
+<option value="1000">kg</option>
+<option value="1">ml</option>
+</select>
+</div>
+</div><label class="block my-4" hidden="" id="density-wrap">Base density (g/ml) <input aria-label="density" class="input input-bordered" id="density" min="0.001" step="any" type="number" value="1"/></label>
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="text-sm font-medium" for="load">Fragrance load</label>
+<span class="text-xs text-base-content/60" id="range-hint">Example range 6–10%</span>
+</div>
+<div class="flex items-center gap-3">
+<input aria-label="Fragrance load" class="input input-bordered w-28" id="load" inputmode="decimal" max="40" min="0" step="0.1" type="number" value="8"/>
+<span class="text-base-content/60">%</span>
+<button class="btn btn-ghost btn-sm min-h-11 ml-auto" id="reset-load" type="button">Reset</button>
+</div>
+</div>
+</div>
+<div class="flex flex-col justify-center gap-3 p-5 md:p-8 bg-base-100 border-t border-base-300 lg:border-t-0 lg:border-l">
+<div class="text-xs font-semibold uppercase tracking-widest text-base-content/60">Add this much fragrance oil</div>
+<div aria-live="polite" class="flex items-baseline gap-3 flex-wrap">
+<span class="text-5xl md:text-6xl font-light text-primary" id="result-g">—</span>
+<span aria-hidden="true" class="text-base-content/60">·</span>
+<span class="text-2xl md:text-3xl font-light" id="result-oz">—</span>
+</div>
+<p class="text-sm text-base-content/70" id="result-note"></p>
+<p class="text-sm text-base-content/60 pt-3 mt-1 border-t border-base-300">Example ranges only. Verify the exact fragrance and intended application before use.</p>
+</div>
+</div>
+</section>
+<nav aria-label="On this page" class="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
+<span class="text-base-content/60">How it works:</span>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#fragrance-load">Fragrance load</a>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#candles">Candles</a>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#soap">Soap</a>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#safe-rates">Safe maximums</a>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#ounces-vs-grams">Ounces vs grams</a>
+<a class="link link-primary ink-primary -mx-2 px-2 py-3" href="#faq">FAQ</a>
+</nav>
+<div class="mt-12 md:mt-16 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12 lg:items-start">
+<div class="max-w-4xl">
+<article class="prose"><h2 id="fragrance-load">How the calculation works</h2><p>Fragrance mass equals base mass multiplied by the selected percentage divided by 100. The result shows grams and ounces.</p><h2 id="candles">Candle example</h2><p>At 8% of 500 g of wax, the added oil weighs 40 g. The resulting 540 g mixture is about 7.41% oil by total weight.</p><h2 id="soap">Soap example</h2><p>At 2% of 250 g of base the result is 5 g. Check whether the recipe specifies raw oils or a ready-made base.</p><h2 id="safe-rates">Choosing a rate</h2><p>Presets illustrate the arithmetic. Consult your supplier before use. <a class="link ink-primary" href="/guides/fragrance-oil-usage-rates">Review the reference ranges</a>.</p><h2 id="ounces-vs-grams">Mass and volume</h2><p>One ounce by weight is approximately 28.35 g. For millilitres, replace the example density with the value for your actual base.</p><h2 id="faq">Frequently asked questions</h2><h3>Why does my formula give a different result?</h3><p>A percentage of the finished batch uses a different denominator. A 100 g final batch containing 8% oil has 92 g of base and 8 g of oil.</p></article>
+
+</div>
+<aside class="mt-16 lg:mt-0 lg:sticky lg:top-24 rounded-2xl border border-base-300 p-6">
+<h2 class="text-xl md:text-2xl mb-4">Go deeper</h2>
+<ul class="flex flex-col gap-3 text-sm">
+<li><a class="link link-primary ink-primary" href="/guides/fragrance-oil-usage-rates">Fragrance oil usage rates for every product</a></li>
+<li><a class="link link-primary ink-primary" href="/guides/fragrance-oil-usage-rates#how-much-fragrance-oil-per-pound-of-wax">How much fragrance oil per pound of wax</a></li>
+<li><a class="link link-primary ink-primary" href="/guides/fragrance-oil-per-pound-of-soap">How much fragrance oil per pound of soap</a></li>
+<li><a class="link link-primary ink-primary" href="/guides/best-fragrance-oils-for-candles">Best fragrance oils for candles</a></li>
+<li><a class="link link-primary ink-primary" href="/guides/best-fragrance-oils-for-soap-making">Best fragrance oils for soap making</a></li>
+</ul>
+<h2 class="text-xl md:text-2xl mt-8 mb-3">Ready to buy?</h2>
+<p class="text-sm text-base-content/70">
+        Browse <a class="link link-primary ink-primary" href="/suppliers">fragrance oil suppliers</a> or shop
+        <a class="link link-primary ink-primary" href="/scents">by scent family</a>.
+      </p>
+</aside>
+</div>
+</div>

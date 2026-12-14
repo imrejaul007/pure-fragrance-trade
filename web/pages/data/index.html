@@ -1,0 +1,98 @@
+<nav aria-label="Breadcrumb" class="max-w-6xl mx-auto px-4 pt-6 text-sm breadcrumbs text-base-content/50">
+<ul>
+<li><a class="hover:text-base-content" href="/">Home</a></li>
+<li aria-current="page">Data</li>
+</ul>
+</nav>
+<div class="max-w-5xl mx-auto px-4 py-12">
+<div class="mb-10 max-w-3xl">
+<div class="text-xs font-semibold uppercase tracking-widest text-primary mb-2">Open Data</div>
+<h1 class="text-3xl mb-4">Fragrance Oil Supplier Dataset</h1>
+<p class="text-lg text-base-content/80">Supplier locations, shipping information, order minimums and certifications drawn from the FragranceOils.com dataset.</p>
+<p class="mt-4 text-base-content/70">Download the original records under <a class="link ink-primary" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The directory display is adapted.</p>
+</div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+<div class="bg-base-200 rounded-xl p-5">
+<div class="text-3xl font-light text-primary">61</div>
+<div class="text-sm text-base-content/60 mt-1">active suppliers</div>
+</div>
+<div class="bg-base-200 rounded-xl p-5">
+<div class="text-3xl font-light text-primary">14</div>
+<div class="text-sm text-base-content/60 mt-1">countries</div>
+</div>
+<div class="bg-base-200 rounded-xl p-5">
+<div class="text-3xl font-light text-primary">14</div>
+<div class="text-sm text-base-content/60 mt-1">
+        of 61 publish <strong>no</strong> minimum order
+      </div>
+</div>
+<div class="bg-base-200 rounded-xl p-5">
+<div class="text-3xl font-light text-primary">4</div>
+<div class="text-sm text-base-content/60 mt-1">delisted, with reasons</div>
+</div>
+</div>
+<p class="text-sm text-base-content/60 mb-10">
+    41 of 61 (67%) publish certifications ·
+    48 of 61 (79%) state where they ship ·
+    47 of 61 (77%) publish a minimum order quantity.
+    Every figure on this page is counted from the file below, so you can recompute all of them.
+  </p>
+<div class="flex flex-wrap gap-3 mb-12">
+<a class="btn btn-primary" download="" href="/data/fragrance-oil-suppliers.csv">Download CSV</a>
+<a class="btn btn-outline" download="" href="/data/fragrance-oil-suppliers.json">Download JSON</a>
+<a class="btn btn-outline" href="https://github.com/MSeutin/fragrance-oils-supplier-data" rel="noopener">View on GitHub</a>
+<a class="btn btn-ghost" href="#methodology">How it was checked</a>
+</div>
+<div class="prose max-w-3xl">
+<h2 id="methodology">Methodology</h2>
+<p>The publisher checked each business against its website. The date in verified_at identifies that review. Empty fields indicate missing information. Minimums retain the units supplied by each business.</p>
+<h2 id="why-the-rejections-are-included">Why the rejections are included</h2>
+<p>The archive includes previous listings so that readers can trace what changed.</p>
+<p>Read each observation alongside its date. It describes a historical check.</p>
+<h2 id="delisted">Delisted suppliers</h2>
+</div>
+<div class="overflow-x-auto my-6">
+<div class="min-w-[42rem] divide-y divide-base-300 border border-base-300 rounded-xl">
+<div class="p-4">
+<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+<span class="font-medium">Aztec Candle &amp; Soap Making Supplies</span>
+<span class="text-xs text-base-content/50">checked 2026-08-05</span>
+</div>
+<p class="text-sm text-base-content/70 mt-1">No DNS A record; host did not resolve when checked on 2026-08-05.</p>
+</div>
+<div class="p-4">
+<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+<span class="font-medium">Gracefruit</span>
+<span class="text-xs text-base-content/50">checked 2026-08-05</span>
+</div>
+<p class="text-sm text-base-content/70 mt-1">No DNS A record; host did not resolve when checked on 2026-08-05.</p>
+</div>
+<div class="p-4">
+<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+<span class="font-medium">Jabonarium</span>
+<span class="text-xs text-base-content/50">checked 2026-08-05</span>
+</div>
+<p class="text-sm text-base-content/70 mt-1">Domain resolves and returns HTTP 200, but serves a 627-byte domain-listing page titled "jabonarium.com for sale" (checked 2026-08-05). No business operating at the domain.</p>
+</div>
+<div class="p-4">
+<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+<span class="font-medium">Plush Folly</span>
+<span class="text-xs text-base-content/50">checked 2026-08-05</span>
+</div>
+<p class="text-sm text-base-content/70 mt-1">Live business when checked on 2026-08-05 (HTTP 200). Sells perfumery courses, kits, and books; the site does not offer fragrance oils, so it is out of scope for this directory rather than closed.</p>
+</div>
+</div>
+</div>
+<div class="prose max-w-3xl">
+<h2 id="cite-this">Cite this dataset</h2>
+<p>Use the following attribution when sharing the original files.</p>
+</div>
+<div class="my-6 p-4 bg-base-200 rounded-xl font-mono text-sm break-words">FragranceOils.com, Fragrance Oil Supplier Dataset, CC BY 4.0, https://doi.org/10.5281/zenodo.22157303</div>
+<div class="prose max-w-3xl">
+<p>Archived at <a class="link ink-primary" href="https://doi.org/10.5281/zenodo.22157303">Zenodo</a> and mirrored on <a class="link ink-primary" href="https://github.com/MSeutin/fragrance-oils-supplier-data">GitHub</a>.</p>
+</div>
+<div class="prose max-w-3xl"><h2>Data fields</h2><p>Each record contains an identifier, business name, status, URL, location, order minimum, destinations, certifications, families, verification date and any removal note.</p></div>
+<div class="mt-12 pt-8 border-t border-base-300 max-w-3xl">
+<a class="link link-primary" href="/suppliers">Browse the supplier directory </a>
+</div>
+</div>

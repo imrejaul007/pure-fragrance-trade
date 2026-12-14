@@ -1,0 +1,350 @@
+<nav aria-label="Breadcrumb" class="max-w-6xl mx-auto px-4 pt-6 text-sm breadcrumbs text-base-content/50">
+<ul>
+<li><a class="hover:text-base-content" href="/">Home</a></li>
+<li aria-current="page">Compare prices</li>
+</ul>
+</nav>
+<div class="max-w-6xl mx-auto px-4 pt-4 pb-12">
+<h1 class="text-4xl md:text-5xl mb-2">Compare fragrance oil prices</h1>
+<p class="text-base-content/70 mb-6">Browse all 30 scents. Open a comparison to check prices by bottle size.</p>
+<form action="/oils" class="flex gap-2 max-w-xl mb-6" method="GET" role="search">
+<label class="sr-only" for="oils-q">Filter scents</label>
+<input aria-label="Filter scents" class="input input-bordered flex-1 min-w-0" id="oils-q" name="q" placeholder="Filter scents" type="search" value=""/>
+<button class="btn btn-primary" type="submit">Filter</button>
+</form><p class="mb-6" hidden="" id="empty">No matching scent. <a class="link ink-primary" href="/oils">Show all scents</a></p>
+<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+<li data-oil="amber">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/amber">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Amber</div>
+<div class="text-xs text-base-content/60">Oriental · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.39</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="banana">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/banana">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Banana</div>
+<div class="text-xs text-base-content/60">Fruity · 1 shop</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.93</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="bergamot">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/bergamot">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Bergamot</div>
+<div class="text-xs text-base-content/60">Citrus · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.20</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="brown sugar">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/brown-sugar">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Brown Sugar</div>
+<div class="text-xs text-base-content/60">Gourmand · 2 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.62</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="cashmere">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/cashmere">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Cashmere</div>
+<div class="text-xs text-base-content/60">Musk · 1 shop</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.33</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="cherry">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/cherry">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Cherry</div>
+<div class="text-xs text-base-content/60">Fruity · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.26</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="cinnamon">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/cinnamon">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Cinnamon</div>
+<div class="text-xs text-base-content/60">Spicy · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.17</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="coconut">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/coconut">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Coconut</div>
+<div class="text-xs text-base-content/60">Gourmand · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.00</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="coffee">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/coffee">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Coffee</div>
+<div class="text-xs text-base-content/60">Gourmand · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.03</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="cotton candy">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/cotton-candy">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Cotton Candy</div>
+<div class="text-xs text-base-content/60">Gourmand · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.73</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="diva">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/diva">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Diva</div>
+<div class="text-xs text-base-content/60">Floral · 2 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.55</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="gardenia">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/gardenia">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Gardenia</div>
+<div class="text-xs text-base-content/60">Floral · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.07</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="honey">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/honey">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Honey</div>
+<div class="text-xs text-base-content/60">Gourmand · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.27</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="honeysuckle">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/honeysuckle">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Honeysuckle</div>
+<div class="text-xs text-base-content/60">Floral · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.22</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="jasmine">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/jasmine">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Jasmine</div>
+<div class="text-xs text-base-content/60">Floral · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.33</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="lavender">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/lavender">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Lavender</div>
+<div class="text-xs text-base-content/60">Floral · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.83</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="leather">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/leather">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Leather</div>
+<div class="text-xs text-base-content/60">Woody · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.47</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="love spell">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/love-spell">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Love Spell</div>
+<div class="text-xs text-base-content/60">Fruity · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.11</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="mahogany teakwood">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/mahogany-teakwood">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Mahogany Teakwood</div>
+<div class="text-xs text-base-content/60">Woody · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.14</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="marshmallow">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/marshmallow">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Marshmallow</div>
+<div class="text-xs text-base-content/60">Gourmand · 2 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.41</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="nag champa">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/nag-champa">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Nag Champa</div>
+<div class="text-xs text-base-content/60">Oriental · 3 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.41</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="palo santo">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/palo-santo">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Palo Santo</div>
+<div class="text-xs text-base-content/60">Woody · 1 shop</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$3.96</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="patchouli">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/patchouli">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Patchouli</div>
+<div class="text-xs text-base-content/60">Woody · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.30</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="pink sugar">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/pink-sugar">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Pink Sugar</div>
+<div class="text-xs text-base-content/60">Gourmand · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.17</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="rose">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/rose">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Rose</div>
+<div class="text-xs text-base-content/60">Floral · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.10</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="sandalwood">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/sandalwood">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Sandalwood</div>
+<div class="text-xs text-base-content/60">Woody · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.88</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="strawberry">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/strawberry">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Strawberry</div>
+<div class="text-xs text-base-content/60">Fruity · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.17</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="vanilla">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/vanilla">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Vanilla</div>
+<div class="text-xs text-base-content/60">Gourmand · 4 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$0.93</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="vanilla bean">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/vanilla-bean">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">Vanilla Bean</div>
+<div class="text-xs text-base-content/60">Gourmand · 2 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.22</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+<li data-oil="white tea">
+<a class="card h-full bg-base-100 border border-base-300 transition-colors duration-150 hover:border-primary" href="/oils/white-tea">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div class="min-w-0">
+<div class="font-normal">White Tea</div>
+<div class="text-xs text-base-content/60">Fresh · 2 shops</div>
+</div>
+<div class="text-right whitespace-nowrap text-sm"><span class="text-base-content/60">from</span> <b class="tabular-nums">$1.37</b><span class="text-base-content/60">/oz</span><div class="text-xs text-base-content/60">400 oz pack</div></div>
+</div>
+</a>
+</li>
+</ul>
+<div class="mt-8">
+<p class="flex items-start gap-2 text-sm text-base-content/70">Prices exclude delivery. Some shop links use the source directory’s affiliate redirects.</p>
+</div>
+</div>

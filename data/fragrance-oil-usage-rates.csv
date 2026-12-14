@@ -1,0 +1,19 @@
+# Fragrance Oil Usage Rates by Product — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+# Cite as: FragranceOils.com, Fragrance Oil Usage Rates by Product, CC BY 4.0, https://fragranceoils.com/guides/fragrance-oil-usage-rates
+# These are working starting ranges, not permissions. The hard ceiling for any specific fragrance oil is the IFRA certificate for that oil in the product category you are making; where the certificate is lower than a range here, the certificate wins. ifra_category is the IFRA product category the application falls into (4 fine fragrance, 5 leave-on, 9 rinse-off, 12 non-skin-contact). basis states what the percentage is calculated on — getting that wrong is the most common dosing error, especially in soap, where it is the weight of your oils and not the finished bar.
+application,min_percent,max_percent,ifra_category,basis,notes
+Candles,6,10,12,weight of wax,"About 1.3 oz per pound of wax at 8%. The wax's maximum load is usually the binding limit, not skin safety."
+Wax melts,6,10,12,weight of wax,Often run toward the top of the range; no wick to clog.
+Cold-process soap,3,5,9,weight of oils,"About 0.5-0.8 oz per pound of oils. Calculate on oils, never on total batch weight."
+Hot-process soap,3,5,9,weight of oils,"Added after the cook, off the heat, so less scent burns off."
+Melt-and-pour soap,1,3,9,weight of base,Limit is physical: the base cannot bind much oil. Overloading causes weeping.
+Liquid soap,1,3,9,diluted weight,Added after dilution and cooling; may need a solubilizer to stay clear.
+Bath bombs,1,3,9,weight of dry base,Kept low because fragrance disperses into water contacting the whole body.
+Bath salts,1,3,9,weight of salts,Blend evenly so the oil does not pool.
+Body wash / shower gel,1,4,9,total weight,"Rinse-off, but broad skin contact."
+Lotion and leave-on,0.5,1,5,total weight,Strictest limits; the fragrance sits on skin for hours. Go lower for face products.
+Roll-on perfume oil,10,15,4,total weight,"Applied to small pulse points rather than large areas, which is why the number is high."
+Eau de parfum (alcohol),15,20,4,total weight,Fine-fragrance limits still apply per material.
+Eau de toilette (alcohol),5,15,4,total weight,Fine-fragrance limits still apply per material.
+Room / linen spray,1,5,12,total weight,Needs a solubilizer such as polysorbate 20. Keep linen sprays at the lower end.
+Reed diffuser,15,25,12,weight of base,High ratio needed to throw scent through the reeds; no skin contact.

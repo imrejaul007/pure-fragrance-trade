@@ -1,0 +1,24 @@
+[Unit]
+Description=Pure Fragrance Trade directory
+After=network.target
+
+[Service]
+Type=simple
+User=pure-fragrance-trade
+Group=pure-fragrance-trade
+WorkingDirectory=/opt/pure-fragrance-trade/current
+Environment=PFT_DB=/var/lib/pure-fragrance-trade/directory.sqlite3
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/pure-fragrance-trade/current/venv/bin/gunicorn --bind 127.0.0.1:18643 --workers 2 --timeout 30 --access-logfile - --access-logformat "%%(m)s %%(U)s %%(s)s" directory:application
+Restart=on-failure
+RestartSec=4
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ReadOnlyPaths=/var/lib/pure-fragrance-trade
+
+[Install]
+WantedBy=multi-user.target

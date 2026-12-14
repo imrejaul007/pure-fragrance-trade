@@ -1,0 +1,90 @@
+<nav aria-label="Breadcrumb" class="max-w-6xl mx-auto px-4 pt-6 text-sm breadcrumbs text-base-content/50">
+<ul>
+<li><a class="hover:text-base-content" href="/">Home</a></li>
+<li><a class="hover:text-base-content" href="/suppliers-in">By Country</a></li>
+<li aria-current="page">Canada</li>
+</ul>
+</nav>
+<div class="max-w-6xl mx-auto px-4 py-12">
+<div class="mb-10 max-w-2xl">
+<div class="flex items-center gap-3 mb-2">
+<span class="text-3xl">🇨🇦</span>
+<h1 class="text-3xl">Fragrance Oil Suppliers in Canada</h1>
+</div>
+<p class="text-base-content/60">3 suppliers based in Canada. The most frequently listed families are Citrus, Floral, Fresh, Fruity, Gourmand. Check dispatch location and freight with each business.</p>
+</div>
+<div class="flex flex-wrap justify-center gap-5 mb-16">
+[[supplier:new-directions-aromatics]][[supplier:saffire-blue]][[supplier:voyageur-soap-candle]]
+</div>
+<article class="prose max-w-4xl mb-16"><h2>Comparing suppliers in Canada</h2><p>These listings include 3 suppliers with published destinations. Ask for a quote to your postal code and confirm the dispatch warehouse.</p><ul><li><a class="link ink-primary" href="/suppliers/new-directions-aromatics">New Directions Aromatics</a> · 1 oz</li><li><a class="link ink-primary" href="/suppliers/saffire-blue">Saffire Blue</a> · 1 oz</li><li><a class="link ink-primary" href="/suppliers/voyageur-soap-candle">Voyageur Soap &amp; Candle</a> · 1 oz</li></ul></article>
+<section class="max-w-2xl">
+<h2 class="text-2xl mb-6">Frequently asked questions</h2>
+<div class="flex flex-col gap-3">
+<div class="collapse collapse-arrow bg-base-100 border border-base-300">
+<input aria-label="How many businesses are listed?" type="checkbox"/>
+<div class="collapse-title font-medium">How many businesses are listed?</div>
+<div class="collapse-content text-base-content/70"><p>3 active records in Canada appear in this snapshot.</p></div>
+</div>
+<div class="collapse collapse-arrow bg-base-100 border border-base-300">
+<input aria-label="Which suppliers publish a minimum?" type="checkbox"/>
+<div class="collapse-title font-medium">Which suppliers publish a minimum?</div>
+<div class="collapse-content text-base-content/70"><p>New Directions Aromatics, Saffire Blue, Voyageur Soap &amp; Candle</p></div>
+</div>
+<div class="collapse collapse-arrow bg-base-100 border border-base-300">
+<input aria-label="Which scents are widely listed?" type="checkbox"/>
+<div class="collapse-title font-medium">Which scents are widely listed?</div>
+<div class="collapse-content text-base-content/70"><p>Citrus, Floral, Fresh, Fruity, Gourmand. Availability depends on the supplier and grade.</p></div>
+</div>
+
+</div>
+</section>
+<section class="py-12 px-4">
+<div class="max-w-3xl mx-auto p-6 rounded-2xl bg-base-200 border border-base-300">
+<h2 class="text-xl mb-1">Need a supplier who ships here?</h2>
+<p class="text-sm text-base-content/60 mb-5">Prepare a brief with the product type, volume and destination for a supplier quote.</p>
+<div id="rfq-result">
+<form action="/drafts" autocomplete="off" class="space-y-3" data-draft="/rfq" data-error-slot="#rfq-error" method="post">
+<div aria-hidden="true" class="hidden">
+<label for="hp-rfq">Website</label>
+<input aria-label="Website" autocomplete="off" id="hp-rfq" name="website" tabindex="-1" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-sm font-medium mb-1" for="rfq-name">Your name</label>
+<input aria-label="Your name" autocomplete="name" class="input input-bordered w-full" id="rfq-name" name="name" required="" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="rfq-email">Email</label>
+<input aria-label="Email" autocomplete="email" class="input input-bordered w-full" id="rfq-email" name="email" placeholder="you@example.com" required="" type="email"/>
+</div>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="rfq-product">What are you looking for?</label>
+<input aria-label="What are you looking for?" class="input input-bordered w-full" id="rfq-product" name="product_type" placeholder="e.g. vanilla fragrance oil for soy candles, IFRA certified" required="" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="block text-sm font-medium mb-1" for="rfq-quantity">
+            Roughly how much? <span class="text-base-content/60 font-normal">(optional)</span>
+</label>
+<input aria-label="Roughly how much? (optional)" class="input input-bordered w-full" id="rfq-quantity" name="quantity" placeholder="e.g. 5kg to start" type="text"/>
+</div>
+<div>
+<label class="block text-sm font-medium mb-1" for="rfq-country">
+            Ship to <span class="text-base-content/60 font-normal">(optional)</span>
+</label>
+<input aria-label="Ship to (optional)" autocomplete="country-name" class="input input-bordered w-full" id="rfq-country" name="country" placeholder="e.g. United Kingdom" type="text"/>
+</div>
+</div>
+<details class="text-sm">
+<summary class="cursor-pointer text-base-content/60">Anything else? (optional)</summary>
+<textarea aria-label="Certifications you need, deadlines, anything a supplier should know." class="textarea textarea-bordered w-full mt-2" id="rfq-message" name="message" placeholder="Certifications you need, deadlines, anything a supplier should know." rows="3"></textarea>
+</details>
+<button class="btn btn-primary w-full sm:w-auto" type="submit">Save draft</button>
+<p class="text-xs text-base-content/40">No information is sent to suppliers in this private preview.</p>
+<p class="text-xs mt-2 text-base-content/70">Saved in this browser only. Nothing will be sent.</p><div class="mt-2" role="status"></div></form>
+<div aria-live="polite" class="mt-2" id="rfq-error"></div>
+</div>
+</div>
+</section>
+</div>
