@@ -173,9 +173,44 @@ class RequestView:
                 vals=['; '.join(r[k]) if isinstance(r[k],list)else str(r[k]or '')for k in fields]
                 w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
             return 'text/csv',buf.getvalue()
-        if p.startswith('/api/'):
-            if p=='/api/suppliers':out=[x for x in self.shops.values()if not q.get('country')or x['country'].lower()==q['country'].lower()]
-            elif p=='/api/prices':out=[dict(x,currency='USD') for x in self.prices if (not q.get('scent')or x['scent'].split('/')[-1]==q['scent'].split('/')[-1])and x['checked']>=q.get('from','') and (not q.get('supplier')or q['supplier']==x['supplier'])]
+        if p=='/api' or p.startswith('/api/'):
+            if p=='/api/suppliers':
+                country=destination(q.get('country',''))
+                out=[x for x in self.shops.values() if
+                     (not country or destination(x['country'])==country) and ships_to(x,q.get('ships',''))]
+            elif p in ('/api/prices','/api/prices/history'):
+                scent=q.get('scent','').casefold().removeprefix('/oils/')
+                supplier=q.get('supplier','').casefold()
+                if scent and '/oils/'+scent not in self.scents:
+                    self.headers.append(('X-Filter-Result','unknown-scent'))
+                if supplier and supplier not in self.shops:
+                    self.headers.append(('X-Filter-Result','unknown-supplier'))
+                history=p.endswith('/history')
+                source=observations(self.db,self.cat,self.shops)[::-1] if history else self.prices
+                if q.get('from'):date.fromisoformat(q['from'])
+                check(q.get('unit','') in ('','oz','fl oz'))
+                check(q.get('status','') in ('','available','historical','stale','unavailable'))
+                out=[x for x in source if (not scent or x['scent']=='/oils/'+scent)
+                     and x['checked']>=q.get('from','') and (not supplier or supplier==x['supplier'])
+                     and all(not q.get(key) or q[key]==x[key] for key in ('unit','sku','pack','status'))]
+                if history:
+                    latest={(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) for x in self.prices if x['current']}
+                    for x in out:
+                        x['current']=(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) in latest
+            elif p=='/api':
+                return 'application/json',json.dumps({
+                    'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
+                    'endpoints':{'/api/suppliers':'country = listed location. ships = explicit reported destination. Worldwide is separate.',
+                    '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
+                    '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
+                    '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',
+                    '/api/search':'q = text','/api/countries':'Supplier locations','/api/families':'Scent families',
+                    '/api/guides':'Buying guides','/api/recipes':'Concentrate studies'},
+                    'filters':['scent','supplier','pack','unit','sku','from','status'],
+                    'example':'/api/prices?scent=amber&unit=fl%20oz',
+                    'empty':'An unknown scent or supplier sets X-Filter-Result on an empty array.',
+                    'units':'USD cents per pack and per stated unit, rounded half up. Compare mass and volume separately.',
+                    'actions':'Read-only data. Use the directory forms for enquiries. A saved request is not a supplier response.'})
             elif p=='/api/scents':out=list(self.scents.values())
             elif p=='/api/countries':out=self.countries
             elif p=='/api/families':out=self.families
@@ -213,11 +248,11 @@ def serve(info,start,catfile):
                 if isinstance(err,Status):status,message=err.args
                 else:
                     status=422;message=str(err) if type(err)==ValueError and len(str(err))<450 and 'invalid literal' not in str(err) else 'Check the supplied fields or existing records.'
-                if p.startswith('/api/'):
+                if p=='/api' or p.startswith('/api/'):
                     kind='application/json';result=json.dumps({'error':'Missing endpoint or invalid query','status':status})
                     headers=v.headers
                 v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
-                if not p.startswith('/api/'):
+                if p!='/api' and not p.startswith('/api/'):
                     v.code=status;kind='text/html';result=v.layout(sub(message)+'<button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
             headers=v.headers
     except Exception:

@@ -40,8 +40,8 @@ class DirectoryTest(unittest.TestCase):
         with closing(sqlite3.connect(app.DB)) as db:
             self.assertEqual(db.execute('pragma integrity_check').fetchone()[0],'ok')
             self.assertEqual(db.execute('select count(*) from imports').fetchone()[0],1)
-            self.assertEqual(db.execute('select count(*) from internal_links').fetchone()[0],4156)
-            self.assertEqual(db.execute('select count(*) from prices where approx=1').fetchone()[0],237)
+            self.assertEqual(db.execute('select count(*) from internal_links').fetchone()[0],len(app.load('links')))
+            self.assertEqual(db.execute('select count(*) from prices where approx=1').fetchone()[0],sum('≈' in row['per unit'] for row in app.load('prices')))
     def test_public_pages(self):
         urls=[i['path']for i in app.load('pages')]+['/drafts','/audit.html']
         self.assertEqual(len(set(urls)),166)

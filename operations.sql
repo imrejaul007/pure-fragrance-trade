@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS revisions(
 CREATE INDEX IF NOT EXISTS latest ON revisions(kind,subject,state,id);
 CREATE TABLE IF NOT EXISTS offers(
  revision INTEGER REFERENCES revisions, scent TEXT, supplier TEXT, pack TEXT, cents INTEGER, date TEXT,
- sku TEXT, url TEXT, status TEXT, PRIMARY KEY(revision,scent,supplier,pack));
+ sku TEXT, url TEXT, status TEXT, PRIMARY KEY(revision,scent,supplier,pack,sku));
 CREATE TABLE IF NOT EXISTS events(day TEXT, event TEXT, route TEXT, count INTEGER DEFAULT 1,
  PRIMARY KEY(day,event,route));
 CREATE TABLE IF NOT EXISTS actions(id INTEGER PRIMARY KEY, actor INTEGER, verb TEXT, ref TEXT, created INTEGER);
@@ -35,4 +35,4 @@ CREATE TABLE IF NOT EXISTS limits(key TEXT, window INTEGER, count INTEGER, PRIMA
 CREATE TABLE IF NOT EXISTS bills(shop TEXT PRIMARY KEY, customer TEXT UNIQUE, subscription TEXT, state TEXT, updated INTEGER);
 CREATE TABLE IF NOT EXISTS billing_events(id TEXT PRIMARY KEY, event TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS jobs(job TEXT PRIMARY KEY, detail TEXT, checked INTEGER);
-PRAGMA user_version=1;
+
