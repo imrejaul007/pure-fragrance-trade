@@ -32,3 +32,14 @@ Run `bash deploy/check.sh` in a clean development environment. Use `BROWSER_TEST
 ## Public acceptance
 
 Inspect /, /suppliers, /suppliers-in/india, /suppliers/aldrome, /oils/amber, /data and one approved guide. Check status, canonical, visible content, claims, structured data, images and mobile navigation. Compare the indexable set with Search Console and Bing Webmaster Tools. Measure field LCP, INP and CLS at the 75th percentile. Track answers across search services using a fixed query set, date, location, cited URL and units. No crawler setting or structured data guarantees citation.
+
+## Follow-up on 15 December 2026
+
+| Work | Evidence in this release | Remaining decision |
+| --- | --- | --- |
+| Supplier evidence | [61 observations](data/source-checks.json) include 19 listings without an original dated check. A wind-down notice pauses direct requests to Bitter Creek. Rustic Escentuals redirects to a Wholesale Supplies Plus collection. | Verify operating status, ownership, current terms and dispatch. A catalogue observation cannot verify a whole supplier. |
+| Merchant reconciliation | [92 product candidates](data/merchant-research.json) cover the four retailers and 30 scent categories. Of 499 historical rows, 343 match a candidate pack and amount, 34 differ in amount and 122 have no comparable pack extracted. The staff export shows individual rows and any approved current SKUs. | These counts describe possible matches from public search extracts. Differences can reflect another product, date or variant. Confirm source rights and exact SKU before import. No candidate automatically changes availability. |
+| Email and backups | [Operations tests](tests/test_operations.py) check temporary refusal, ambiguous handoff, suppression, expiry, incomplete backups and copy verification. | Verify the provider and sender with consenting recipients. Complete a separate encrypted off-host recovery drill. |
+| Release | [Read-only checks](launch.py) exercise the public response contract. Browser coverage includes the held listing and a source-linked profile. | The original restricted preview is unchanged. Verify DNS, TLS, indexing, field performance and editorial sign-offs on the approved host. |
+
+The source research was AI-assisted. Each research row provides its own URL. For the listing hold, see the [merchant announcement](https://ymlp.com/zsaUxw). For the shared storefront, see the [collection destination](https://www.wholesalesuppliesplus.com/collections/rustic-escentuals?src=re). The hold is a precaution during review and makes no claim that the business has ceased trading.

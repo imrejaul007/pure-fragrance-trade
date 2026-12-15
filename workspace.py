@@ -119,7 +119,13 @@ def admin(v,s):
     if s=='reports':return reports(v)
     if s=='history':
         return '<form class="filters">'+''.join(inp(x,x.title(),'date' if x=='since'else 'text',q.get(x,''),False)for x in ('actor','reference','since'))+'<button>Filter</button></form>'+table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in allrows(db,"SELECT * FROM actions WHERE (?='' OR actor=?) AND instr(ref,?) AND date(created,'unixepoch')>=? ORDER BY id DESC LIMIT 500",q.get('actor',''),q.get('actor',''),q.get('reference',''),q.get('since',''))))
-    if s=='visibility':return sub('Public indexing enabled' if live() else 'Private preview · indexing disabled')+table('Route|Eligibility',([a(k,k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
+    if s=='visibility':
+        from launch import readiness
+        tests,counts=readiness(v)
+        out=h('Launch checks')+sub('Configuration checks do not establish delivery or indexing. Verify the public domain, field performance, restored backup and provider receipts independently.')
+        out+=table('Control|Status',([e(k),'Yes' if ok else 'No'] for k,ok in tests.items()))
+        out+=table('Coverage and exceptions|Count',([e(k),n] for k,n in counts.items()))
+        return out+table('Route|Eligibility',([a(k,k) if '{' not in k else e(k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
     if s=='sources':
         from reconciliation import exceptions,RESEARCH
         from collections import Counter

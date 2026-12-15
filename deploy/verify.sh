@@ -28,7 +28,7 @@ def get(path):
     with urlopen('http://127.0.0.1:18643'+path,timeout=10)as response:
         assert response.status==200
         return response.read()
-assert json.loads(get('/healthz'))['operations']>=2
+assert json.loads(get('/healthz'))['operations']>=4
 for path in ('/','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
 for file in ('mark.png','studio.webp','app.css','app.js'):
@@ -37,3 +37,7 @@ print('Nine pages and four release assets match')
 print('Active suppliers',len(json.loads(get('/api/suppliers'))))
 print('Job and backup timers active')
 PY
+
+latest=$(find "/opt/$name/backups/hourly" -mindepth 2 -maxdepth 2 -name manifest.json -type f -mmin -90 -print | sort | tail -n 1)
+[[ -n "$latest" ]] || { echo "No recent paired backup"; exit 1; }
+venv/bin/python maintenance.py restore-check "$(dirname "$latest")"

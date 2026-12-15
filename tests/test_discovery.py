@@ -122,3 +122,16 @@ class DiscoveryTests(unittest.TestCase):
         finally:
             with db:trade.review(db,ref,2,'withdrawn','fixture')
         self.assertNotIn(b'/suppliers/test-listing',c.call('/sitemap.xml'))
+
+    def test_release_probe(self):
+        from launch import verify_public
+        def fetch(url):
+            data=self.client.call(url).decode()
+            return data,self.client.headers.get('X-Robots-Tag','')
+        result=verify_public(fetch)
+        self.assertIn('/data',result['verified_pages'])
+        def bad(url):
+            body,header=fetch(url)
+            return body,'noindex' if url.endswith('/data') else header
+        with self.assertRaisesRegex(ValueError,'Check public HTML'):verify_public(bad)
+        with patch.dict(os.environ,PFT_PUBLIC='0'),self.assertRaisesRegex(ValueError,'crawler'):verify_public(fetch)

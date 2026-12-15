@@ -11,7 +11,7 @@ with sync_playwright() as t:
     page=b.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
-    for p in ['/','/suppliers','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/request-quote','/recipes/rose-oud-perfume']:
+    for p in ['/','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/request-quote','/recipes/rose-oud-perfume']:
         print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):
@@ -22,6 +22,11 @@ with sync_playwright() as t:
             page.click('#theme')
             if w<1000:
                 page.click('#menu');page.keyboard.press('Escape');assert page.get_attribute('#menu','aria-expanded')=='false'
+        if p=='/suppliers/bitter-creek':
+            assert 'Direct enquiries paused' in page.inner_text('main')
+            assert not page.locator('a[href*="request-quote?shop=bitter-creek"]').count()
+        if p=='/suppliers/candle-deli':
+            assert 'What the source shows' in page.inner_text('main')
         if p=='/fragrance-oil-calculator':
             assert '540 g' in page.inner_text('output')
             page.select_option('[name=mode]','finished');assert '460 g' in page.inner_text('output')
