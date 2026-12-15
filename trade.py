@@ -109,21 +109,27 @@ def validate_import(raw,shop,scents):
     return out
 def revision(db,user,kind,subject,payload):
     raw=json.dumps(payload,ensure_ascii=False)
-    prior=one(db,"SELECT id FROM revisions WHERE kind=? AND subject=? AND payload=? AND state IN ('pending','published')",kind,subject,raw)
+    prior=one(db,"SELECT id FROM revisions WHERE kind=? AND subject=? AND payload=? AND state IN ('pending','published','scheduled')",kind,subject,raw)
     if prior:return prior[0]
     rid=db.execute("INSERT INTO revisions(kind,subject,payload,state,owner,created) VALUES(?,?,?,'pending',?,?)",(kind,subject,raw,user,now())).lastrowid
     log(db,user,'proposed',str(rid))
     return rid
 def review(db,rid,actor,decision,reason):
     r=one(db,'SELECT * FROM revisions WHERE id=?',rid)
-    check(r and decision in ('published','rejected','withdrawn') and (r['state']=='pending' and decision!='withdrawn' or r['state']=='published' and decision=='withdrawn'),'Review state changed.')
+    check(r and decision in ('published','rejected','withdrawn') and (r['state']=='pending' and decision!='withdrawn' or r['state'] in ('published','scheduled') and decision=='withdrawn'),'Review state changed.')
     if decision=='published':
         check(r['owner']!=actor,'A different reviewer must approve this change.')
+        if r['kind']=='article':
+            release=json.loads(r['payload']).get('release','')
+            if release>str(today()):
+                db.execute('INSERT INTO publication VALUES(?,?)',(rid,release))
+                decision='scheduled'
         if r['kind']=='import':
             db.executemany('INSERT INTO offers VALUES(?,?,?,?,?,?,?,?,?)',[(rid,*x) for x in json.loads(r['payload'])])
     db.execute('UPDATE revisions SET state=?,reviewer=?,reason=?,published=? WHERE id=?',(decision,actor,reason,now(),rid))
     log(db,actor,decision,str(rid))
-    if decision=='published':
+    if decision=='published':announce(db,r,rid)
+def announce(db,r,rid):
         topic=r['subject'] if r['kind']=='article' else '/data' if r['kind']in ('profile','taxonomy')else ''
         if topic:
             for s in allrows(db,"SELECT * FROM subscriptions WHERE kind='updates' AND state='active' AND item=?",topic):
@@ -191,6 +197,10 @@ def tick(catfile):
             db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))
             db.execute("UPDATE outbox SET state='expired',body='' WHERE state='held' AND created<?",(now()-3600,))
             db.execute("UPDATE outbox SET state='failed' WHERE state='sending' AND next_attempt<?",(now()-7200,))
+            for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled'",str(today())):
+                db.execute("UPDATE revisions SET state='published',published=? WHERE id=?",(now(),row['id']))
+                log(db,row['reviewer'],'scheduled publication',str(row['id']))
+                announce(db,row,row['id'])
             prices=current(db,cat)[1];alerts(db,prices)
             incoming=Path(catfile).parent/'inbox'
             if incoming.is_dir():

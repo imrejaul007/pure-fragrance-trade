@@ -42,10 +42,10 @@ def directory(v):
         v.desc=f"{s['name']} in {where}. Compare listed scent families, order minimums and shipping evidence."
         out=tag('Source date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
         out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
-        out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
+        out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Samples',e(s.get('samples')or 'Unknown')],['Dispatch point',e(s.get('dispatch')or 'Unknown')],['Applications',e(s.get('applications')or 'Ask for product-specific evidence')],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
         out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+quote_link(k)+v.save(p)+'</div>'
         for (kind,key),doc in v.changes.items():
-            if kind in ('document','media') and doc.get('shop')==k:out+=a(doc['url'],doc['title']+' ↗')
+            if kind in ('document','media') and doc.get('shop')==k and doc.get('expiry','')>=str(today()):out+=a(doc['url'],doc['title']+' · '+doc['sku']+' · '+doc['revision']+' · review by '+doc['expiry']+' ↗')
         return out+h('Listed packs')+prices(v,offers)+a('/report-correction?item='+p,'Suggest a correction')+' · '+a('/suppliers/claim?shop='+k,'Claim this supplier')
     c=next((c for c in v.countries if '/suppliers-in/'+slug(c)==p),'')
     family=next((f for f in v.families if '/scents/'+slug(f)==p),'')
@@ -171,7 +171,17 @@ def public_page(v):
         term=q.get('q','').casefold()
         found=[k for k,title in v.titles.items() if (indexable(k)or k in v.scents or k in EDIT) and term in (title+' '+k+' '+v.shops.get(k.split('/')[-1],{}).get('aliases','')).casefold()]
         if v.cookies.get('pft_metrics')=='yes':event(v.db,'search' if found else 'empty search',p)
-        return search(v)+sub(str(len(found))+' results')+v.save('/search?'+urlencode({'q':term}))+grid(card(k,v.titles[k],k)for k in found)
+        out=search(v)+sub(str(len(found))+' results')+v.save('/search?'+urlencode({'q':term}))
+        if not found:
+            import difflib
+            options={label.lower().replace(' fragrance oil',''):k for k,label in v.titles.items() if k in v.scents or k.startswith('/suppliers/')}
+            guesses=difflib.get_close_matches(term,options,n=4,cutoff=.52)
+            return out+sub('Check spelling or search for one note at a time.')+(h('Did you mean…')+grid(card(options[t],v.titles[options[t]])for t in guesses) if guesses else '')+quote_link()
+        for pref,title in [('/oils/','Oils'),('/suppliers/','Businesses'),('/scents/','Families'),('/suppliers-in/','Countries'),('/guides/','Buying guides'),('/recipes/','Scent studies'),('','More results')]:
+            matches=[k for k in found if k.startswith(pref)]
+            if matches:out+=h(title)+grid(card(k,v.titles[k],k)for k in matches)
+            found=[k for k in found if k not in matches]
+        return out
     if p in ('/oils','/compare') or p in v.scents:return oils(v)
     if p=='/suppliers-in/united-arab-emirates' and 'United Arab Emirates' not in v.countries:
         return tag('Research pilot')+sub('No confirmed UAE origin records in the initial release. We are collecting sample availability, dispatch terms and dated AED offers separately from delivery coverage.')+a('/suppliers/claim','Submit a UAE supplier')+' · '+a('/suppliers-in/india','India directory')

@@ -127,7 +127,9 @@ class RequestView:
         else:body=public_page(self)
         if body is None:raise Status(404,'The page was not found. Search the directory or return home.')
         if ('article',p)in self.changes:
-            body='<section class="notice"><strong>Editorial update</strong><p>'+e(self.changes['article',p]['text'])+'</p></section>'+body
+            update=self.changes['article',p]
+            self.desc=update.get('description') or self.desc
+            body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body
         if p=='/suppliers' and env('SPONSORS')=='approved':
             for (t,k),x in self.changes.items():
                 if t=='sponsor'and k in self.shops and x['start']<=str(today())<=x['end']:
@@ -167,6 +169,9 @@ class RequestView:
             if self.user['verified']:out['subscriptions']=[dict(x)for x in allrows(self.db,'SELECT kind,item,pack,cents,state FROM subscriptions WHERE email=?',self.user['email'])]
             self.headers.append(('Content-Disposition','attachment; filename="my-directory.json"'))
             return 'application/json',json.dumps(out)
+        if p=='/api/template.csv':
+            self.headers.append(('Content-Disposition','attachment; filename="offers.csv"'))
+            return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
         if p=='/api/suppliers.csv':
             buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0]);w.writerow(fields)
             for r in self.shops.values():

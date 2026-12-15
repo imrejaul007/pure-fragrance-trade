@@ -40,3 +40,13 @@ Paths are /opt/pure-fragrance-trade/current, /var/lib/pure-fragrance-trade/direc
 ## Recovery
 
 The hourly systemd timer stores paired, integrity-checked local snapshots under /opt/pure-fragrance-trade/backups/hourly for three days. Pre-release copies are separate. Arrange a separate encrypted off-host destination before taking real leads. Test a restore to a new directory, validate both files, verify the known lavender row and compare enquiry counts. For a code rollback stop the timers and app, switch current to the preceding verified release, restore matching unit files, reload systemd and retest health. Keep the operations file and all new submissions intact. Restore a database only after reconciling any later writes and taking another snapshot. Never roll back customer activity as a side effect of a code change.
+
+## Deployment verification
+
+After installation, compare the installed revision to the intended checkout. Check the timers, both databases and the live loopback response with the dedicated verification command.
+
+```sh
+bash deploy/verify.sh
+```
+
+The verification command does not create accounts, submit quotes or send mail. A successful local result does not establish public DNS or HTTPS availability. Mobile and desktop captures of the home, directory, lavender and shop pages are available in the directory-previews artifact on successful GitHub Actions runs for 14 days.

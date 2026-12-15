@@ -74,6 +74,7 @@ class Workflows(unittest.TestCase):
         a.post('/admin/enquiries','route',422,ref=ref,state='routed',shop='aromantic',reason='wrong target')
         a.post('/admin/enquiries','route',303,ref=ref,state='routed',shop='aldrome',reason='confirmed')
         Client(self,'second').call(lead,403);d.call(lead);d.post(lead,'reply',303,ref=ref,body='Test response')
+        self.assertIn(b'Confirm the response',d.post(lead,'prepare',ref=ref,price='10',currency='USD',quantity='1 kg',valid=str(today()),freight='included'))
         self.assertIn(b'Test response',c.call(acct));c.post(acct,'close',303,ref=ref)
         d.post(lead,'reply',422,ref=ref,body='late response')
     def test_offers(self):
@@ -126,3 +127,29 @@ class Workflows(unittest.TestCase):
             if k.startswith('/recipes/'):self.assertEqual(sum(float(s.split()[-1][:-1])for s in x['parts']),100)
         self.assertEqual(len(EDIT['calculator']),9)
         self.assertEqual(len(load('fragrance-oil-usage-rates')['rates']),15)
+    def test_team(self):
+        c=Client(self,'vendor');member=Client(self,'other')
+        uid=one(self.db,"SELECT id FROM users WHERE shop='aldrome'")[0]
+        self.db.execute('INSERT INTO owners VALUES(?,?)',('aldrome',uid));self.db.commit()
+        addr='other@example.org'
+        member.post('/account','invite',403,email=addr,consent='yes')
+        c.post('/supplier/team','invite',303,email=addr,consent='yes')
+        ref=one(self.db,'SELECT id FROM invitations WHERE email=?',addr)[0]
+        Client(self,'buyer').post('/account','join',422,ref=ref,consent='yes')
+        member.post('/account','join',303,ref=ref,consent='yes')
+        member.call('/supplier/leads')
+        member.post('/supplier/team','invite',403,email='test@example.org',consent='yes')
+        c.post('/supplier/team','remove-member',303,ref=one(self.db,'SELECT id FROM users WHERE email=?',addr)[0])
+        member.call('/supplier/leads',303)
+    def test_schedule(self):
+        c=Client(self,'editor');a=Client(self,'admin');guide='/guides/what-is-ifra'
+        c.post('/admin/content','propose',kind='article',item=guide,text='Test editorial change',byline='Fixture',evidence='https://example.org/reference',release=str(today()+timedelta(days=1)),due=str(today()+timedelta(days=2)))
+        ref=one(self.db,"SELECT id FROM revisions WHERE kind='article'")[0]
+        c.post('/admin/content','review',422,ref=ref,decision='published',reason='Self')
+        a.post('/admin/content','review',303,ref=ref,decision='published',reason='test')
+        self.assertNotIn(b'Test editorial change',c.call(guide))
+        self.db.execute('UPDATE publication SET release_on=? WHERE revision=?',(str(today()),ref));self.db.commit()
+        tick(app.DB)
+        self.assertIn(b'Test editorial change',c.call(guide))
+        a.post('/admin/content','review',303,ref=ref,decision='withdrawn',reason='test')
+        self.assertNotIn(b'Test editorial change',c.call(guide))
