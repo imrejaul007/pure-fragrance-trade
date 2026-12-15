@@ -53,3 +53,15 @@ CREATE TABLE IF NOT EXISTS match_proposals(
  id TEXT PRIMARY KEY, ticket TEXT NOT NULL REFERENCES tickets, shop TEXT NOT NULL,
  proposed_by INTEGER NOT NULL REFERENCES users, expires INTEGER NOT NULL, state TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS pending_match ON match_proposals(ticket) WHERE state='pending';
+
+CREATE TABLE IF NOT EXISTS payment_log(
+ event TEXT PRIMARY KEY REFERENCES billing_events(id), mode TEXT NOT NULL,
+ merchant TEXT NOT NULL, customer TEXT NOT NULL, subscription TEXT NOT NULL,
+ invoice TEXT NOT NULL, price TEXT NOT NULL, result TEXT NOT NULL, currency TEXT NOT NULL,
+ amount INTEGER NOT NULL, paid_until INTEGER NOT NULL, receipt TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS payment_customer ON payment_log(mode,customer,subscription);
+CREATE INDEX IF NOT EXISTS payment_invoice ON payment_log(mode,invoice);
+CREATE TABLE IF NOT EXISTS plan_views(
+ mode TEXT NOT NULL, shop TEXT NOT NULL, customer TEXT NOT NULL, subscription TEXT NOT NULL,
+ state TEXT NOT NULL, updated INTEGER NOT NULL, paid_until INTEGER NOT NULL,
+ PRIMARY KEY(mode,shop), UNIQUE(mode,customer), UNIQUE(mode,subscription));

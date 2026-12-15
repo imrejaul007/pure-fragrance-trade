@@ -167,6 +167,8 @@ class RequestView:
             for (t,k),x in self.changes.items():
                 if t=='sponsor'and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']:
                     body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
+                    if self.method=='GET' and self.cookies.get('pft_metrics')=='yes':
+                        event(self.db,'sponsored view','/suppliers/'+k)
         return 'text/html',self.layout(body)
     def handle(self):
         p=self.path;method=self.method;q=self.q
@@ -205,6 +207,9 @@ class RequestView:
             self.need(staff(self,'sources'))
             self.headers.append(('Content-Disposition','attachment; filename="pack-review.csv"'))
             return 'text/csv',as_csv(exceptions(self.cat,self.shops,self.prices))
+        if p=='/supplier/metrics.csv':
+            from commerce import activity
+            return activity(self)
         if p=='/account/export.json':
             self.need()
             out=dict(email=self.user['email'],preferences=json.loads(self.user['preferences']))

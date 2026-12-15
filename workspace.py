@@ -158,7 +158,9 @@ def admin(v,s):
              v.form('retry','','Retry','inline',ref=r['id']) if r['state']=='failed' else '—']
             for r in db.execute('SELECT o.*,i.message_id FROM outbox o LEFT JOIN mail_ids i ON i.outbox_id=o.id ORDER BY o.id DESC LIMIT 250')))
         return out+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
-    if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
+    if s=='billing':
+        from commerce import ledger
+        return ledger(v)
     if s!='visibility':out=''
     if s in ('suppliers','offers'):
         k=q.get('shop','')

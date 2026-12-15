@@ -112,3 +112,59 @@ class Completion(unittest.TestCase):
             self.assertNotIn(b'Accept and send',self.guest.call(link))
             self.vendor.call('/supplier/leads/'+ref,403)
             self.assertEqual(one(self.db,'SELECT shop FROM tickets WHERE id=?',ref)[0],'')
+
+    def test_billing_order_and_scope(self):
+        self.enterContext(patch.dict(os.environ,PFT_STRIPE_SECRET='sk_test_demo',PFT_STRIPE_PRICE='price_a',
+                                    PFT_STRIPE_WEBHOOK='demo',PFT_PLAN_DESCRIPTION='Fixture only'))
+        with self.db:
+            self.db.execute("INSERT INTO owners SELECT shop,id FROM users WHERE role='supplier'")
+        def deliver(seq,kind,**obj):
+            ts=str(now())
+            payload=json.dumps(dict(id='evt_'+str(seq),type=kind,created=100+seq,livemode=False,
+                                    data=dict(object=dict(customer='cus_one',**obj)))).encode()
+            sig='t='+ts+',v1='+hmac.new(b'demo',ts.encode()+b'.'+payload,hashlib.sha256).hexdigest()
+            self.guest.call('/billing/webhook',raw=payload,sig=sig)
+        sub=dict(id='sub_one',metadata={'shop':'aldrome'},status='active',items={'data':[{'price':{'id':'price_a'}}]})
+        invoice=dict(id='in_one',currency='usd',amount_paid=3400,invoice_pdf='https://invoice.stripe.com/fixture',
+                     parent={'subscription_details':{'subscription':'sub_one'}},
+                     lines={'data':[{'amount':3400,'price':{'id':'price_a'},'period':{'end':now()+3600}}]})
+        export='/supplier/metrics.csv'
+        deliver(2,'invoice.paid',**invoice)
+        self.vendor.call(export,403)
+        deliver(1,'customer.subscription.created',**sub)
+        deliver(2,'invoice.paid',**invoice)
+        self.assertEqual(one(self.db,'SELECT COUNT(*) FROM payment_log')[0],2)
+        self.assertIn(b'day,event,count',self.vendor.call(export))
+        self.assertIn(b'Open invoice',self.vendor.call('/supplier/billing'))
+        self.second.call(export,403)
+        self.assertNotIn(b'invoice.stripe.com',self.second.call('/supplier/billing'))
+        deliver(4,'invoice.payment_failed',**dict(invoice,id='in_two'))
+        self.vendor.call(export,403)
+        deliver(3,'invoice.paid',**invoice)
+        self.vendor.call(export,403)
+        deliver(5,'invoice.paid',**dict(invoice,id='in_two'))
+        self.vendor.call(export)
+        deliver(6,'charge.refunded',invoice='in_two',amount_refunded=3400,currency='usd')
+        self.vendor.call(export,403)
+        self.assertIn(b'refund_review',self.admin.call('/admin/billing'))
+        deliver(7,'customer.subscription.updated',**dict(sub,items={'data':[{'price':{'id':'price_b'}}]}))
+        self.assertIn(b'downgraded',self.vendor.call('/supplier/billing'))
+        deliver(8,'customer.subscription.deleted',**sub)
+        deliver(9,'invoice.paid',**dict(invoice,id='in_three'))
+        self.assertIn(b'cancelled',self.vendor.call('/supplier/billing'))
+        self.vendor.call(export,403)
+
+    def test_sponsorship_preserves_results(self):
+        from trade import revision,review
+        before=self.guest.call('/api/prices')
+        with self.db:
+            ref=revision(self.db,3,'sponsor','aldrome',dict(title='Test placement',start=str(today()),end=str(today())))
+            review(self.db,ref,1,'published','Fixture')
+        self.assertNotIn(b'Test placement',self.guest.call('/suppliers'))
+        with patch.dict(os.environ,PFT_SPONSORS='approved'):
+            self.assertIn(b'Test placement',self.guest.call('/suppliers'))
+            self.assertEqual(self.guest.call('/api/prices'),before)
+            self.assertFalse(one(self.db,"SELECT 1 FROM events WHERE event='sponsored view'"))
+            self.guest.cookies['pft_metrics']='yes'
+            self.guest.call('/suppliers')
+            self.assertEqual(one(self.db,"SELECT count FROM events WHERE event='sponsored view'")[0],1)

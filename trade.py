@@ -59,8 +59,8 @@ def init(cat):
                 db.execute('CREATE TABLE offers('+statement)
                 db.execute('INSERT INTO offers SELECT * FROM offers_v1')
                 db.execute('DROP TABLE offers_v1')
-            if db.execute('PRAGMA user_version').fetchone()[0]<5:
-                db.execute('PRAGMA user_version=5')
+            if db.execute('PRAGMA user_version').fetchone()[0]<6:
+                db.execute('PRAGMA user_version=6')
     file.chmod(0o600)
 def one(db,q,*args):return db.execute(q,args).fetchone()
 def allrows(db,q,*args):return db.execute(q,args).fetchall()
