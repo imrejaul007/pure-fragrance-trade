@@ -77,11 +77,7 @@ def directory(v):
         out+='<form class="filters">'+inp('name','Name or alias','search',q.get('name',''),False)+select('country','Country',['']+v.countries,c)+select('family','Family',['']+v.families,family)+inp('ships','Ships to','text',q.get('ships',''),False)+inp('moq','Minimum or unit','text',q.get('moq',''),False)+select('proof','Record',['','Dated','Undated','Documents','Shipping listed','Source linked','Enquiries paused'],q.get('proof'))+inp('since','Dated since','date',q.get('since',''),False)+inp('use','Application','text',q.get('use',''),False)+'<button>Apply filters</button>'+a('/suppliers','Clear')+'</form>'+v.save(p+'?'+urlencode(q))
     results=[]
     v.listing=[]
-    for k,s in sorted(v.shops.items(),key=lambda z:z[1]['name'].casefold()):
-        if c and destination(s['country'])!=destination(c) or family and family.casefold() not in [x.casefold() for x in s['scents']]:continue
-        if not ships_to(s,q.get('ships','')):continue
-        if any(q.get(t,'').lower()not in (val or '').lower()for t,val in [('name',s['name']+' '+s.get('aliases','')),('moq',s['min_order_qty']),('use',s.get('applications',''))]):continue
-        if (s['verified_at']or '')<q.get('since','')or not {'Source linked':s.get('source_check'),'Enquiries paused':not accepts_quotes(s),'Dated':s['verified_at'],'Undated':not s['verified_at'],'Documents':s['certifications'],'Shipping listed':s['ships_to']}.get(q.get('proof'),True):continue
+    for k,s in filtered_shops(v.shops,dict(q,country=c,family=family)):
         v.listing.append('/suppliers/'+k)
         note='Minimum · '+(s['min_order_qty'] or 'Ask supplier')+'  /  '+(s['verified_at'] or 'Original check undated')
         if not accepts_quotes(s):note='Enquiries paused · wind-down announced'
@@ -95,6 +91,9 @@ def directory(v):
         out+=h('What the records show')+sub(v.desc)+sub(f'{explicit} explicitly mention {c} as a destination. Worldwide claims are separate.')
         out+=a('/suppliers?'+urlencode({'ships':c}),'Find listings that name '+c+' as a destination')+' · '+a('/guides/where-to-buy-fragrance-oils-wholesale','How to compare wholesale terms')
     if p=='/suppliers':
+        active_filters={k:q[k] for k in ('country','family','ships','name','moq','use','proof','since') if q.get(k)}
+        query='?'+urlencode(active_filters) if active_filters else ''
+        out+=a('/api/suppliers.csv'+query,'Download matching suppliers (CSV)')+' · '+a('/api/suppliers'+query,'View matching records (JSON)')
         out+=sub('Shipping filters match named destinations only. Enter Worldwide to see general claims. Check the exact postcode and material with the supplier.')
     if family:
         v.desc=f'{family} fragrance oils from {len(matches)} listed suppliers. Compare recorded minimums and sourcing evidence.'
@@ -138,7 +137,7 @@ def oils(v):
             record=v.changes.get(('release',p),{})
             if editorial_review.active(record):out+=sub(record['text'])
     filters=select('oil','Scent',{'':'All oils',**{k:x['name']for k,x in v.scents.items()}},item) if p not in v.scents else ''
-    filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 to 15','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
+    filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 and under 16','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
     out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
     if p=='/oils':out+=sub('Check total spend first. A 400 oz pack and a 16 oz bottle have very different purchase costs.')
     def matches(r):

@@ -188,3 +188,37 @@ class Completion(unittest.TestCase):
         self.assertIn('العنبر'.encode(),body)
         self.assertIn(b'31.47',body)
         self.assertIn(b'href="/oils?oil=%2Foils%2Famber&amp;unit=oz&amp;size=16"',body)
+
+    def test_filter_consistency(self):
+        import csv,io
+        for query in ('?country=India&family=Floral','?proof=Undated','?proof=Enquiries+paused','?name=aldrome&moq=10'):
+            raw=json.loads(self.guest.call('/api/suppliers'+query))
+            rows=list(csv.DictReader(io.StringIO(self.guest.call('/api/suppliers.csv'+query).decode())))
+            self.assertTrue(raw)
+            self.assertEqual([r['slug'] for r in raw],[r['slug'] for r in rows])
+            self.assertIn((str(len(rows))+' matches').encode(),self.guest.call('/suppliers'+query))
+        self.guest.call('/api/suppliers?since=invalid',422)
+        self.assertIn(b'role="alert"',self.guest.call('/suppliers?since=invalid',422))
+
+    def test_delisting_is_final_for_old_revisions(self):
+        import sqlite3
+        from trade import revision,review
+        from contextlib import closing
+        with self.db:
+            ref=revision(self.db,2,'profile','aldrome',dict(status='active',name='Old profile'))
+            review(self.db,ref,1,'published','Fixture')
+        self.assertIn(b'Old profile',self.guest.call('/suppliers/aldrome'))
+        with closing(sqlite3.connect(directory.DB)) as db,db:
+            db.execute("UPDATE suppliers SET status='delisted' WHERE slug='aldrome'")
+        self.guest.call('/suppliers/aldrome',404)
+        self.assertNotIn(b'aldrome',self.guest.call('/api/suppliers'))
+        self.assertNotIn(b'aldrome',self.guest.call('/sitemap.xml'))
+
+    def test_confirm_once(self):
+        from portal import EDIT
+        concept=next(k for k,x in EDIT.items() if isinstance(x,dict) and 'spec' in x)
+        for _ in range(2):
+            self.guest.post(concept,'subscribe',consent='yes',kind='waitlist',item=concept,email='buyer@example.org')
+        self.assertEqual(one(self.db,'SELECT count(*) FROM subscriptions')[0],1)
+        self.assertEqual(one(self.db,'SELECT count(*) FROM outbox')[0],1)
+        self.assertIn(b'Product interest',self.admin.call('/admin/reports'))

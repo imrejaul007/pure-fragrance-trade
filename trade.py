@@ -107,8 +107,10 @@ def subscribe(db,address,kind,item,pack='',cents=0):
     db.execute("""INSERT INTO subscriptions(id,email,kind,item,pack,cents,state,created,unsubscribe)
      VALUES(?,?,?,?,?,?,'pending',?,?) ON CONFLICT(email,kind,item,pack) DO NOTHING""",(ref,address,kind,item,pack,cents,now(),token()))
     old=one(db,'SELECT * FROM subscriptions WHERE email=? AND kind=? AND item=? AND pack=?',address,kind,item,pack)
+    if old['state']=='pending' and old['cents']==cents and old['created']>now()-300 and one(db,
+        "SELECT 1 FROM tokens WHERE ref=? AND purpose='subscribe' AND expires>?",old['id'],now()):return
     if old['state'] not in ('active','paused'):
-        db.execute("UPDATE subscriptions SET state='pending', cents=?,created=? WHERE id=?",(cents,now(),old['id']))
+        db.execute("UPDATE subscriptions SET state='pending',last_event='', cents=?,created=? WHERE id=?",(cents,now(),old['id']))
         db.execute('DELETE FROM tokens WHERE purpose=? AND ref=?',('subscribe',old['id']))
         confirmation(db,address,'subscribe',old['id'])
 def cents(v):
@@ -180,11 +182,16 @@ def announce(db,r,rid):
                 notify(db,s,'Directory update','A reviewed update is available at '+origin()+topic,'update-'+s['id']+'-'+str(rid))
 def current(db,cat):
     shops={r['slug']:json.loads(r['document']) for r in cat.execute("SELECT * FROM suppliers WHERE status='active'")}
+    inactive={r['slug'] for r in cat.execute("SELECT slug FROM suppliers WHERE status!='active'")}
     changes={}
     for r in db.execute("SELECT * FROM revisions WHERE state='published' ORDER BY published,id"):
         if r['kind']=='profile':
-            shops.setdefault(r['subject'],{})
-            shops[r['subject']].update(json.loads(r['payload']))
+            key=r['subject']
+            payload=json.loads(r['payload'])
+            # An old partial edit must not revive a delisted supplier or an undone creation.
+            if key in inactive or (key not in shops and payload.get('slug')!=key):continue
+            if key in shops and shops[key].get('status')=='suspended' and payload.get('status')=='active':continue
+            shops.setdefault(key,{}).update(payload)
         else:changes[r['kind'],r['subject']]=json.loads(r['payload'])
     shops={k:v for k,v in shops.items() if v.get('status')=='active'}
     for slug,shop in shops.items():
@@ -251,7 +258,9 @@ def ships_to(shop,query):
 def alerts(db,prices):
     for s in db.execute("SELECT * FROM subscriptions WHERE state='active' AND kind='alert'").fetchall():
         group=[p for p in prices if p['scent']==s['item'] and p['pack']==s['pack'] and p['status']=='available']
-        if not group:continue
+        if not group:
+            if s['last_event']:db.execute("UPDATE subscriptions SET last_event='' WHERE id=?",(s['id'],))
+            continue
         low=min(group,key=lambda x:x['price_cents']);below=low['price_cents']<=s['cents']
         flag='below' if below else 'above'
         if below and s['last_event']!='below':
@@ -366,3 +375,21 @@ def tick(catfile):
                 db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)",('Feed '+shop,detail,now()))
             db.execute("INSERT OR REPLACE INTO jobs VALUES('price checks',?,?)",(str(sum(x['status']=='available'for x in prices))+' current offers',now()))
         flush(db)
+
+def filtered_shops(shops,filters):
+    filters={k:v.strip() for k,v in filters.items() if v}
+    cutoff=filters.get('since','')
+    if cutoff:cutoff=date.fromisoformat(cutoff).isoformat()
+    proof=filters.get('proof','')
+    check(proof in ('','Dated','Undated','Documents','Shipping listed','Source linked','Enquiries paused'),'Choose a valid record filter.')
+    for key,s in sorted(shops.items(),key=lambda pair:pair[1]['name'].casefold()):
+        if filters.get('country') and destination(s['country'])!=destination(filters['country']):continue
+        if filters.get('family') and filters['family'].casefold() not in [f.casefold() for f in s['scents']]:continue
+        if not ships_to(s,filters.get('ships','')):continue
+        text={'name':s['name']+' '+(s.get('aliases') or ''),'moq':s['min_order_qty'],'use':s.get('applications')}
+        if any(filters.get(field,'').casefold() not in (value or '').casefold() for field,value in text.items()):continue
+        if (s.get('verified_at') or '')<cutoff:continue
+        if proof and not {'Source linked':s.get('source_check'),'Enquiries paused':not accepts_quotes(s),
+                           'Dated':s.get('verified_at'),'Undated':not s.get('verified_at'),
+                           'Documents':s['certifications'],'Shipping listed':s['ships_to']}[proof]:continue
+        yield key,s

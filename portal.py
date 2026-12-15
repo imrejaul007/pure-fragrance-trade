@@ -230,18 +230,17 @@ class RequestView:
             return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
         if p=='/api/suppliers.csv':
             buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
+            fields+=['aliases','applications','samples','dispatch','affiliation','evidence']
             details=['date','scope','url','note','hold']
             w.writerow(fields+['source_'+key for key in details])
-            for r in self.shops.values():
-                vals=['; '.join(r[k]) if isinstance(r[k],list)else str(r[k]or '')for k in fields]
+            for _,r in filtered_shops(self.shops,q):
+                vals=['; '.join(r[k]) if isinstance(r.get(k),list) else str(r.get(k) or '') for k in fields]
                 vals.extend(str(r.get("source_check",{}).get(k,"")) for k in details)
                 w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
             return 'text/csv',buf.getvalue()
         if p=='/api' or p.startswith('/api/'):
             if p=='/api/suppliers':
-                country=destination(q.get('country',''))
-                out=[x for x in self.shops.values() if
-                     (not country or destination(x['country'])==country) and ships_to(x,q.get('ships',''))]
+                out=[row for _,row in filtered_shops(self.shops,q)]
             elif p in ('/api/prices','/api/prices/history'):
                 scent=q.get('scent','').casefold().removeprefix('/oils/')
                 supplier=q.get('supplier','').casefold()
@@ -266,7 +265,7 @@ class RequestView:
             elif p=='/api':
                 return 'application/json',json.dumps({
                     'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
-                    'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. source_check covers the linked observation only. hold pauses enquiries.',
+                    'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
                     '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',
@@ -344,7 +343,7 @@ def serve(info,start,catfile):
                     headers=v.headers
                 v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
                 if p!='/api' and not p.startswith('/api/'):
-                    v.code=status;kind='text/html';result=v.layout(sub(message)+'<button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
+                    v.code=status;kind='text/html';result=v.layout('<div role="alert">'+sub(message)+'</div><button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
             headers=v.headers
     except Exception:
         traceback.print_exc()

@@ -102,6 +102,10 @@ def reports(v,shop=''):
     if not shop:
         total,empty=one(v.db,"SELECT COALESCE(SUM(count),0),COALESCE(SUM(CASE WHEN event='empty search' THEN count ELSE 0 END),0) FROM events WHERE event IN ('search','empty search')")
         summary+=sub(f'{empty} of {total} consented searches returned no results ({empty*100/total:.1f}%).' if total else 'No consented searches yet.')
+        summary+=h('Product interest')+sub('Only confirmed subscriptions count as active interest. No orders are created.')
+        summary+=table('Concept|Confirmed|Pending confirmation',(
+            [e(v.titles[path]),*one(v.db,"SELECT COUNT(CASE WHEN state='active' THEN 1 END), COUNT(CASE WHEN state='pending' THEN 1 END) FROM subscriptions WHERE kind='waitlist' AND item=?",path)]
+            for path,item in EDIT.items() if isinstance(item,dict) and 'spec' in item))
         summary+=table('Offer status|Count',([k,sum(r['status']==k for r in v.prices)] for k in ('available','unavailable','historical','stale')))
     return summary+table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
 def profile_form(v,s):
@@ -338,6 +342,17 @@ def submit(v,f):
         return sub('Review reference #'+str(editorial_review.propose(v,f)))+a('/admin/visibility','Review decisions')
     if op=='review':
         r=one(db,'SELECT * FROM revisions WHERE id=?',val('ref'));check(r);v.need(staff(v,SECTIONS[r['kind']]))
+        if f.get('decision')=='published':
+            payload=json.loads(r['payload'])
+            if r['kind']=='profile':
+                if r['subject'] not in v.shops:
+                    check(payload.get('slug')==r['subject'] and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',r['subject']),
+                          'The business is inactive. Review the suspension before applying edits.')
+                elif payload.get('slug'):
+                    raise ValueError('A listing with this identifier is already active.')
+            if r['kind']=='import':check(accepts_quotes(v.shops.get(r['subject'])),'The supplier is on hold.')
+            if r['kind'] in ('release','article','taxonomy'):
+                check(payload.get('due','')>=str(today()),'This review has expired.')
         review(db,r['id'],uid,val('decision'),val('reason',2000));saved()
     if op in ('propose','preview','import'):
         kind='import' if op!='propose'else val('kind');check(kind in SECTIONS and kind!='release')
