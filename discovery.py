@@ -85,6 +85,11 @@ def metadata(v,brand):
                 'address':{'@type':'PostalAddress','addressCountry':record['country']}}
         if record.get('source_check'):
             page['citation']=record['source_check']['url']
+    elif v.path in v.scents:
+        scent=v.scents[v.path]
+        entity={'@type':'DefinedTerm','name':scent['name'],'description':scent['description'],
+                'termCode':v.path.split('/')[-1],'url':url,'inDefinedTermSet':base+'/oils'}
+        page['citation']=base+'/methodology'
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}

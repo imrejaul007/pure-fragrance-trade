@@ -132,6 +132,11 @@ def oils(v):
     if p in v.scents:
         d=v.scents[p];v.desc=d['description']
         out=a('/scents/'+slug(d['family']),d['family'])+sub(v.desc)
+        if p in editorial_review.QUESTIONS:
+            question,answer=editorial_review.QUESTIONS[p]
+            out+=h(question)+sub(answer)
+            record=v.changes.get(('release',p),{})
+            if editorial_review.active(record):out+=sub(record['text'])
     filters=select('oil','Scent',{'':'All oils',**{k:x['name']for k,x in v.scents.items()}},item) if p not in v.scents else ''
     filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 to 15','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
     out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
@@ -302,17 +307,20 @@ def public_page(v):
     p=v.path;q=v.q
     if p=='/':return home(v)
     if p in POLICIES:
-        x,y,z=POLICIES[p];out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+'</article>'
+        x,y,z=POLICIES[p]
+        decision=v.changes.get(('release',p),{})
+        if editorial_review.active(decision):y,z=decision['text'],''
+        out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+'</article>'
         if p=='/cookies':out+=v.form('metrics',select('choice','Optional statistics',['no','yes'],v.cookies.get('pft_metrics','no')))
         return out
     if p=='/search':
         term=q.get('q','').casefold()
-        found=[k for k,title in v.titles.items() if (k in v.published or k in v.scents or k in EDIT) and term in (title+' '+k+' '+v.shops.get(k.split('/')[-1],{}).get('aliases','')).casefold()]
-        if v.cookies.get('pft_metrics')=='yes':event(v.db,'search' if found else 'empty search',p)
+        found=list(v.matches(term))
+        if term and v.method=='GET' and v.cookies.get('pft_metrics')=='yes':event(v.db,'search' if found else 'empty search',p)
         out=search(v)+sub(str(len(found))+' results')+v.save('/search?'+urlencode({'q':term}))
         if not found:
             import difflib
-            options={label.lower().replace(' fragrance oil',''):k for k,label in v.titles.items() if k in v.scents or k.startswith('/suppliers/')}
+            options={label.lower().replace(' fragrance oil',''):k for k,label in v.titles.items() if k in v.scents or (k in v.published and k.startswith('/suppliers/'))}
             guesses=difflib.get_close_matches(term,options,n=4,cutoff=.52)
             return out+sub('Check spelling or search for one note at a time.')+(h('Did you mean…')+grid(card(options[t],v.titles[options[t]])for t in guesses) if guesses else '')+quote_link()
         for pref,title in [('/oils/','Oils'),('/suppliers/','Businesses'),('/scents/','Families'),('/suppliers-in/','Countries'),('/guides/','Buying guides'),('/recipes/','Scent studies'),('','More results')]:

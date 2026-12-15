@@ -2,7 +2,7 @@
 from portal import *
 import business
 STAFF={'reviewer':{'suppliers','claims','catalogue','content','media','enquiries','history','visibility','reports'},'pricing':{'offers','sources','history','catalogue'}}
-SECTIONS={'profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
+SECTIONS={'release':'visibility','profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
 def staff(v,section):
     return v.admin or bool(v.user and v.user['verified'] and section in STAFF.get(v.user['role'],set()))
 def shop_options(v,first='Choose a supplier'):
@@ -96,7 +96,12 @@ def reports(v,shop=''):
     route='/suppliers/'+shop
     where=' WHERE route=?'if shop else ''
     args=(route,)if shop else ()
-    return business.stats(v,shop)+table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
+    summary=business.stats(v,shop)
+    if not shop:
+        total,empty=one(v.db,"SELECT COALESCE(SUM(count),0),COALESCE(SUM(CASE WHEN event='empty search' THEN count ELSE 0 END),0) FROM events WHERE event IN ('search','empty search')")
+        summary+=sub(f'{empty} of {total} consented searches returned no results ({empty*100/total:.1f}%).' if total else 'No consented searches yet.')
+        summary+=table('Offer status|Count',([k,sum(r['status']==k for r in v.prices)] for k in ('available','unavailable','historical','stale')))
+    return summary+table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
 def profile_form(v,s):
     return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Business'),('aliases','Aliases'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
 def import_form(v,k):
@@ -125,7 +130,7 @@ def admin(v,s):
         out=h('Launch checks')+sub('Configuration checks do not establish delivery or indexing. Verify the public domain, field performance, restored backup and provider receipts independently.')
         out+=table('Control|Status',([e(k),'Yes' if ok else 'No'] for k,ok in tests.items()))
         out+=table('Coverage and exceptions|Count',([e(k),n] for k,n in counts.items()))
-        return out+table('Route|Eligibility',([a(k,k) if '{' not in k else e(k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
+        out+=editorial_review.controls(v)+table('Route|Eligibility',([a(k,k) if '{' not in k else e(k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
     if s=='sources':
         from reconciliation import exceptions,RESEARCH
         from collections import Counter
@@ -153,7 +158,7 @@ def admin(v,s):
             for r in db.execute('SELECT o.*,i.message_id FROM outbox o LEFT JOIN mail_ids i ON i.outbox_id=o.id ORDER BY o.id DESC LIMIT 250')))
         return out+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
     if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
-    out=''
+    if s!='visibility':out=''
     if s in ('suppliers','offers'):
         k=q.get('shop','')
         out='<form class="filters">'+select('shop','Supplier',shop_options(v),k)+'<button>Open</button></form>'
@@ -316,11 +321,14 @@ def submit(v,f):
         db.execute('DELETE FROM sessions WHERE user=?',(ref,));log(db,uid,'access '+role+' '+shop,str(ref));saved()
     if op=='retry':
         v.need(v.admin);check(configured());check(db.execute("UPDATE outbox SET state='queued',next_attempt=? WHERE id=? AND state='failed'",(now(),val('ref'))).rowcount);saved()
+    if op=='release-proposal':
+        v.need(staff(v,'visibility'))
+        return sub('Review reference #'+str(editorial_review.propose(v,f)))+a('/admin/visibility','Review decisions')
     if op=='review':
         r=one(db,'SELECT * FROM revisions WHERE id=?',val('ref'));check(r);v.need(staff(v,SECTIONS[r['kind']]))
         review(db,r['id'],uid,val('decision'),val('reason',2000));saved()
     if op in ('propose','preview','import'):
-        kind='import' if op!='propose'else val('kind');check(kind in SECTIONS)
+        kind='import' if op!='propose'else val('kind');check(kind in SECTIONS and kind!='release')
         k=f.get('shop',v.shop);staffed=staff(v,SECTIONS[kind])
         v.need(staffed or kind in ('profile','import','media','document','sponsor')and k and k==v.shop and k in v.shops)
         if kind=='import':

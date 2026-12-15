@@ -1,6 +1,6 @@
 """HTTP entry point and shared components for Pure Fragrance Trade."""
 from trade import *
-import traceback, mimetypes, discovery
+import traceback, mimetypes, discovery, editorial_review
 from http.cookies import SimpleCookie
 from http import HTTPStatus
 from html import escape
@@ -100,6 +100,9 @@ class RequestView:
         for slug_key,shop in self.shops.items():
             if not accepts_quotes(shop):self.published.discard('/suppliers/'+slug_key)
         for (kind,k),item in self.changes.items():
+            if kind=='release' and k in editorial_review.TARGETS:
+                if editorial_review.active(item):self.published.add(k)
+                else:self.published.discard(k)
             if kind=='article' and k.startswith('/guides/') and k in self.titles:
                 if item.get('byline') and item.get('release','')<=str(today())<=item.get('due',''):
                     self.published.add(k)
@@ -110,6 +113,18 @@ class RequestView:
             '/suppliers-in':['/suppliers-in/'+slug(x) for x in self.countries],
             '/oils':list(self.scents)
         }.get(self.path,[])
+    def matches(self,query):
+        words=query.casefold().split()
+        for path,title in self.titles.items():
+            if path not in self.published and path not in self.scents and path not in EDIT:continue
+            terms=[title,path.replace('-',' '),path]
+            if path in self.scents:terms.append(self.scents[path]['family'])
+            if path.startswith('/suppliers/'):
+                shop=self.shops.get(path.split('/')[-1])
+                if not accepts_quotes(shop):continue
+                terms.extend([shop.get('aliases') or '',shop['country'],shop['city'] or '',*shop['scents']])
+            haystack=' '.join(terms).casefold()
+            if all(word in haystack for word in words):yield path
     def links(self,group):
         return '<div class="tabs">'+''.join(a(k,v[0],'active' if k==self.path else '') for k,v in SCREENS.items() if v[1]==group and '{' not in k)+'</div>'
     def layout(self,body):
@@ -145,9 +160,12 @@ class RequestView:
             update=self.changes['article',p]
             self.desc=update.get('description') or self.desc
             body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body
+        decision=self.changes.get(('release',p),{})
+        if editorial_review.active(decision):
+            body+=sub('Review recorded '+decision['recorded']+' · Next review '+decision['due'])+a(decision['evidence'],'Review source')
         if p=='/suppliers' and env('SPONSORS')=='approved':
             for (t,k),x in self.changes.items():
-                if t=='sponsor'and k in self.shops and x['start']<=str(today())<=x['end']:
+                if t=='sponsor'and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']:
                     body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
         return 'text/html',self.layout(body)
     def handle(self):
@@ -220,11 +238,13 @@ class RequestView:
                     self.headers.append(('X-Filter-Result','unknown-supplier'))
                 history=p.endswith('/history')
                 source=observations(self.db,self.cat,self.shops)[::-1] if history else self.prices
-                if q.get('from'):date.fromisoformat(q['from'])
+                for bound in ('from','to'):
+                    if q.get(bound):q[bound]=date.fromisoformat(q[bound]).isoformat()
+                check(q.get('from','')<=q.get('to','9999-12-31'))
                 check(q.get('unit','') in ('','oz','fl oz'))
                 check(q.get('status','') in ('','available','historical','stale','unavailable'))
                 out=[x for x in source if (not scent or x['scent']=='/oils/'+scent)
-                     and x['checked']>=q.get('from','') and (not supplier or supplier==x['supplier'])
+                     and q.get('from','')<=x['checked']<=q.get('to','9999-12-31') and (not supplier or supplier==x['supplier'])
                      and all(not q.get(key) or q[key]==x[key] for key in ('unit','sku','pack','status'))]
                 if history:
                     latest={(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) for x in self.prices if x['current']}
@@ -239,7 +259,7 @@ class RequestView:
                     '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',
                     '/api/search':'q = text','/api/countries':'Supplier locations','/api/families':'Scent families',
                     '/api/guides':'Buying guides','/api/recipes':'Concentrate studies'},
-                    'filters':['scent','supplier','pack','unit','sku','from','status'],
+                    'filters':['scent','supplier','pack','unit','sku','from','to','status'],
                     'example':'/api/prices?scent=amber&unit=fl%20oz',
                     'empty':'An unknown scent or supplier sets X-Filter-Result on an empty array.',
                     'units':'USD cents per pack and per stated unit, rounded half up. Compare mass and volume separately.',
@@ -257,10 +277,15 @@ class RequestView:
                         data['editorial_update']=update
                     data['search_eligible']=live() and key in self.published
                     out.append(data)
-            elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (k in self.published or k in self.scents or k in EDIT) and q.get('q','').lower()in v.lower()]
+            elif p=='/api/search':out=[{'url':k,'label':self.titles[k]} for k in self.matches(q.get('q',''))]
             else:raise Status(404,'Unknown data source.')
-            size=min(500,max(1,int(q.get('limit',500))));start=max(0,int(q.get('page',1))-1)*size
+            size=int(q.get('limit',500))
+            page=int(q.get('page',1))
+            check(1<=size<=500 and 1<=page<=1000000,'Page or limit outside allowed range.')
+            start=(page-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
+            if start+size<len(out):
+                self.headers.append(('Link','<'+p+'?'+urlencode(dict(q,page=page+1,limit=size))+'>; rel="next"'))
             return 'application/json',json.dumps(out[start:start+size])
         if self.cookies.get('pft_metrics')=='yes' and p in self.published and method=='GET':
             event(self.db,'view',p)
