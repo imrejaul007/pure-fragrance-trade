@@ -41,6 +41,10 @@ def money(value):
 
 
 def seed():
+    import trade
+    activity=trade.opsfile(DB)
+    if DB.resolve()==activity.resolve() or (DB.exists() and activity.exists() and DB.samefile(activity)):
+        raise ValueError('Keep operations and catalogue in separate files')
     DB.parent.mkdir(parents=True,exist_ok=True)
     docs = load('fragrance-oil-suppliers')['suppliers']
     slugs = {s['name']:s['slug'] for s in docs}
@@ -52,12 +56,30 @@ def seed():
         raise ValueError('Duplicate historical observation')
     if len(set(slugs.values()))!=len(docs) or not all((pages,docs,oils,observations)) or len(slugs)!=len(docs):
         raise ValueError('Empty or ambiguous catalogue')
+    from datetime import date
+    for record in observations:
+        if record['path'] not in oils or record['shop'] not in slugs:
+            raise ValueError('Observation lacks a matching scent or supplier')
+        if not re.fullmatch(r'[1-9][0-9]*(?:[.][0-9]+)? (?:fl oz|oz)',record['pack']):
+            raise ValueError('Invalid historical pack')
+        if date.fromisoformat(record['check'])>trade.today() or money(record['price'])<=0:
+            raise ValueError('Invalid historical date or amount')
     revision=hashlib.sha256(json.dumps([pages,docs,oils,observations],sort_keys=True).encode()).hexdigest()
     with closing(sqlite3.connect(DB, timeout=30)) as db:
         db.execute('PRAGMA foreign_keys=ON')
         db.executescript((ROOT/'schema.sql').read_text())
         with db:
             db.execute('BEGIN IMMEDIATE')
+            # The packaged data is a full snapshot. Refuse an incomplete release
+            # before touching the last good copy. Retire sellers using delisted.
+            prior={r[0] for r in db.execute("SELECT slug FROM suppliers WHERE status='active'")}
+            new={s['slug'] for s in docs}
+            if prior-new:
+                raise ValueError('Missing supplier records. Retain an explicit delisting.')
+            if {r[0] for r in db.execute('SELECT path FROM scents')}-set(oils):
+                raise ValueError('Missing scent records in catalogue update')
+            if {r[0] for r in db.execute('SELECT DISTINCT scent FROM prices')}-{row['path'] for row in observations}:
+                raise ValueError('Missing price coverage in catalogue update')
             # Missing sellers must not continue to appear after a full refresh.
             db.execute("UPDATE suppliers SET status='delisted'")
             db.executemany('INSERT OR REPLACE INTO suppliers VALUES (?,?,?,?,?,?)',[
@@ -80,7 +102,6 @@ def seed():
                 raise RuntimeError('Database integrity check failed')
             print(json.dumps(counts))
     DB.chmod(0o600)
-    import trade
     trade.init(DB)
 
 
