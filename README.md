@@ -1,6 +1,6 @@
 # Pure Fragrance Trade
 
-[Audit fixes, verification and launch controls](AUDIT-FIXES.md)
+[Acceptance register for all 72 tasks](ACCEPTANCE.md) · [Audit fixes, verification and launch controls](AUDIT-FIXES.md)
 
 A server-rendered fragrance directory for buyers, suppliers and reviewers. The service uses Python and two dedicated SQLite files. The brand mark and photography are local. The public deployment default is a private loopback preview.
 
@@ -62,3 +62,18 @@ The verification command does not create accounts, submit quotes or send mail. A
 - The queue separates SMTP acceptance, confirmed delivery and ambiguous sends. Reconcile trusted provider reports against Message-ID in /admin/messages. Use a local CSV with the header message_id,outcome and one of delivered, bounced or complaint. Use bounced only for a confirmed permanent failure. Run `python maintenance.py mail-receipts /secure/provider-report.csv` as the service user against the correct database. Import only authenticated, independently verified reports. The import is atomic. Repeating the same receipt is safe. Bounces and complaints suppress the address. Ambiguous sends require investigation before sending anything further. Offline and expired verification requests are never replayed automatically.
 - Each new backup contains a manifest with SHA-256 hashes and table counts. `python maintenance.py restore-check /path/to/backup` uses a private temporary directory and leaves live data untouched. The pair covers two sequential snapshots. It does not establish a single simultaneous recovery point across files. Store an encrypted copy with its manifest away from the host under separate access controls. The manifest is for corruption detection and must be protected with its files.
 - `bash deploy/verify.sh` verifies the service and rehearses a recent backup on the host. For an independently reachable public release only, set PFT_ORIGIN to the approved origin and run `python launch.py` externally. This read-only probe checks crawler rules, sitemap destinations and exclusions, rendered canonical URLs, headings, JSON-LD presence and representative noindex responses. It exits nonzero on unexpected results and does not send mail, publish anything or submit a sitemap.
+
+## Staff workflows
+
+- In /admin/visibility, select an oil or policy, add a decision and evidence, then set the review deadline. A second reviewer must publish the change. Release text is visible to readers. Keep private notes out of this field. A hold or an expired release removes search eligibility. Withdrawing a revision returns to the previous effective version or base rules.
+- The /admin/enquiries and /admin/claims queues support named assignment and an overdue view after 48 hours. The matching desk can suggest an active team for an unassigned quote. A verified account with a matching email can approve in its own thread. Guests need a working mail connection to receive a one-use link. A new suggestion cancels the previous one. An expired, declined or unconfirmed suggestion sends no request to a supplier. Previously routed requests keep the original recipient.
+- Organic results and submissions remain independent of paid status. Only verified owners can manage the hosted billing portal or download paid aggregate activity. The subscription must be active with a matching paid period. Provider test and live events use separate plan views. Prior billing records need reconciliation before a new checkout. Check /admin/billing for late invoices, plan changes, duplicate subscriptions and refund reviews. Issue any authorized refunds in the provider dashboard. Never treat a hosted checkout redirect as a receipt.
+- Market research is separate from authorized offers. The Arabic pilot covers /ar, /ar/suppliers, /ar/oils and /ar/uae. Filters survive language changes on paired routes. Product detail pages and application forms remain in English.
+
+## Optional off-site recovery
+
+The hourly unit always creates a local SQLite pair first. To opt in, install Restic on the host and provision a dedicated encrypted repository under separate access control. Set PFT_OFFSITE=enabled, RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE only in the root-owned /etc/pure-fragrance-trade-backup.env service configuration. Use a private password file accessible to the backup service outside protected home directories. Store remote credentials separately from the application environment. Leave this feature unset without an authorized destination.
+
+After each successful copy, the job reports its snapshot ID. During the first UTC hour it also restores a temporary copy of the latest tagged snapshot and compares file hashes, row counts and SQLite integrity. To check a specific snapshot, run `python offsite.py check SNAPSHOT_ID` under the configured backup environment. The recovery test never overwrites live data. Configure remote retention independently. Provider transport is simulated in tests. An operator still needs to demonstrate recovery from the actual remote account.
+
+[Restic repository setup](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html) · [Restore procedure](https://restic.readthedocs.io/en/stable/050_restore.html) · [Stripe event reference](https://docs.stripe.com/billing/subscriptions/webhooks)

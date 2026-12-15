@@ -56,6 +56,23 @@ with sync_playwright() as t:
  assert 'Aldrome' in page.inner_text('main')
  page.check('[name=consent]');page.click('button:text("Submit request")')
  assert 'Reference' in page.inner_text('main')
+ # Check narrow reflow, keyboard access and server-rendered data without JavaScript.
+ page.set_viewport_size(dict(width=640,height=600))
+ go('/suppliers?country=India')
+ page.keyboard.press('Tab')
+ assert page.evaluate("document.activeElement.getAttribute('href')")== '#main'
+ page.keyboard.press('Enter')
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ context=b.new_context(java_script_enabled=False,viewport={'width':390,'height':844})
+ plain=context.new_page()
+ plain.goto("http://127.0.0.1:8133/suppliers?country=India&family=Floral")
+ assert 'Aldrome' in plain.inner_text('main')
+ plain.goto("http://127.0.0.1:8133/oils/amber?size=16&unit=oz")
+ assert '$31.47' in plain.inner_text('main') and '400 oz' not in plain.locator('main table').first.inner_text()
+ plain.goto("http://127.0.0.1:8133/ar/oils?oil=/oils/amber&size=16&unit=oz")
+ assert '31.47' in plain.inner_text('main')
+ context.close()
+ print('Keyboard and script-free comparisons finished')
  assert not errors,errors
  b.close()
  print('Browser checks finished')
