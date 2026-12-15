@@ -71,3 +71,34 @@ class DiscoveryTests(unittest.TestCase):
         finally:
             with db:trade.review(db,ref,2,'withdrawn','fixture')
         self.assertIn(b'/suppliers/aldrome',c.call('/sitemap.xml'))
+
+    def test_dated_guide(self):
+        c=self.client
+        guide='/guides/what-is-ifra'
+        db=trade.connect(self.path)
+        self.addCleanup(db.close)
+        now=trade.today()
+        with db:
+            ref=trade.revision(db,None,'article',guide,dict(byline='Test Author',text='Checked example',
+                evidence='https://example.org/reference',release=str(now),due=str(now+trade.timedelta(days=5))))
+            trade.review(db,ref,2,'published','fixture')
+        try:
+            self.assertIn(guide.encode(),c.call('/sitemap.xml'))
+            self.assertIn(b'dateModified',c.call(guide))
+            with patch.object(trade,'today',return_value=now+trade.timedelta(days=7)),patch('portal.today',return_value=now+trade.timedelta(days=7)):
+                self.assertNotIn(guide.encode(),c.call('/sitemap.xml'))
+                self.assertNotIn(b'Checked example',c.call(guide))
+        finally:
+            with db:trade.review(db,ref,2,'withdrawn','fixture')
+
+    def test_cache(self):
+        def get(tag=None):
+            result={}
+            body=b''.join(directory.application(dict(REQUEST_METHOD='GET',PATH_INFO='/app.css',HTTP_IF_NONE_MATCH=tag),
+                lambda status,headers:result.update(status=status,headers=dict(headers))))
+            return result,body
+        result,body=get()
+        self.assertTrue(body)
+        cached,body=get(result['headers']['ETag'])
+        self.assertTrue(cached['status'].startswith('304'))
+        self.assertFalse(body)

@@ -204,7 +204,7 @@ def editorial(v):
         linked=guide_links(v)
         if p=='/guides/fragrance-oil-usage-rates':
             linked+='<h2 id="how-much-fragrance-oil-per-pound-of-wax">How to calculate a quantity per pound of wax</h2>'+sub('Multiply 453.592 g of wax by the specified base percentage divided by 100. Confirm that the rate uses wax weight before applying this calculation.')+usage_reference()
-        label='Buying guide' if env('GUIDES')=='approved' else 'Buying guide · editorial draft'
+        label='Buying guide' if p in v.published else 'Buying guide · editorial draft'
         return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
     if 'sellers'in x:
         return sub('Historical seller descriptions and USD per ml, before delivery. Check the latest ingredients, price and shipping directly.')+table('Seller|Product|Size|Price|USD/ml|Format|US delivery',([e(z['name']),a(z['url'],z['product']),e(z['fields'].get('Size','')),e(z['fields'].get('Price','')),e(z['unit']),e(z['fields'].get('Format','')),e(z['fields'].get('US shipping',''))]for z in x['sellers']))
@@ -214,8 +214,40 @@ def editorial(v):
         out=tag('Concentrate study')+sub('Scale the scent concept by mass. Percentages total 100% of the concentrate. Values are rounded to three decimal places. No application or finished-product limit has been assessed.')+'<section class="panel" id="recipe">'+inp('mass','Total concentrate in grams','number',100,True,'step="any" min="0.001"')+table('Accord|Share|Grams',([e(part.rsplit(' ',1)[0]),part.split()[-1],'<output>'+part.split()[-1][:-1]+'</output>']for part in x['parts']))+'</section>'+sub('For review, record supplier, lot, base and dated observations of colour, stability and scent. No test results are on file.')+v.save(p)
         if x['links']:out+=h('Interested in '+v.titles[x['links'][0]]+'?')+v.newsletter('waitlist',x['links'][0])
     return out+h('Related reading')+grid(card(k,v.titles[k]) for k in x['links']+['/guides/what-is-ifra','/fragrance-oil-calculator'])
+def calculator_presets():
+    # Only the label, range and denominator in the attributed reference define a preset.
+    defaults={'Candles':8,'Wax melts':8,'Cold-process soap':4,'Melt-and-pour soap':2,
+              'Lotion and leave-on':0.5,'Eau de parfum (alcohol)':15,'Room / linen spray':2,
+              'Bath bombs':2,'Reed diffuser':20}
+    result=[]
+    for r in load('fragrance-oil-usage-rates')['rates']:
+        name=r['application']
+        result.append(dict(name=name,rate=defaults.get(name,r['min_percent']),
+                           low=r['min_percent'],high=r['max_percent'],basis=r['basis'],
+                           mode='finished' if r['basis']=='total weight' else 'base'))
+    return result
+
+
 def calculator(v):
-    return sub('Use a reference preset or enter a percentage. Presets are examples for arithmetic only. Ask for applicable limits for your exact product.')+'<form id="calc" class="panel">'+select('preset','Application',{i:r['name']for i,r in enumerate(EDIT['calculator'])})+'<script id="presets" type="application/json">'+json.dumps(EDIT['calculator'])+'</script><p id="basis"></p>'+select('mode','Percentage basis',{'base':'Oil added to starting base','finished':'Oil included in finished weight'})+inp('mass','Weight','number',500,True,'min="0.001" step="any"')+select('unit','Weight unit',['g','kg','oz','lb'])+inp('rate','Oil percentage','number',8,True,'min="0" max="99.999" step="any"')+select('convert','Output',['Mass','Mass and ml'])+inp('density','Oil density in g/ml for volume','number','',False,'min="0.001" step="any"')+'<button>Calculate</button><output aria-live="polite"></output></form>'+h('Usage reference')+sub('Check the stated basis independently. The ranges below are historical examples, not product approvals.')+table('Application|Range (%)|Basis|Reported category',([e(r['application']),e(r['min_percent'])+'–'+e(r['max_percent']),e(r['basis']),e(r['ifra_category'])]for r in load('fragrance-oil-usage-rates')['rates']))+a('/data','Download source data')
+    presets=calculator_presets()
+    return (sub('This tool shows arithmetic only. A reference range does not approve a concentration for your formula. Confirm the product-specific limits and percentage basis with your supplier.')
+        +'<form id="calc" class="panel">'
+        +select('preset','Application',{i:r['name'] for i,r in enumerate(presets)})
+        +'<script id="presets" type="application/json">'+json.dumps(presets).replace('<',r'\u003c')+'</script>'
+        +'<p id="basis"></p>'
+        +select('mode','Percentage basis',{'base':'Oil added to starting base','finished':'Oil included in finished weight'})
+        +'<label><span id="mass-label">Starting base weight</span><input type="number" name="mass" value="500" required min="0.001" step="any"></label>'
+        +select('unit','Weight unit',['g','kg','oz','lb'])
+        +inp('rate','Oil percentage','number',8,True,'min="0" max="99.999" step="any"')
+        +select('convert','Output',['Mass','Mass and ml'])
+        +inp('density','Oil density in g/ml for volume','number','',False,'min="0.001" step="any"')
+        +'<button>Calculate</button><output aria-live="polite"></output></form>'
+        +'<noscript>Multiply the entered mass by the rate divided by 100. For a finished batch subtract that oil mass from the total to get the base.</noscript>'
+        +h('Usage reference')+sub('Check the stated denominator before comparing percentages. Category values are historical source fields.')
+        +usage_reference()+a('/data','Download source data')+' · '
+        +a('/guides/fragrance-oil-usage-rates#how-much-fragrance-oil-per-pound-of-wax','How to calculate a quantity per pound of wax'))
+
+
 POLICIES={
 '/methodology':('How to compare packs','Filter to a single scent and pack size. We separate mass and volume. Rank compares the first available offer per supplier within a single scent and exact pack. Historical, stale and unavailable offers have no rank. Within each group we sort by USD per stated unit rounded to cents, total price, then business name. Different scents are for browsing only. A single listing has no competing bid.','We divide the pack price by its stated quantity. No density is assumed. Freight, duties and local taxes are excluded. Add a written delivery quote before choosing. Sponsorship has no influence. A 16 fl oz bottle is measured by volume. A 16 oz bottle is sold by mass. Without a documented density for that product the prices cannot be converted reliably.'),
 '/verification':('Evidence before purchase','A date on an imported profile records the original source check. It does not establish current stock or ownership. An undated record requires a new check. A claim needs an account, proof and staff review.','Request a dated offer and current product-specific documents. Submit evidence for corrections or reinstatement through the correction form.'),
@@ -263,7 +295,7 @@ def public_page(v):
         return sub('Download the original 2026 snapshots under CC BY 4.0. Cite FragranceOils.com and indicate changes. Empty fields mean unknown. Supplier records distinguish active and delisted entries. Usage rows report percentages on the stated basis.')+grid(card(k,k.split('/')[-1],'Original dataset')for k in ASSETS if k.startswith('/data/'))+h('Reviewed directory')+a('/api','API fields and filters')+' · '+a('/api/suppliers','Current JSON')+' · '+a('/api/suppliers.csv','Current CSV')+' · '+a('/data/changelog','Revision history')+v.newsletter('updates',p)
     if p=='/data/changelog':
         return sub('Initial import · 61 active records, four removals and 15 usage rows. Prices dated 14 November 2026 are historical.')+table('Record|Reason|Date',([e(x['name']),e(x['delist_reason']),e(x['verified_at']or 'Unknown')]for x in load('fragrance-oil-suppliers')['suppliers'] if x['status']!='active'))+table('Revision|Section|Published',([r[0],e(r[1]),stamp(r[2])]for r in v.db.execute("SELECT id,kind,published FROM revisions WHERE state='published' ORDER BY id DESC")))+a('/report-correction','Request reconsideration')
-    if p=='/drafts':return sub('Legacy drafts stay on this device. Review a draft before importing its text into a quote. Nothing is sent until you submit the quote.')+'<div id="drafts"></div>'
+    if p=='/drafts':return sub('Legacy drafts stay on this browser until you delete them or clear device storage. No new drafts are saved here. Review imported text before sending a quote.')+'<div id="drafts"></div>'
     if p in ('/404','/503'):raise Status(int(p[1:]),'Try search or check back later.')
     from workspace import forms
     return forms(v)

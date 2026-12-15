@@ -96,6 +96,12 @@ class RequestView:
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
         self.title=self.titles.get(self.path,self.title)
         self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
+        for (kind,k),item in self.changes.items():
+            if kind=='article' and k.startswith('/guides/') and k in self.titles:
+                if item.get('byline') and item.get('release','')<=str(today())<=item.get('due',''):
+                    self.published.add(k)
+                else:
+                    self.published.discard(k)
         self.listing={
             '/scents':['/scents/'+slug(x) for x in self.families],
             '/suppliers-in':['/suppliers-in/'+slug(x) for x in self.countries],
@@ -119,7 +125,8 @@ class RequestView:
             crumbs='<div class="crumb">'+a('/','Home')+extra+' / '+e(self.title)+'</div><h1>'+e(self.title)+'</h1>'
         if self.q.get('ok')=='1':crumbs+='<p class="notice" role="status">Changes saved.</p>'
         head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(self.title)} | {BRAND}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
-        return head+'<body><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
+        metrics='yes' if self.cookies.get('pft_metrics')=='yes' else 'no'
+        return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
     def read(self):
         from catalogue import public_page
         from workspace import workspace
@@ -131,7 +138,7 @@ class RequestView:
             body=workspace(self)
         else:body=public_page(self)
         if body is None:raise Status(404,'The page was not found. Search the directory or return home.')
-        if ('article',p)in self.changes:
+        if ('article',p)in self.changes and self.changes['article',p].get('due','')>=str(today()):
             update=self.changes['article',p]
             self.desc=update.get('description') or self.desc
             body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body

@@ -76,3 +76,26 @@ class RecordTests(unittest.TestCase):
             db=connect(path)
             self.addCleanup(db.close)
             self.assertEqual(db.execute('SELECT sku FROM offers').fetchone()[0],'A')
+
+    def test_operator_queue_and_retries(self):
+        client=Client(self)
+        config=dict(PFT_ORIGIN='https://example.org',PFT_SUPPORT='desk@example.org',
+                    PFT_SMTP_HOST='test.invalid',PFT_SENDER='noreply@example.org')
+        with patch.dict('os.environ',config):
+            for _ in range(2):
+                client.post('/contact','ticket',kind='contact',email='buyer@example.org',
+                            consent='yes',nonce='fixture-contact',subject='Price',body='Test question')
+        db=connect(self.catalogue)
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("SELECT count(*) FROM tickets WHERE nonce='fixture-contact'").fetchone()[0],1)
+        self.assertEqual(db.execute("SELECT count(*) FROM outbox WHERE recipient='desk@example.org' AND state='queued'").fetchone()[0],1)
+
+    def test_consent(self):
+        client=Client(self)
+        db=connect(self.catalogue)
+        self.addCleanup(db.close)
+        client.post('/events','event',route='/oils/amber',event='pack change')
+        self.assertEqual(db.execute("SELECT count(*) FROM events WHERE event='pack change'").fetchone()[0],0)
+        client.post('/cookies','metrics',303,choice='yes')
+        client.post('/events','event',route='/oils/amber',event='pack change')
+        self.assertEqual(db.execute("SELECT count FROM events WHERE event='pack change'").fetchone()[0],1)

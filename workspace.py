@@ -97,7 +97,7 @@ def reports(v,shop=''):
 def profile_form(v,s):
     return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Business'),('aliases','Aliases'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
 def import_form(v,k):
-    return a('/api/template.csv','Download a CSV template')+sub('Use scent paths such as /oils/amber and pack labels such as 16 oz. Use available or unavailable. One row per scent and pack.')+v.form('preview',area('csv','Price CSV','sku,scent,pack,price_usd,checked,url,status'),'Preview import',shop=k)
+    return a('/api/template.csv','Download a CSV template')+sub('Use scent paths such as /oils/amber and pack labels such as 16 oz. Use available or unavailable. One row per scent, SKU and pack.')+v.form('preview',area('csv','Price CSV','sku,scent,pack,price_usd,checked,url,status'),'Preview import',shop=k)
 def admin(v,s):
     db=v.db;q=v.q
     if s=='admin':
@@ -146,7 +146,7 @@ def submit(v,f):
     if op=='metrics':
         check(f['choice'] in ('yes','no'));v.cookie('pft_metrics',f['choice'],31536000);saved()
     if op=='event':
-        if f.get('route')in PATHS and f.get('event')in ('supplier click','filters','compare','quote start','download'):metric(f['event'],f['route'])
+        if f.get('route')in PATHS and f.get('event')in ('supplier click','filters','compare','quote start','download','pack change','invalid form'):metric(f['event'],f['route'])
         return ''
     if op in ('login','register','recover'):
         address=email(f['email']);u=one(db,'SELECT * FROM users WHERE email=? AND active=1',address)
@@ -205,13 +205,17 @@ def submit(v,f):
             if kind=='claim':body+='\n'+url(val('proof'))
         rid=token();state='received'
         if kind=='quote'and shop and one(db,"SELECT id FROM users WHERE shop=? AND verified AND active",shop):
-            destinations=v.shops[shop]['ships_to']
-            if any(x.lower()in ('worldwide',f['destination'].lower())for x in destinations):state='routed'
+            if ships_to(v.shops[shop],f['destination']):state='routed'
         if not one(db,'SELECT id FROM tickets WHERE nonce=?',nonce):
             db.execute('INSERT INTO tickets VALUES(?,?,?,?,?,?,?,?,?,?,?)',(rid,kind,uid,address,shop,subject,body,state,now(),now(),nonce))
             log(db,uid,kind,rid);metric(kind,'/suppliers/'+shop if shop else p)
             enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
-            if state=='routed':tell_team(db,shop)
+            if state=='routed':
+                tell_team(db,shop)
+            elif configured() and env('SUPPORT'):
+                enqueue(db,env('SUPPORT'),'Directory review required',
+                        'Review the new '+kind+' request in the staff queue. '+origin()+'/admin/enquiries',
+                        'staff-'+rid)
         else:return sub('This request was already received. No duplicate was created.')
         v.title='Request received'
         return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured()else 'Email delivery is offline. Keep your reference.'))+a('/request-received','How to follow up')

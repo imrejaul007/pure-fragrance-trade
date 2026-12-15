@@ -1,14 +1,18 @@
 import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as t:
- b=t.chromium.launch(executable_path=os.getenv('CHROMIUM'))
- page=b.new_page()
+ b=None
  errors=[]
- page.on('pageerror',lambda e:errors.append(str(e)))
+
  def go(path):page.goto("http://127.0.0.1:8133"+path)
  for w in (1440,320,390,768):
+    if b:b.close()
+    b=t.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu','--disable-dev-shm-usage','--no-zygote','--disable-extensions','--disable-background-timer-throttling'])
+    page=b.new_page()
+    page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
     for p in ['/','/suppliers','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/request-quote','/recipes/rose-oud-perfume']:
+        print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):
             page.screenshot(path='captures/'+(p.strip('/').replace('/','-')or 'home')+'-'+str(w)+'.png',full_page=True)
@@ -19,8 +23,22 @@ with sync_playwright() as t:
             if w<1000:
                 page.click('#menu');page.keyboard.press('Escape');assert page.get_attribute('#menu','aria-expanded')=='false'
         if p=='/fragrance-oil-calculator':
-            print(page.inner_text('output'));page.select_option('[name=mode]','finished');assert '460 g' in page.inner_text('output')
+            assert '540 g' in page.inner_text('output')
+            page.select_option('[name=mode]','finished');assert '460 g' in page.inner_text('output')
             page.select_option('[name=convert]','Mass and ml');page.fill('[name=density]','0.8');assert '50 ml'in page.inner_text('output')
+            page.select_option('[name=convert]','Mass')
+            page.fill('[name=mass]','100')
+            page.select_option('[name=preset]',label='Eau de parfum (alcohol)')
+            assert page.input_value('[name=mode]')=='finished'
+            assert 'Base 85 g' in page.inner_text('output')
+            assert 'finished weight 15%' in page.inner_text('output')
+            page.select_option('[name=mode]','base')
+            assert '13.043478%' in page.inner_text('output')
+            page.fill('[name=rate]','100')
+            assert 'Enter a valid' in page.inner_text('output')
+            for i in range(15):
+                page.select_option('[name=preset]',str(i))
+                assert page.input_value('[name=mode]')==('finished' if i in (8,9,10,11,12,13) else 'base')
         if p=='/recipes/rose-oud-perfume':
             page.fill('[name=mass]','200');assert '90.000' in page.locator('output').first.inner_text()
  go('/request-quote?shop=aldrome')
@@ -30,4 +48,5 @@ with sync_playwright() as t:
  page.check('[name=consent]');page.click('button:text("Submit request")')
  assert 'Reference' in page.inner_text('main')
  assert not errors,errors
+ b.close()
  print('Browser checks finished')

@@ -86,6 +86,11 @@ def metadata(v,brand):
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}
+        approval=v.changes.get(('article',v.path),{})
+        if approval.get('byline') and approval.get('release'):
+            entity['author']={'@type':'Person','name':approval['byline']}
+            entity['dateModified']=approval['release']
+            entity['citation']=approval['evidence']
     elif getattr(v,'listing',None):
         page['@type']='CollectionPage'
         entity={'@type':'ItemList','itemListElement':[
