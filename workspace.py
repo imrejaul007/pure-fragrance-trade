@@ -108,7 +108,7 @@ def admin(v,s):
         out+=table('Operations|Records',[
             ['Unreviewed changes',one(db,"SELECT count(*) FROM revisions WHERE state='pending'")[0]],
             ['Awaiting a first response',one(db,"SELECT count(*) FROM tickets WHERE kind='quote' AND state IN ('routed','received','review')")[0]],
-            ['Failed messages',one(db,"SELECT count(*) FROM outbox WHERE state='failed'")[0]],
+            ['Delivery needs review',one(db,"SELECT count(*) FROM outbox WHERE state IN ('failed','uncertain','bounced','complaint')")[0]],
             ['Stale or historical prices',sum(r['status']in ('historical','stale') for r in v.prices)],
             ['Undated suppliers',sum(not s['verified_at'] for s in v.shops.values())]])
         return out+table('Job|Details|Checked',([e(r[0]),e(r[1]),stamp(r[2])]for r in db.execute('SELECT * FROM jobs')))+(a('/audit.html','Read baseline audit') if v.admin else '')
@@ -139,7 +139,13 @@ def admin(v,s):
         return out+h('Listing evidence')+table('Supplier|Original check|Source observation',(
             [a('/suppliers/'+k,z['name']),e(z['verified_at'] or 'Unknown'),a(doc['url'],doc['scope']+' · '+doc['date']) if doc else 'Needs research']
             for k,z in v.shops.items() for doc in [z.get('source_check')]))
-    if s=='messages':return table('ID|Message|Attempts|Status|Action',([r['id'],e(r['subject']),r['attempts'],e(r['state']),v.form('retry','','Retry','inline',ref=r['id'])if r['state']=='failed'else '—']for r in db.execute('SELECT * FROM outbox ORDER BY id DESC LIMIT 250')))+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
+    if s=='messages':
+        out=sub('Sent means the mail server accepted the message. Delivery requires a separate receipt. Check uncertain submissions with the provider before any resend.')
+        out+=table('ID|Message|Attempts|Status|Message ID|Action',(
+            [r['id'],e(r['subject']),r['attempts'],e(r['state']),e(r['message_id'] or '—'),
+             v.form('retry','','Retry','inline',ref=r['id']) if r['state']=='failed' else '—']
+            for r in db.execute('SELECT o.*,i.message_id FROM outbox o LEFT JOIN mail_ids i ON i.outbox_id=o.id ORDER BY o.id DESC LIMIT 250')))
+        return out+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
     if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
     out=''
     if s in ('suppliers','offers'):
@@ -231,16 +237,16 @@ def submit(v,f):
         if not one(db,'SELECT id FROM tickets WHERE nonce=?',nonce):
             db.execute('INSERT INTO tickets VALUES(?,?,?,?,?,?,?,?,?,?,?)',(rid,kind,uid,address,shop,subject,body,state,now(),now(),nonce))
             log(db,uid,kind,rid);metric(kind,'/suppliers/'+shop if shop else p)
-            enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
+            queued=enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
             if state=='routed':
                 tell_team(db,shop)
-            elif configured() and env('SUPPORT'):
+            elif configured() and mailbox('SUPPORT'):
                 enqueue(db,env('SUPPORT'),'Directory review required',
                         'Review the new '+kind+' request in the staff queue. '+origin()+'/admin/enquiries',
                         'staff-'+rid)
         else:return sub('This request was already received. No duplicate was created.')
         v.title='Request received'
-        return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured()else 'Email delivery is offline. Keep your reference.'))+a('/request-received','How to follow up')
+        return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured() and queued else 'Keep your reference for follow-up.'))+a('/request-received','How to follow up')
     v.need()
     if op in ('invite','remove-member','cancel-invite','join'):return business.membership(v,f)
     if op=='prepare':return business.prepare(v,f)

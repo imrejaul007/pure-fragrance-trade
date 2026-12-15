@@ -23,9 +23,21 @@ def origin():
     value=env('ORIGIN').strip().rstrip('/')
     if not re.fullmatch(r'https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?',value):
         return ''
+    host=urlsplit(value)
+    try:port=host.port
+    except ValueError:return ''
+    if port==0 or '.' not in host.hostname or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',label) for label in host.hostname.split('.')):
+        return ''
     return value.lower()
-def configured():return bool(origin().startswith('https://') and env('SMTP_HOST') and env('SENDER'))
-def live():return bool(origin().startswith('https://') and env('PUBLIC')=='1' and env('OPERATOR') and env('SUPPORT'))
+def mailbox(key):
+    try:return email(env(key))
+    except ValueError:return ''
+def configured():
+    port=env('SMTP_PORT','587')
+    return bool(origin() and env('SMTP_HOST').strip() and mailbox('SENDER') and
+                re.fullmatch('[0-9]{1,5}',port) and 0<int(port)<65536 and
+                bool(env('SMTP_USER'))==bool(env('SMTP_PASSWORD')))
+def live():return bool(origin() and env('PUBLIC')=='1' and env('OPERATOR').strip() and mailbox('SUPPORT'))
 def opsfile(cat):return Path(env('OPERATIONS',str(Path(cat).parent/'operations.sqlite3')))
 def connect(cat):
     db=sqlite3.connect(opsfile(cat),timeout=10)
@@ -47,8 +59,8 @@ def init(cat):
                 db.execute('CREATE TABLE offers('+statement)
                 db.execute('INSERT INTO offers SELECT * FROM offers_v1')
                 db.execute('DROP TABLE offers_v1')
-            if db.execute('PRAGMA user_version').fetchone()[0]<3:
-                db.execute('PRAGMA user_version=3')
+            if db.execute('PRAGMA user_version').fetchone()[0]<4:
+                db.execute('PRAGMA user_version=4')
     file.chmod(0o600)
 def one(db,q,*args):return db.execute(q,args).fetchone()
 def allrows(db,q,*args):return db.execute(q,args).fetchall()
@@ -80,8 +92,9 @@ def take(db,t,purpose):
     check(db.execute('DELETE FROM tokens WHERE digest=?',(digest(t),)).rowcount==1)
     return r[0]
 def enqueue(db,recipient,subject,body,event=None):
-    db.execute('INSERT OR IGNORE INTO outbox(recipient,subject,body,event,state,next_attempt,created) VALUES(?,?,?,?,?,?,?)',
-        (email(recipient),subject,body,event or token(),'queued' if configured() else 'held',now(),now()))
+    if one(db,'SELECT 1 FROM suppressed WHERE address_hash=?',digest(email(recipient))):return False
+    return db.execute('INSERT OR IGNORE INTO outbox(recipient,subject,body,event,state,next_attempt,created) VALUES(?,?,?,?,?,?,?)',
+        (email(recipient),subject,body,event or token(),'queued' if configured() else 'held',now(),now())).rowcount==1
 def confirmation(db,address,purpose,ref):
     path='/recover' if purpose=='recover' else '/confirm'
     t=issue(db,purpose,ref)
@@ -246,24 +259,72 @@ def alerts(db,prices):
         db.execute('UPDATE subscriptions SET last_event=? WHERE id=?',(flag,s['id']))
 def event(db,kind,route):
     db.execute("INSERT INTO events VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET count=count+1",(str(today()),kind,route))
+def mail_id(m):
+    return '<pft-'+digest(m['event'])+'@'+email(env('SENDER')).split('@')[1]+'>'
+
+def receipt(db,message_id,outcome):
+    """Reconcile an authenticated provider export, never an unauthenticated web request."""
+    check(outcome in ('delivered','bounced','complaint'),'Unknown receipt type.')
+    m=one(db,'SELECT o.* FROM outbox o JOIN mail_ids i ON i.outbox_id=o.id WHERE i.message_id=?',message_id)
+    check(m and m['state'] in ('sent','uncertain','delivered','bounced','complaint'),'No matching submission.')
+    if m['state']==outcome:return
+    check(m['state'] not in ('bounced','complaint'),'A permanent rejection cannot be reversed by a receipt.')
+    db.execute("UPDATE outbox SET state=?,body='' WHERE id=?",(outcome,m['id']))
+    log(db,None,'mail '+outcome,str(m['id']))
+    if outcome in ('bounced','complaint'):
+        db.execute("INSERT OR REPLACE INTO suppressed VALUES(?,?,?)",(digest(m['recipient']),outcome,now()))
+        db.execute("UPDATE outbox SET state='suppressed',body='' WHERE recipient=? AND state IN ('held','queued','failed')",(m['recipient'],))
+        db.execute("UPDATE subscriptions SET state='stopped' WHERE email=?",(m['recipient'],))
+
+def expire_mail(db):
+    db.execute("""UPDATE outbox SET state='expired',body='' WHERE state IN ('queued','failed','held')
+        AND created<=? AND (state='held' OR subject='Confirm your Pure Fragrance Trade request')""",(now()-3600,))
+    db.execute("UPDATE outbox SET state='uncertain' WHERE state='sending' AND next_attempt<?",(now()-7200,))
+
 def flush(db):
+    with db:expire_mail(db)
     if not configured():return
     for _ in range(25):
         with db:
             db.execute('BEGIN IMMEDIATE')
             m=one(db,"SELECT * FROM outbox WHERE state='queued' AND next_attempt<=? ORDER BY id LIMIT 1",now())
             if not m:return
-            db.execute("UPDATE outbox SET state='sending' WHERE id=?",(m['id'],))
-        msg=EmailMessage();msg['From']=env('SENDER');msg['To']=m['recipient'];msg['Subject']=m['subject'];msg.set_content(m['body'])
+            if one(db,'SELECT 1 FROM suppressed WHERE address_hash=?',digest(m['recipient'])):
+                db.execute("UPDATE outbox SET state='suppressed',body='' WHERE id=?",(m['id'],))
+                continue
+            db.execute("UPDATE outbox SET state='sending',next_attempt=? WHERE id=?",(now(),m['id']))
+            db.execute('INSERT OR IGNORE INTO mail_ids VALUES(?,?)',(m['id'],mail_id(m)))
+            mid=one(db,'SELECT message_id FROM mail_ids WHERE outbox_id=?',m['id'])[0]
+        status='failed'
+        handing_off=False
         try:
+            msg=EmailMessage()
+            msg['From']=email(env('SENDER'))
+            msg['To']=m['recipient']
+            msg['Message-ID']=mid
+            msg['Subject']=m['subject']
+            msg.set_content(m['body'])
             with smtplib.SMTP(env('SMTP_HOST'),int(env('SMTP_PORT','587')),timeout=15) as smtp:
                 smtp.starttls(context=ssl.create_default_context())
                 if env('SMTP_USER'):smtp.login(env('SMTP_USER'),env('SMTP_PASSWORD'))
-                smtp.send_message(msg)
-            status='sent'
+                handing_off=True
+                refused=smtp.send_message(msg)
+                status='failed' if refused else 'sent'
+        except smtplib.SMTPRecipientsRefused as exc:
+            codes=[v[0] for v in exc.recipients.values()]
+            if codes and all(400<=code<500 for code in codes) and m['attempts']<3:status='queued'
+        except smtplib.SMTPResponseException as exc:
+            if status!='sent' and 400<=exc.smtp_code<500 and m['attempts']<3:status='queued'
         except (OSError,smtplib.SMTPException):
-            status='failed' if m['attempts']>=3 else 'queued'
-        with db:db.execute('UPDATE outbox SET state=?, attempts=attempts+1,next_attempt=?,body=CASE WHEN ?="sent" THEN "" ELSE body END WHERE id=?',(status,now()+300*(2**m['attempts']),status,m['id']))
+            if status!='sent':
+                status='uncertain' if handing_off else 'failed' if m['attempts']>=3 else 'queued'
+        except (ValueError,UnicodeError):
+            status='failed'
+        with db:
+            db.execute("""UPDATE outbox SET state=?, attempts=attempts+1,next_attempt=?,
+                       body=CASE WHEN ?='sent' THEN '' ELSE body END WHERE id=?""",
+                       (status,now()+300*(2**min(m['attempts'],3)),status,m['id']))
+
 def tick(catfile):
     with closing(connect(catfile)) as db,closing(sqlite3.connect(catfile)) as cat:
         cat.row_factory=sqlite3.Row
@@ -272,8 +333,6 @@ def tick(catfile):
             db.execute('DELETE FROM tokens WHERE expires<=?',(now(),))
             db.execute('DELETE FROM sessions WHERE expires<=?',(now(),))
             db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))
-            db.execute("UPDATE outbox SET state='expired',body='' WHERE state='held' AND created<?",(now()-3600,))
-            db.execute("UPDATE outbox SET state='failed' WHERE state='sending' AND next_attempt<?",(now()-7200,))
             for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled'",str(today())):
                 db.execute("UPDATE revisions SET state='published',published=? WHERE id=?",(now(),row['id']))
                 log(db,row['reviewer'],'scheduled publication',str(row['id']))

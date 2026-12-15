@@ -30,7 +30,7 @@ install -d -m 700 -o "$service" -g "$service" "$state/inbox"
 cd "$release"
 python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
-venv/bin/python -m unittest discover -s tests
+env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
 old=$(readlink -f "$root/current" || true)
 backup="$root/backups/$(date -u +%Y%m%dT%H%M%SZ)-$(basename "$release").sqlite3"
 if [[ -f "$db" ]]; then
@@ -43,6 +43,7 @@ PY
 fi
 if [[ -f "$state/operations.sqlite3" ]]; then
  PFT_DB="$db" venv/bin/python maintenance.py backup "$backup.pair"
+ venv/bin/python maintenance.py restore-check "$backup.pair"
 fi
 rollback(){
  trap - ERR
