@@ -1,6 +1,6 @@
 """Access-controlled workflows shared by buyer, business and staff views."""
 from portal import *
-import business
+import business, matching
 STAFF={'reviewer':{'suppliers','claims','catalogue','content','media','enquiries','history','visibility','reports'},'pricing':{'offers','sources','history','catalogue'}}
 SECTIONS={'profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
 def staff(v,section):
@@ -17,6 +17,7 @@ def forms(v):
     if p=='/recover':
         if q.get('code'):return v.form('reset',passwordfield,'Set new password',code=q['code'])
         return mailnote+v.form('recover',v.address(),'Request recovery link')
+    if p=='/confirm' and q.get('type')=='match':return matching.guest(v,q.get('code',''))
     if p=='/confirm':return v.form('confirm','','Confirm request',code=q.get('code',''),purpose=q.get('type',''))
     if p=='/unsubscribe':
         r=one(v.db,'SELECT item,kind FROM subscriptions WHERE unsubscribe=?',q.get('code',''))
@@ -39,11 +40,14 @@ def forms(v):
     return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote' if kind=='quote'else 'ticket',controls,'Review request' if kind=='quote'else 'Submit request',kind=kind)+a('/privacy','Privacy notice')
 def thread(v,r,supplier=False):
     v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
+    if supplier and r['state']=='closed':
+        v.need(one(v.db,'SELECT 1 FROM routed_quotes WHERE ticket=? AND shop=?',r['id'],v.shop))
     v.title=r['subject']
     offer=business.offer_form(v,r) if supplier and r['state']!='closed' else ''
-    return tag(r['state'])+sub('Recipient · '+v.shops.get(r['shop'],{}).get('name','Matching desk'))+sub(r['body'])+sub(r['contact'])+''.join('<article>'+tag('You'if x['author']==v.uid else 'Response')+sub(x['body'])+sub(stamp(x['created']))+'</article>'for x in allrows(v.db,'SELECT * FROM replies WHERE ticket=? ORDER BY id',r['id']))+(v.form('reply',area('body','Message'),'Send reply',ref=r['id'])+v.form('close','','Close enquiry','inline',ref=r['id']) if r['state'] not in ('closed','expired','rejected')else '')+offer
+    suggestion=matching.review_form(v,r['id']) if not supplier else ''
+    return suggestion+tag(r['state'])+sub('Recipient · '+v.shops.get(r['shop'],{}).get('name','Matching desk'))+sub(r['body'])+sub(r['contact'])+''.join('<article>'+tag('You'if x['author']==v.uid else 'Response')+sub(x['body'])+sub(stamp(x['created']))+'</article>'for x in allrows(v.db,'SELECT * FROM replies WHERE ticket=? ORDER BY id',r['id']))+(v.form('reply',area('body','Message'),'Send reply',ref=r['id'])+v.form('close','','Close enquiry','inline',ref=r['id']) if r['state'] not in ('closed','expired','rejected')else '')+offer
 def tickets(v,mode):
-    if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND state IN ('routed','answered','follow-up','closed') ORDER BY changed DESC",v.shop)
+    if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND (state IN ('routed','answered','follow-up') OR (state='closed' AND EXISTS (SELECT 1 FROM routed_quotes m WHERE m.ticket=tickets.id AND m.shop=tickets.shop))) ORDER BY changed DESC",v.shop)
     else:rows=allrows(v.db,'SELECT * FROM tickets WHERE user=? ORDER BY changed DESC',v.uid)
     filters,rows=business.filter_cases(v,rows)
     return filters+table('Reference|Request|Status|Updated',([e(r['id'][:10]),a(('/supplier/leads/' if mode=='leads' else '/account/quotes/')+r['id'],r['subject'])if r['kind']=='quote'else e(r['subject']),e(r['state']),stamp(r['changed'])]for r in rows if mode!='claims' or r['kind']=='claim'))
@@ -115,7 +119,7 @@ def admin(v,s):
     if s=='access':
         return table('Account|Verified|Role|Company|Access',([e(r['email']),r['verified'],e(r['role']),e(r['shop']),v.form('access',select('role','Role',['buyer','supplier','reviewer','pricing','admin'],r['role'])+select('shop','Business',shop_options(v,'None'),r['shop'])+select('active','Access',{'1':'Enabled','0':'Suspended'},r['active']),'Update','inline',ref=r['id'])]for r in db.execute('SELECT * FROM users')))
     if s in ('enquiries','claims'):
-        return ''.join('<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(stamp(r['changed'])+(' · overdue' if r['changed']<now()-172800 else ''))+v.form('route',select('shop','Recipient',shop_options(v,'Unassigned'),r['shop'])+select('state','Decision',['approved','rejected']if s=='claims'else ['review','routed','follow-up','rejected','expired','closed'])+area('reason','Internal decision note'),'Record decision',ref=r['id'])+'</article>'for r in db.execute("SELECT * FROM tickets WHERE "+("kind='claim'"if s=='claims'else "kind!='claim'")+" ORDER BY changed DESC")) or sub('No requests yet.')
+        return ''.join('<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(stamp(r['changed'])+(' · overdue' if r['changed']<now()-172800 else ''))+v.form('route',select('shop','Recipient',shop_options(v,'Unassigned'),r['shop'])+select('state','Decision',['approved','rejected']if s=='claims'else (['suggest'] if r['kind']=='quote' and not r['shop'] else [])+['review','routed','follow-up','rejected','expired','closed'])+area('reason','Internal decision note'),'Record decision',ref=r['id'])+'</article>'for r in db.execute("SELECT * FROM tickets WHERE "+("kind='claim'"if s=='claims'else "kind!='claim'")+" ORDER BY changed DESC")) or sub('No requests yet.')
     if s=='reports':return reports(v)
     if s=='history':
         return '<form class="filters">'+''.join(inp(x,x.title(),'date' if x=='since'else 'text',q.get(x,''),False)for x in ('actor','reference','since'))+'<button>Filter</button></form>'+table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in allrows(db,"SELECT * FROM actions WHERE (?='' OR actor=?) AND instr(ref,?) AND date(created,'unixepoch')>=? ORDER BY id DESC LIMIT 500",q.get('actor',''),q.get('actor',''),q.get('reference',''),q.get('since',''))))
@@ -176,6 +180,7 @@ def submit(v,f):
     def saved():v.redirect(safe_path(p,v.titles)+'?ok=1' if p in v.titles else '/account?ok=1')
     def metric(kind,route):
         if v.cookies.get('pft_metrics')=='yes':event(db,kind,route)
+    if op in ('accept-match','decline-match'):return matching.decide(v,f)
     if op=='metrics':
         check(f['choice'] in ('yes','no'));v.cookie('pft_metrics',f['choice'],31536000);saved()
     if op=='event':
@@ -245,10 +250,11 @@ def submit(v,f):
             log(db,uid,kind,rid);metric(kind,'/suppliers/'+shop if shop else p)
             queued=enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
             if state=='routed':
+                db.execute("INSERT INTO routed_quotes VALUES(?,?,?)",(rid,shop,now()))
                 tell_team(db,shop)
             elif configured() and mailbox('SUPPORT'):
                 enqueue(db,env('SUPPORT'),'Directory review required',
-                        'Review the new '+kind+' request in the staff queue. '+origin()+'/admin/enquiries',
+                        'Review the new '+kind+' request in the staff queue. '+origin()+('/admin/claims' if kind=='claim' else '/admin/enquiries'),
                         'staff-'+rid)
         else:return sub('This request was already received. No duplicate was created.')
         v.title='Request received'
@@ -288,16 +294,26 @@ def submit(v,f):
                     check(dest and r['user']!=uid and db.execute("UPDATE users SET shop=?,role='supplier' WHERE id=? AND verified AND active AND role='buyer' AND email=?",(dest,r['user'],r['contact'])).rowcount,'The applicant needs a verified matching buyer account.')
                     db.execute('INSERT INTO owners VALUES(?,?)',(dest,r['user']))
             else:
+                if state=='suggest':
+                    matching.propose(v,r,dest)
+                    log(db,uid,'decision · '+reason,rid)
+                    saved()
                 check(state in ('review','routed','follow-up','rejected','expired','closed'))
                 if state in ('routed','follow-up'):
                     check(r['kind']=='quote' and dest and dest==shop and accepts_quotes(v.shops.get(dest)) and one(db,'SELECT id FROM users WHERE active AND verified AND shop=?',dest),'Route only to the confirmed recipient with an approved account. Obtain a new request before changing recipients.')
+                    db.execute("INSERT OR IGNORE INTO routed_quotes VALUES(?,?,?)",(rid,dest,now()))
                     tell_team(db,dest)
                 else:check(dest==shop,'A recipient change requires new consent.')
+            if state in ('expired','closed','rejected'):
+                db.execute("UPDATE matches SET decision='cancelled',decided=? WHERE ticket=? AND decision='pending'",(now(),rid))
+                db.execute("DELETE FROM tokens WHERE purpose='match' AND ref=?",(rid,))
             shop=dest;log(db,uid,'decision · '+reason,rid)
             enqueue(db,r['contact'],'Request status','Reference '+rid+' · '+state)
         else:
             thread(v,r,r['user']!=uid);check(r['state'] not in ('closed','rejected','expired'))
             state='closed'
+            if r['state'] in ('routed','answered','follow-up'):
+                db.execute("INSERT OR IGNORE INTO routed_quotes VALUES(?,?,?)",(rid,shop,now()))
             if op=='reply':
                 db.execute('INSERT INTO replies(ticket,author,body,created) VALUES(?,?,?,?)',(rid,uid,val('body',12000),now()))
                 state='answered' if uid!=r['user']else 'follow-up'

@@ -251,7 +251,9 @@ def ships_to(shop,query):
 def alerts(db,prices):
     for s in db.execute("SELECT * FROM subscriptions WHERE state='active' AND kind='alert'").fetchall():
         group=[p for p in prices if p['scent']==s['item'] and p['pack']==s['pack'] and p['status']=='available']
-        if not group:continue
+        if not group:
+            db.execute("UPDATE subscriptions SET last_event='' WHERE id=?",(s['id'],))
+            continue
         low=min(group,key=lambda x:x['price_cents']);below=low['price_cents']<=s['cents']
         flag='below' if below else 'above'
         if below and s['last_event']!='below':
@@ -330,6 +332,9 @@ def tick(catfile):
         cat.row_factory=sqlite3.Row
         with db:
             db.execute('BEGIN IMMEDIATE')
+            db.execute("""UPDATE matches SET decision='expired',decided=?
+                WHERE decision='pending' AND ticket IN
+                (SELECT ref FROM tokens WHERE purpose='match' AND expires<=?)""",(now(),now()))
             db.execute('DELETE FROM tokens WHERE expires<=?',(now(),))
             db.execute('DELETE FROM sessions WHERE expires<=?',(now(),))
             db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))

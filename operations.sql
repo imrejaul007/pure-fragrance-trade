@@ -46,3 +46,9 @@ CREATE TABLE IF NOT EXISTS mail_ids(
 CREATE TABLE IF NOT EXISTS suppressed(
  address_hash TEXT PRIMARY KEY, reason TEXT NOT NULL, recorded INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox(state,next_attempt);
+
+CREATE TABLE IF NOT EXISTS matches(
+ ticket TEXT PRIMARY KEY REFERENCES tickets, shop TEXT NOT NULL,
+ decision TEXT NOT NULL, proposed INTEGER NOT NULL, decided INTEGER, reviewer INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS routed_quotes(
+ ticket TEXT PRIMARY KEY REFERENCES tickets, shop TEXT NOT NULL, routed INTEGER NOT NULL);
