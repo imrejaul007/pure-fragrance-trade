@@ -40,8 +40,8 @@ class DirectoryTest(unittest.TestCase):
         with closing(sqlite3.connect(app.DB)) as db:
             self.assertEqual(db.execute('pragma integrity_check').fetchone()[0],'ok')
             self.assertEqual(db.execute('select count(*) from imports').fetchone()[0],1)
-            self.assertEqual(db.execute('select count(*) from internal_links').fetchone()[0],4156)
-            self.assertEqual(db.execute('select count(*) from prices where approx=1').fetchone()[0],237)
+            self.assertEqual(db.execute('select count(*) from internal_links').fetchone()[0],len(app.load('links')))
+            self.assertEqual(db.execute('select count(*) from prices where approx=1').fetchone()[0],sum('≈' in row['per unit'] for row in app.load('prices')))
     def test_public_pages(self):
         urls=[i['path']for i in app.load('pages')]+['/drafts','/audit.html']
         self.assertEqual(len(set(urls)),166)
@@ -55,7 +55,7 @@ class DirectoryTest(unittest.TestCase):
             self.assertNotIn('googletagmanager.com',text)
             links=Links()
             links.feed(text)
-            self.assertEqual(links.targets-portal.PATHS-portal.ASSETS.keys()-{'/ar','/api/suppliers','/api/suppliers.csv'},set(),url)
+            self.assertEqual(links.targets-portal.PATHS-portal.ASSETS.keys()-{'/ar','/api','/api/suppliers','/api/suppliers.csv'},set(),url)
     def test_form_coverage(self):
         count=0
         for row in app.load('pages'):
@@ -70,7 +70,7 @@ class DirectoryTest(unittest.TestCase):
         for url,total in [('/api/suppliers',61),('/api/suppliers?country=india',6),('/api/prices',499),('/api/prices?scent=lavender',22),('/api/scents',30),('/api/prices?scent=unknown',0)]:
             self.assertEqual(len(json.loads(self.request(url))),total)
         self.assertEqual(json.loads(self.request('/healthz'))['prices'],499)
-        self.assertEqual(self.request('/oils/',200,'HEAD'),b'')
+        self.assertEqual(self.request('/oils/',308,'HEAD'),b'')
         self.request('/drafts',405,'POST')
         self.request('/../../directory.py',404)
         self.request('/var/pure-fragrance-trade.sqlite3',404)

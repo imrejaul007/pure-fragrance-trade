@@ -22,7 +22,7 @@ def load(name):
 def page_rows():
     shell = (WEB/'shell.html').read_text()
     cards = {x.stem:x.read_text() for x in (WEB/'components').glob('*.html')}
-    assert len(cards) == 61
+    if not cards:raise ValueError("Legacy card archive is missing")
     for page in sorted((WEB/'pages').rglob('index.html')):
         route = '/'+page.parent.relative_to(WEB/'pages').as_posix().strip('.')
         body = re.sub(r'\[\[supplier:([a-z0-9-]+)\]\]',lambda m:cards[m[1]],page.read_text())
@@ -46,25 +46,32 @@ def seed():
     slugs = {s['name']:s['slug'] for s in docs}
     oils = json.loads(FILES['/oils.json'].read_text())
     pages = list(page_rows())
-    revision = hashlib.sha256(repr(pages).encode()).hexdigest()
+    observations=load('prices')
+    if not all((pages,docs,oils,observations)) or len(slugs)!=len(docs):
+        raise ValueError('Empty or ambiguous catalogue')
+    revision=hashlib.sha256(json.dumps([pages,docs,oils,observations],sort_keys=True).encode()).hexdigest()
     with closing(sqlite3.connect(DB, timeout=30)) as db:
         db.execute('PRAGMA foreign_keys=ON')
         db.executescript((ROOT/'schema.sql').read_text())
         with db:
             db.execute('BEGIN IMMEDIATE')
+            # Missing sellers must not continue to appear after a full refresh.
+            db.execute("UPDATE suppliers SET status='delisted'")
             db.executemany('INSERT OR REPLACE INTO suppliers VALUES (?,?,?,?,?,?)',[
                 (s['slug'],s['name'],s['country'],s['status'],s['verified_at'] or None,json.dumps(s,ensure_ascii=False)) for s in docs])
             db.executemany('INSERT OR REPLACE INTO scents VALUES (?,?,?,?)',[
                 (k,v[0],v[1].split(' ·')[0],v[3]) for k,v in oils.items()])
             db.executemany('INSERT OR REPLACE INTO prices VALUES (?,?,?,?,?,?,?,?,?,?)',[
-                (x['path'],slugs[x['shop']],x['pack'],money(x['price']),money(x['per unit']),int('≈' in x['per unit']),x['check'],x['flashpoint'],x['IFRA Cat 12'],x['PF']) for x in load('prices')])
+                (x['path'],slugs[x['shop']],x['pack'],money(x['price']),money(x['per unit']),int('≈' in x['per unit']),x['check'],x['flashpoint'],x['IFRA Cat 12'],x['PF']) for x in observations])
             db.execute('DELETE FROM internal_links')
             db.execute('DELETE FROM pages')
             db.executemany('INSERT INTO pages VALUES (?,?,?,?)',pages)
             db.executemany('INSERT INTO internal_links VALUES (?,?)',[(v['from'],v['to']) for v in load('links')])
             db.execute('INSERT OR IGNORE INTO imports (digest) VALUES (?)',(revision,))
             counts = {t:db.execute('SELECT count(*) FROM '+t).fetchone()[0] for t in ('pages','suppliers','prices','scents','internal_links')}
-            if counts['pages'] != 166 or counts['scents']<30 or counts['prices']<499 or counts['suppliers']<65:
+            if (counts['pages']!=len(pages) or counts['scents']<len(oils) or
+                counts['prices']<len(observations) or counts['suppliers']<len(docs) or
+                not db.execute("SELECT 1 FROM suppliers WHERE status='active'").fetchone()):
                 raise ValueError(counts)
             if db.execute('PRAGMA foreign_key_check').fetchone() or db.execute('PRAGMA integrity_check').fetchone()[0]!='ok':
                 raise RuntimeError('Database integrity check failed')

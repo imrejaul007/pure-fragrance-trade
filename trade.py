@@ -14,7 +14,11 @@ def now():return int(time.time())
 def today():return datetime.now(timezone.utc).date()
 def token():return secrets.token_urlsafe(28)
 def digest(s):return hashlib.sha256(s.encode()).hexdigest()
-def origin():return env('ORIGIN').rstrip('/')
+def origin():
+    value=env('ORIGIN').strip().rstrip('/')
+    if not re.fullmatch(r'https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?',value):
+        return ''
+    return value.lower()
 def configured():return bool(origin().startswith('https://') and env('SMTP_HOST') and env('SENDER'))
 def live():return bool(origin().startswith('https://') and env('PUBLIC')=='1' and env('OPERATOR') and env('SUPPORT'))
 def opsfile(cat):return Path(env('OPERATIONS',str(Path(cat).parent/'operations.sqlite3')))
@@ -28,6 +32,18 @@ def init(cat):
     file.parent.mkdir(parents=True,exist_ok=True)
     with closing(connect(cat)) as db:
         db.executescript((ROOT/'operations.sql').read_text())
+        # Existing approved batches used a four-column primary key. Preserve
+        # their IDs and all workflow rows when introducing variant identity.
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            if not any(col['name']=='sku' and col['pk'] for col in db.execute('PRAGMA table_info(offers)')):
+                db.execute('ALTER TABLE offers RENAME TO offers_v1')
+                statement=(ROOT/'operations.sql').read_text().split('CREATE TABLE IF NOT EXISTS offers(',1)[1].split(';',1)[0]
+                db.execute('CREATE TABLE offers('+statement)
+                db.execute('INSERT INTO offers SELECT * FROM offers_v1')
+                db.execute('DROP TABLE offers_v1')
+            if db.execute('PRAGMA user_version').fetchone()[0]<3:
+                db.execute('PRAGMA user_version=3')
     file.chmod(0o600)
 def one(db,q,*args):return db.execute(q,args).fetchone()
 def allrows(db,q,*args):return db.execute(q,args).fetchall()
@@ -102,7 +118,13 @@ def validate_import(raw,shop,scents):
             check(re.fullmatch(r'[\w .-]{1,80}',r['sku']),'Invalid SKU')
             check(re.fullmatch(r'[1-9][0-9]{0,5}(?:\.\d{1,3})? (fl oz|oz)',r['pack']),'Pack must include oz or fl oz')
             check(r['status'] in ('available','unavailable'),'Invalid stock status')
-            key=(r['scent'],r['pack']);check(key not in keys,'Duplicate pack');keys.add(key)
+            r['sku']=r['sku'].strip()
+            check(r['sku'],'Empty SKU')
+            amount,measure=r['pack'].split(' ',1)
+            r['pack']=format(Decimal(amount).normalize(),'f')+' '+measure
+            key=(r['scent'],r['pack'],r['sku'])
+            check(key not in keys,'Duplicate SKU and pack')
+            keys.add(key)
             out.append([r['scent'],shop,r['pack'],cents(r['price_usd']),iso(r['checked']),r['sku'],url(r['url']),r['status']])
         except ValueError as exc:errors.append(f'Row {n} — {exc}')
     check(not errors,' / '.join(errors[:12]));check(out,'Add at least one row.')
@@ -143,21 +165,62 @@ def current(db,cat):
             shops[r['subject']].update(json.loads(r['payload']))
         else:changes[r['kind'],r['subject']]=json.loads(r['payload'])
     shops={k:v for k,v in shops.items() if v.get('status')=='active'}
-    items={}
-    for row in cat.execute('SELECT * FROM prices ORDER BY checked'):
-        x=dict(row);x.update(sku='',status='historical',url='',revision=0)
-        items[x['scent'],x['supplier'],x['pack']]=x
-    for x in db.execute("SELECT o.* FROM offers o JOIN revisions r ON r.id=o.revision WHERE r.state='published' ORDER BY date,r.published,o.revision"):
-        key=x['scent'],x['supplier'],x['pack']
-        if key in items and items[key]['checked']>x['date']:continue
-        items[key]=dict(scent=x['scent'],supplier=x['supplier'],pack=x['pack'],price_cents=x['cents'],unit_cents=unit(x['cents'],x['pack']),approx=int('fl oz' in x['pack']),checked=x['date'],flashpoint='',ifra_candle='',phthalate_free='',sku=x['sku'],url=x['url'],status=x['status'],revision=x['revision'])
-    cutoff=str(today()-timedelta(days=7));prices=[]
-    for x in items.values():
+    records=observations(db,cat,shops)
+    by_variant={}
+    for row in records:
+        key=row['scent'],row['supplier'],row['pack'],row['sku']
+        by_variant[key]=row
+    # Legacy rows without an SKU cannot identify a current merchant variant.
+    # Keep them in the history endpoint once a reviewed replacement exists.
+    matched={k[:3] for k in by_variant if k[3]}
+    prices=[v for k,v in by_variant.items() if k[3] or k[:3] not in matched]
+    prices.sort(key=lambda x: (x['status']!='available',x['status']=='unavailable',
+                x['unit_cents'],x['price_cents'],x['name'],x['sku']))
+    return shops,prices,changes
+
+
+def observations(db,cat,shops):
+    """Only visible suppliers and published revisions may reach public consumers."""
+    records=[]
+    for row in cat.execute('SELECT * FROM prices'):
+        x=dict(row)
+        x.update(sku='',status='historical',url='',revision=0)
+        records.append(x)
+    cutoff=str(today()-timedelta(days=7))
+    for row in db.execute("SELECT o.* FROM offers o JOIN revisions r ON r.id=o.revision WHERE r.state='published'"):
+        status=row['status']
+        if status=='available' and row['date']<cutoff:
+            status='stale'
+        records.append(dict(scent=row['scent'],supplier=row['supplier'],pack=row['pack'],
+            price_cents=row['cents'],checked=row['date'],flashpoint='',ifra_candle='',
+            phthalate_free='',sku=row['sku'],url=row['url'],status=status,revision=row['revision']))
+    visible=[]
+    for x in records:
         if x['supplier'] not in shops:continue
-        x['name']=shops[x['supplier']]['name']
-        if x['status']=='available' and x['checked']<cutoff:x['status']='stale'
-        prices.append(x)
-    return shops,sorted(prices,key=lambda x:(x['status']!='available',x['status']=='unavailable',x['unit_cents'],x['price_cents'],x['name'])),changes
+        qty,measure=x['pack'].split(' ',1)
+        x.update(name=shops[x['supplier']]['name'],currency='USD',quantity=float(qty),
+            unit=measure,measurement='volume' if measure=='fl oz' else 'mass',
+            unit_cents=unit(x['price_cents'],x['pack']),approx=False,
+            source_url=x['url'] or 'https://fragranceoils.com'+x['scent'],
+            availability=x['status'] if x['status'] in ('available','unavailable') else 'unknown',
+            current=x['status']=='available')
+        if not x['revision']:
+            # No SKU-level documentation is attached to the imported observations.
+            x.update(flashpoint='',ifra_candle='',phthalate_free='')
+        visible.append(x)
+    return sorted(visible,key=lambda x:(x['checked'],x['revision'],x['supplier'],x['scent'],x['pack'],x['sku']))
+
+
+def destination(value):
+    value=' '.join(value.casefold().split())
+    return {'uae':'united arab emirates','usa':'united states','us':'united states',
+            'uk':'united kingdom'}.get(value,value)
+
+
+def ships_to(shop,query):
+    return not query or destination(query) in {destination(x) for x in shop['ships_to']}
+
+
 def alerts(db,prices):
     for s in db.execute("SELECT * FROM subscriptions WHERE state='active' AND kind='alert'").fetchall():
         group=[p for p in prices if p['scent']==s['item'] and p['pack']==s['pack'] and p['status']=='available']
