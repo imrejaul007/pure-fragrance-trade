@@ -1,0 +1,208 @@
+"""Private operations store. Public catalogue imports never replace this database."""
+import csv, hashlib, hmac, io, json, os, re, secrets, smtplib, sqlite3, ssl, time
+from contextlib import closing
+from datetime import date, datetime, timezone, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from email.message import EmailMessage
+from pathlib import Path
+from urllib.parse import urlsplit, urlencode
+from urllib.request import Request, urlopen
+
+ROOT=Path(__file__).resolve().parent
+def env(k,d=''):return os.getenv('PFT_'+k,d)
+def now():return int(time.time())
+def today():return datetime.now(timezone.utc).date()
+def token():return secrets.token_urlsafe(28)
+def digest(s):return hashlib.sha256(s.encode()).hexdigest()
+def origin():return env('ORIGIN').rstrip('/')
+def configured():return bool(origin().startswith('https://') and env('SMTP_HOST') and env('SENDER'))
+def live():return bool(origin().startswith('https://') and env('PUBLIC')=='1' and env('OPERATOR') and env('SUPPORT'))
+def opsfile(cat):return Path(env('OPERATIONS',str(Path(cat).parent/'operations.sqlite3')))
+def connect(cat):
+    db=sqlite3.connect(opsfile(cat),timeout=10)
+    db.row_factory=sqlite3.Row
+    db.execute('PRAGMA foreign_keys=ON')
+    return db
+def init(cat):
+    file=opsfile(cat)
+    file.parent.mkdir(parents=True,exist_ok=True)
+    with closing(connect(cat)) as db:
+        db.executescript((ROOT/'operations.sql').read_text())
+    file.chmod(0o600)
+def one(db,q,*args):return db.execute(q,args).fetchone()
+def allrows(db,q,*args):return db.execute(q,args).fetchall()
+def log(db,user,verb,ref):
+    db.execute('INSERT INTO actions(actor,verb,ref,created) VALUES(?,?,?,?)',(user,verb,ref,now()))
+def check(ok,msg='Check the supplied fields.'):
+    if not ok:raise ValueError(msg)
+def email(s):
+    s=s.strip().lower()
+    check(len(s)<255 and re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+",s),'Enter a valid email.')
+    return s
+def password(value,salt=None):
+    check(12<=len(value)<=256,'Use between 12 and 256 characters.')
+    salt=salt or secrets.token_hex(16)
+    return salt+':'+hashlib.scrypt(value.encode(),salt=salt.encode(),n=32768,r=8,p=2,maxmem=67108864).hex()
+def throttle(db,key,cap=30):
+    w=now()//600
+    db.execute('INSERT INTO limits VALUES(?,?,1) ON CONFLICT DO UPDATE SET count=count+1',(digest(key),w))
+    hit=one(db,'SELECT count FROM limits WHERE key=? AND window=?',digest(key),w)[0]
+    db.commit()
+    check(hit<=cap,'Please wait before trying again.')
+def issue(db,purpose,ref,ttl=3600):
+    t=token()
+    db.execute('INSERT INTO tokens VALUES(?,?,?,?)',(digest(t),purpose,str(ref),now()+ttl))
+    return t
+def take(db,t,purpose):
+    r=one(db,'SELECT ref FROM tokens WHERE digest=? AND purpose=? AND expires>?',digest(t),purpose,now())
+    check(r,'This link has expired or was already used.')
+    check(db.execute('DELETE FROM tokens WHERE digest=?',(digest(t),)).rowcount==1)
+    return r[0]
+def enqueue(db,recipient,subject,body,event=None):
+    db.execute('INSERT OR IGNORE INTO outbox(recipient,subject,body,event,state,next_attempt,created) VALUES(?,?,?,?,?,?,?)',
+        (email(recipient),subject,body,event or token(),'queued' if configured() else 'held',now(),now()))
+def confirmation(db,address,purpose,ref):
+    path='/recover' if purpose=='recover' else '/confirm'
+    t=issue(db,purpose,ref)
+    enqueue(db,address,'Confirm your Pure Fragrance Trade request',
+        'Use this link within one hour to confirm your request. If you did not request it, ignore this email.\n'+origin()+path+'?type='+purpose+'&code='+t)
+def notify(db,row,title,body,event):
+    enqueue(db,row['email'],title,body+'\nStop these notifications at '+origin()+'/unsubscribe?code='+row['unsubscribe'],event)
+def subscribe(db,address,kind,item,pack='',cents=0):
+    ref=token()
+    db.execute("""INSERT INTO subscriptions(id,email,kind,item,pack,cents,state,created,unsubscribe)
+     VALUES(?,?,?,?,?,?,'pending',?,?) ON CONFLICT(email,kind,item,pack) DO NOTHING""",(ref,address,kind,item,pack,cents,now(),token()))
+    old=one(db,'SELECT * FROM subscriptions WHERE email=? AND kind=? AND item=? AND pack=?',address,kind,item,pack)
+    if old['state'] not in ('active','paused'):
+        db.execute("UPDATE subscriptions SET state='pending', cents=?,created=? WHERE id=?",(cents,now(),old['id']))
+        db.execute('DELETE FROM tokens WHERE purpose=? AND ref=?',('subscribe',old['id']))
+        confirmation(db,address,'subscribe',old['id'])
+def cents(v):
+    check(re.fullmatch(r'[0-9]{1,8}(?:\.[0-9]{1,2})?',v) and Decimal(v)>0,'Enter a positive USD price with at most two decimals.')
+    return int(Decimal(v)*100)
+def iso(v):
+    check(date.fromisoformat(v)<=today(),'A check date cannot be in the future.')
+    return date.fromisoformat(v).isoformat()
+def url(v):
+    check(urlsplit(v).scheme=='https' and urlsplit(v).hostname and not urlsplit(v).username and not re.search(r'\s',v),'Use a full HTTPS source link.')
+    return v
+def unit(total,pack):
+    q=Decimal(pack.split()[0])
+    return int((Decimal(total)/q).quantize(Decimal(1),rounding=ROUND_HALF_UP))
+def validate_import(raw,shop,scents):
+    expected='sku,scent,pack,price_usd,checked,url,status'
+    rows=csv.DictReader(io.StringIO(raw.strip()))
+    check(rows.fieldnames==expected.split(','),'Use exactly these CSV headers — '+expected)
+    out=[];keys=set();errors=[]
+    for n,r in enumerate(rows,2):
+        check(n<=501,'Import at most 500 rows at a time.')
+        try:
+            check(None not in r and all(r.values()),'Incomplete row')
+            check(r['scent'] in scents,'Unknown scent path')
+            check(re.fullmatch(r'[\w .-]{1,80}',r['sku']),'Invalid SKU')
+            check(re.fullmatch(r'[1-9][0-9]{0,5}(?:\.\d{1,3})? (fl oz|oz)',r['pack']),'Pack must include oz or fl oz')
+            check(r['status'] in ('available','unavailable'),'Invalid stock status')
+            key=(r['scent'],r['pack']);check(key not in keys,'Duplicate pack');keys.add(key)
+            out.append([r['scent'],shop,r['pack'],cents(r['price_usd']),iso(r['checked']),r['sku'],url(r['url']),r['status']])
+        except ValueError as exc:errors.append(f'Row {n} — {exc}')
+    check(not errors,' / '.join(errors[:12]));check(out,'Add at least one row.')
+    return out
+def revision(db,user,kind,subject,payload):
+    raw=json.dumps(payload,ensure_ascii=False)
+    prior=one(db,"SELECT id FROM revisions WHERE kind=? AND subject=? AND payload=? AND state IN ('pending','published')",kind,subject,raw)
+    if prior:return prior[0]
+    rid=db.execute("INSERT INTO revisions(kind,subject,payload,state,owner,created) VALUES(?,?,?,'pending',?,?)",(kind,subject,raw,user,now())).lastrowid
+    log(db,user,'proposed',str(rid))
+    return rid
+def review(db,rid,actor,decision,reason):
+    r=one(db,'SELECT * FROM revisions WHERE id=?',rid)
+    check(r and decision in ('published','rejected','withdrawn') and (r['state']=='pending' and decision!='withdrawn' or r['state']=='published' and decision=='withdrawn'),'Review state changed.')
+    if decision=='published':
+        check(r['owner']!=actor,'A different reviewer must approve this change.')
+        if r['kind']=='import':
+            db.executemany('INSERT INTO offers VALUES(?,?,?,?,?,?,?,?,?)',[(rid,*x) for x in json.loads(r['payload'])])
+    db.execute('UPDATE revisions SET state=?,reviewer=?,reason=?,published=? WHERE id=?',(decision,actor,reason,now(),rid))
+    log(db,actor,decision,str(rid))
+    if decision=='published':
+        topic=r['subject'] if r['kind']=='article' else '/data' if r['kind']in ('profile','taxonomy')else ''
+        if topic:
+            for s in allrows(db,"SELECT * FROM subscriptions WHERE kind='updates' AND state='active' AND item=?",topic):
+                notify(db,s,'Directory update','A reviewed update is available at '+origin()+topic,'update-'+s['id']+'-'+str(rid))
+def current(db,cat):
+    shops={r['slug']:json.loads(r['document']) for r in cat.execute("SELECT * FROM suppliers WHERE status='active'")}
+    changes={}
+    for r in db.execute("SELECT * FROM revisions WHERE state='published' ORDER BY published,id"):
+        if r['kind']=='profile':
+            shops.setdefault(r['subject'],{})
+            shops[r['subject']].update(json.loads(r['payload']))
+        else:changes[r['kind'],r['subject']]=json.loads(r['payload'])
+    shops={k:v for k,v in shops.items() if v.get('status')=='active'}
+    items={}
+    for row in cat.execute('SELECT * FROM prices ORDER BY checked'):
+        x=dict(row);x.update(sku='',status='historical',url='',revision=0)
+        items[x['scent'],x['supplier'],x['pack']]=x
+    for x in db.execute("SELECT o.* FROM offers o JOIN revisions r ON r.id=o.revision WHERE r.state='published' ORDER BY date,r.published,o.revision"):
+        key=x['scent'],x['supplier'],x['pack']
+        if key in items and items[key]['checked']>x['date']:continue
+        items[key]=dict(scent=x['scent'],supplier=x['supplier'],pack=x['pack'],price_cents=x['cents'],unit_cents=unit(x['cents'],x['pack']),approx=int('fl oz' in x['pack']),checked=x['date'],flashpoint='',ifra_candle='',phthalate_free='',sku=x['sku'],url=x['url'],status=x['status'],revision=x['revision'])
+    cutoff=str(today()-timedelta(days=7));prices=[]
+    for x in items.values():
+        if x['supplier'] not in shops:continue
+        x['name']=shops[x['supplier']]['name']
+        if x['status']=='available' and x['checked']<cutoff:x['status']='stale'
+        prices.append(x)
+    return shops,sorted(prices,key=lambda x:(x['status']!='available',x['status']=='unavailable',x['unit_cents'],x['price_cents'],x['name'])),changes
+def alerts(db,prices):
+    for s in db.execute("SELECT * FROM subscriptions WHERE state='active' AND kind='alert'").fetchall():
+        group=[p for p in prices if p['scent']==s['item'] and p['pack']==s['pack'] and p['status']=='available']
+        if not group:continue
+        low=min(group,key=lambda x:x['price_cents']);below=low['price_cents']<=s['cents']
+        flag='below' if below else 'above'
+        if below and s['last_event']!='below':
+            notify(db,s,'Your price threshold was met',f"{low['name']} · {low['pack']} · USD {low['price_cents']/100:.2f}\n"+origin()+s['item'],f"price-{s['id']}-{low['revision']}")
+        db.execute('UPDATE subscriptions SET last_event=? WHERE id=?',(flag,s['id']))
+def event(db,kind,route):
+    db.execute("INSERT INTO events VALUES(?,?,?,1) ON CONFLICT DO UPDATE SET count=count+1",(str(today()),kind,route))
+def flush(db):
+    if not configured():return
+    for _ in range(25):
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            m=one(db,"SELECT * FROM outbox WHERE state='queued' AND next_attempt<=? ORDER BY id LIMIT 1",now())
+            if not m:return
+            db.execute("UPDATE outbox SET state='sending' WHERE id=?",(m['id'],))
+        msg=EmailMessage();msg['From']=env('SENDER');msg['To']=m['recipient'];msg['Subject']=m['subject'];msg.set_content(m['body'])
+        try:
+            with smtplib.SMTP(env('SMTP_HOST'),int(env('SMTP_PORT','587')),timeout=15) as smtp:
+                smtp.starttls(context=ssl.create_default_context())
+                if env('SMTP_USER'):smtp.login(env('SMTP_USER'),env('SMTP_PASSWORD'))
+                smtp.send_message(msg)
+            status='sent'
+        except (OSError,smtplib.SMTPException):
+            status='failed' if m['attempts']>=3 else 'queued'
+        with db:db.execute('UPDATE outbox SET state=?, attempts=attempts+1,next_attempt=?,body=CASE WHEN ?="sent" THEN "" ELSE body END WHERE id=?',(status,now()+300*(2**m['attempts']),status,m['id']))
+def tick(catfile):
+    with closing(connect(catfile)) as db,closing(sqlite3.connect(catfile)) as cat:
+        cat.row_factory=sqlite3.Row
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('DELETE FROM tokens WHERE expires<=?',(now(),))
+            db.execute('DELETE FROM sessions WHERE expires<=?',(now(),))
+            db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))
+            db.execute("UPDATE outbox SET state='expired',body='' WHERE state='held' AND created<?",(now()-3600,))
+            db.execute("UPDATE outbox SET state='failed' WHERE state='sending' AND next_attempt<?",(now()-7200,))
+            prices=current(db,cat)[1];alerts(db,prices)
+            incoming=Path(catfile).parent/'inbox'
+            if incoming.is_dir():
+                for file in incoming.glob('*.csv'):
+                    shop=file.stem
+                    if file.is_symlink() or not re.fullmatch('[a-z0-9-]+',shop) or not one(cat,"SELECT slug FROM suppliers WHERE slug=? AND status='active'",shop):continue
+                    try:
+                        check(file.stat().st_size<140000)
+                        payload=validate_import(file.read_text(),shop,{r[0]for r in cat.execute('SELECT path FROM scents')})
+                        ref=revision(db,None,'import',shop,payload)
+                        detail='Review #'+str(ref)+(' · overdue' if file.stat().st_mtime<now()-86400 else '')
+                    except (OSError,ValueError,csv.Error):detail='Invalid feed · current offers retained'
+                    db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)",('Feed '+shop,detail,now()))
+            db.execute("INSERT OR REPLACE INTO jobs VALUES('price checks',?,?)",(str(sum(x['status']=='available'for x in prices))+' current offers',now()))
+        flush(db)

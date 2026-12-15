@@ -1,44 +1,42 @@
 # Pure Fragrance Trade
 
-A fragrance directory and price comparison snapshot. The application serves 164 source-mapped pages, a local drafts screen and an interactive audit. It uses its own SQLite file and exposes read-only JSON endpoints for the catalogue.
+A server-rendered fragrance directory for buyers, suppliers and reviewers. The service uses Python and two dedicated SQLite files. The brand mark and photography are local. The public deployment default is a private loopback preview.
 
-## Run and test
+[Release coverage and outstanding decisions](RELEASE.md) · [Original task list and acceptance criteria](PLAN.md) · [New logo](web/assets/mark.png)
 
-Use Python 3.10 or newer on Linux. The seed and tests use the standard library.
+## Run locally
+
+Use a clean virtual environment with Python 3.12 or later. The unit tests and seed command use the standard library.
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 directory.py seed
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/gunicorn --bind 127.0.0.1:18643 directory:application
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python directory.py seed
+python directory.py tick
+gunicorn --bind 127.0.0.1:18643 directory:application
 ```
 
-The default database is `var/pure-fragrance-trade.sqlite3`. Set `PFT_DB` to an absolute path to change it. Keep it outside the web root and Git. Seeding imports the current snapshot transactionally, rebuilds rendered pages and the link graph, and retains dated prices. The read-only HTTP process does not need write access. Browser forms save drafts on the device. They never send email, schedule monitoring, enroll users or submit quotes.
+Run `bash deploy/check.sh` against a temporary database. To include the browser suite, install Playwright 1.51.0 and its Chromium build in the test environment and set `BROWSER_TEST=1`. Set `CHROMIUM` if using a local browser binary. The suite uses an isolated HTTP fixture on loopback port 8133. Never use deployment credentials in the test runner.
 
-## Hostinger VPS
+## Data and rights
 
-The installer targets systemd on Ubuntu or Debian with Python 3.10+, python3-venv, curl, util-linux and network access for pip. Install missing dependencies through the system package manager. Review the checkout before running as root.
+The initial catalogue contains 61 active and four historical records, 30 oils, 499 price observations and 4,156 legacy internal links. The original route inventory in data/pages.json has 164 entries. Device drafts and the internal audit bring the baseline to 166. The old web/pages and web/components templates are retained solely to rebuild the baseline for the audit. The portal renders the current pages from catalogue records and editorial.json. It does not publish raw baseline assets or execute their scripts on the new storefront.
 
-```sh
-git clone https://github.com/imrejaul007/pure-fragrance-trade.git
-cd pure-fragrance-trade
-sudo bash deploy/install.sh
-curl -fsS http://127.0.0.1:18643/healthz
-```
+The supplier and usage-rate downloads preserve their original attribution and licence metadata. Source [FragranceOils.com](https://fragranceoils.com/data), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The portal adapts field labels and filters active suppliers. Historical price records are purchasing research, with no new licence granted. Recheck permissions before syndicating prices. Supplier marks and linked content belong to their owners. Text was independently rewritten with AI assistance. The mark and studio illustration were generated for this release. Fonts are local system fonts. No permission to claim third-party verification, stock, or safety approval is inferred.
 
-The installer creates the system account and systemd service `pure-fragrance-trade`, stores the database in `/var/lib/pure-fragrance-trade/directory.sqlite3` and keeps versioned code in `/opt/pure-fragrance-trade/releases`. It checks port availability before first install and backs up an existing project database before reseeding. Subsequent deployments use a fresh checkout of the desired commit and the same command. An unsuccessful upgrade health check restores the prior release and database backup. Backup copies are local. Schedule separate off-host backups before collecting production records.
+## Hostinger release
 
-The listener is private on 127.0.0.1 port 18643. The installer leaves existing domains, firewall, reverse proxies and TLS untouched. To review through SSH, forward the port to your workstation. No public domain is configured. Review image permissions and arrange a dedicated TLS host before public launch. Keep the audit, test forms and unreviewed content out of a production search index.
+Run `bash deploy/install.sh` from the verified Git checkout as root on the designated Ubuntu server. The installer builds a separate release, runs isolated tests, backs up the existing catalogue and operational data, seeds the catalogue, then switches the current symlink and checks the web service and timers. It does not edit a shared reverse proxy or DNS. The deployment writes its commit to REVISION. Routes under /account, /supplier and /admin require the appropriate session. /audit.html requires an administrator. /healthz returns aggregate counts.
 
-## Data and maintenance
+Paths are /opt/pure-fragrance-trade/current, /var/lib/pure-fragrance-trade/directory.sqlite3 and /var/lib/pure-fragrance-trade/operations.sqlite3. The private operations database contains accounts, consent, cases, messages, evidence and revisions. Reseeding the catalogue never clears that file. Both services use a dedicated OS user. Keep /etc/pure-fragrance-trade.env readable only by root and restart the web service after configuration changes.
 
-- `/api/scents`, `/api/prices?scent=lavender`, `/api/suppliers?country=India`, `/healthz` and `/audit.html` use the project database.
-- Edit shared HTML in `web/shell.html`, individual page bodies in `web/pages` and supplier cards in `web/components`. Browser behaviour lives in `web/assets/interface.js`. The templates are trusted source files. Do not import untrusted HTML.
-- The audit and normalized records use the snapshots in `data`. The price tables and cards are pre-rendered views of the November 14, 2026 observations. Regenerate or edit the affected views alongside any data updates before reseeding. There is no live merchant feed or automatic sync.
-- 61 active supplier records, four historical removals, 30 priced scents, 499 pack prices and 4,156 internal page pairs are included. The full-size ranking can differ from the first offer at 16 oz. Volume-to-weight approximations require a density check.
-- The private preview uses a different identity and local image cache. This GitHub edition uses Pure Fragrance Trade branding and references the source image URLs externally. Availability of images and referral destinations depends on the source hosts.
+- Set PFT_ORIGIN to the approved HTTPS origin, PFT_OPERATOR to the operator name and PFT_SUPPORT to the approved address. Set PFT_PUBLIC=1 only after launch review. Publish the upstream through a TLS reverse proxy to 127.0.0.1 port 18643. Enforce the canonical hostname and validate trusted proxy headers at the edge. Do not expose SQLite, operational paths or staging through a web root.
+- Mail uses PFT_SMTP_HOST, PFT_SMTP_PORT, PFT_SMTP_USER, PFT_SMTP_PASSWORD and PFT_SENDER with STARTTLS. Test a controlled recipient before accepting outside traffic. Offline requests are held and expire without automatic replay. Reissue verification links after configuration. Never put these settings in Git or chat.
+- Bootstrap only after independently verifying the operator. As the service user with PFT_DB set, run `python maintenance.py grant account@example.org` for a registered, verified address. This invalidates its sessions. Use a second verified reviewer for approvals. There is no default password.
+- Optional hosted billing uses PFT_STRIPE_SECRET, PFT_STRIPE_PRICE, PFT_PLAN_DESCRIPTION and PFT_STRIPE_WEBHOOK. Point signed subscription events at /billing/webhook. Live mode additionally requires PFT_CHARGES=approved and public launch configuration. PFT_SPONSORS=approved controls dated placements separately. Leave both off pending an end-to-end sandbox exercise and terms.
+- A five-minute timer checks price thresholds, processes the mail queue and validates trusted local files named inbox/SUPPLIER-SLUG.csv under the data directory. Publish source files atomically. The expected columns are sku,scent,pack,price_usd,checked,url,status. Dates use YYYY-MM-DD. Packs use oz or fl oz. Human approval is required. Check /admin for invalid feeds and /admin/offers to approve or withdraw. Historical rows cannot trigger alerts.
 
-## Attribution
+## Recovery
 
-[FragranceOils.com supplier data](https://fragranceoils.com/data) and [usage reference](https://fragranceoils.com/guides/fragrance-oil-usage-rates) are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original CSV and JSON downloads are included. Derived tables reformat lists, dates and field names. The interface is adapted from [FragranceOils.com](https://fragranceoils.com/) for comparison. Article summaries are rewritten. Price observations are dated facts. Some outbound links use source referral redirects. Branding and external images belong to their respective owners. The dataset licence does not cover all other assets. Sora is served from Google Fonts. Public-site styling includes Tailwind CSS and daisyUI.
+The hourly systemd timer stores paired, integrity-checked local snapshots under /opt/pure-fragrance-trade/backups/hourly for three days. Pre-release copies are separate. Arrange a separate encrypted off-host destination before taking real leads. Test a restore to a new directory, validate both files, verify the known lavender row and compare enquiry counts. For a code rollback stop the timers and app, switch current to the preceding verified release, restore matching unit files, reload systemd and retest health. Keep the operations file and all new submissions intact. Restore a database only after reconciling any later writes and taking another snapshot. Never roll back customer activity as a side effect of a code change.

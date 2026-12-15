@@ -1,0 +1,843 @@
+{
+  "/recipes/floral-soap-fragrance": {
+    "title": "Floral Soap Fragrance Recipe",
+    "links": [
+      "/shop/floral-soap-bar"
+    ],
+    "parts": [
+      "Rose 30%",
+      "Lavender 25%",
+      "Geranium 20%",
+      "Ylang-ylang 15%",
+      "Vanilla 10%"
+    ]
+  },
+  "/recipes/summer-aquatic-fragrance": {
+    "title": "Summer Aquatic Fragrance Recipe",
+    "links": [
+      "/shop/summer-aquatic-room-spray"
+    ],
+    "parts": [
+      "Marine / ocean 35%",
+      "Bergamot 20%",
+      "Melon or cucumber 15%",
+      "Lavender 15%",
+      "White musk 10%",
+      "Mint 5%"
+    ]
+  },
+  "/recipes/gourmand-bakery-candle": {
+    "title": "Gourmand Bakery Candle Recipe",
+    "links": [
+      "/shop/gourmand-bakery-candle"
+    ],
+    "parts": [
+      "Vanilla 40%",
+      "Caramel 25%",
+      "Brown sugar 15%",
+      "Cinnamon or warm spice 12%",
+      "Butter or pastry 8%"
+    ]
+  },
+  "/recipes/woody-masculine-cologne": {
+    "title": "Woody Masculine Cologne Recipe",
+    "links": [
+      "/shop/woody-masculine-wax-melts"
+    ],
+    "parts": [
+      "Sandalwood 30%",
+      "Cedarwood 25%",
+      "Vetiver 15%",
+      "Bergamot 15%",
+      "Black pepper 10%",
+      "Vanilla 5%"
+    ]
+  },
+  "/recipes/oriental-spice-perfume-oil": {
+    "title": "Amber, Cinnamon & Vanilla Perfume Oil Recipe",
+    "links": [],
+    "parts": [
+      "Amber 25%",
+      "Vanilla 20%",
+      "Cinnamon 20%",
+      "Sandalwood 15%",
+      "Clove 10%",
+      "Sweet orange 10%"
+    ]
+  },
+  "/recipes/amber-sandalwood-perfume": {
+    "title": "Amber & Sandalwood Perfume Recipe",
+    "links": [
+      "/shop/amber-sandalwood-diffuser"
+    ],
+    "parts": [
+      "Sandalwood 35%",
+      "Amber 30%",
+      "Vanilla 15%",
+      "Bergamot 12%",
+      "Patchouli 8%"
+    ]
+  },
+  "/recipes/vanilla-musk-body-lotion": {
+    "title": "Vanilla Musk Body Lotion Recipe",
+    "links": [
+      "/shop/vanilla-musk-lotion"
+    ],
+    "parts": [
+      "Vanilla 50%",
+      "White musk 35%",
+      "Sandalwood 10%",
+      "Tonka or sweet almond 5%"
+    ]
+  },
+  "/recipes/citrus-cologne": {
+    "title": "Fresh Citrus Cologne Recipe",
+    "links": [],
+    "parts": [
+      "Bergamot 40%",
+      "Lemon 25%",
+      "Sweet orange 20%",
+      "Cedarwood 15%"
+    ]
+  },
+  "/recipes/clean-cotton-candle": {
+    "title": "Clean Cotton Candle Fragrance Recipe",
+    "links": [
+      "/shop/clean-cotton-candle"
+    ],
+    "parts": [
+      "Cotton / clean 50%",
+      "Fresh linen 20%",
+      "White floral (lily or muguet) 15%",
+      "White musk 10%",
+      "Bergamot 5%"
+    ]
+  },
+  "/recipes/rose-oud-perfume": {
+    "title": "Rose & Oud Perfume Recipe",
+    "links": [
+      "/shop/rose-oud-roll-on"
+    ],
+    "parts": [
+      "Rose 45%",
+      "Oud / agarwood 20%",
+      "Sandalwood 15%",
+      "Bergamot 12%",
+      "Vanilla 8%"
+    ]
+  },
+  "/shop/floral-soap-bar": {
+    "title": "Floral Garden",
+    "links": [
+      "/recipes/floral-soap-fragrance"
+    ],
+    "parts": [],
+    "spec": [
+      "Cold-process soap bar",
+      "100 g bar",
+      "floral"
+    ]
+  },
+  "/shop/rose-oud-roll-on": {
+    "title": "Rose & Oud",
+    "links": [
+      "/recipes/rose-oud-perfume"
+    ],
+    "parts": [],
+    "spec": [
+      "Roll-on perfume oil",
+      "10 ml roll-on, in fractionated coconut oil",
+      "floral"
+    ]
+  },
+  "/shop/vanilla-musk-lotion": {
+    "title": "Vanilla Musk",
+    "links": [
+      "/recipes/vanilla-musk-body-lotion"
+    ],
+    "parts": [],
+    "spec": [
+      "Body lotion",
+      "200 ml pump bottle",
+      "musk"
+    ]
+  },
+  "/shop/summer-aquatic-room-spray": {
+    "title": "Summer Aquatic",
+    "links": [
+      "/recipes/summer-aquatic-fragrance"
+    ],
+    "parts": [],
+    "spec": [
+      "Room & linen spray",
+      "100 ml spray",
+      "aquatic"
+    ]
+  },
+  "/shop/clean-cotton-candle": {
+    "title": "Clean Cotton",
+    "links": [
+      "/recipes/clean-cotton-candle"
+    ],
+    "parts": [],
+    "spec": [
+      "Soy candle",
+      "8 oz / 227 g, single wick",
+      "fresh"
+    ]
+  },
+  "/shop/amber-sandalwood-diffuser": {
+    "title": "Amber & Sandalwood",
+    "links": [
+      "/recipes/amber-sandalwood-perfume"
+    ],
+    "parts": [],
+    "spec": [
+      "Reed diffuser",
+      "180 ml with rattan reeds",
+      "woody"
+    ]
+  },
+  "/shop/alcohol-free-perfume-oil": {
+    "title": "Alcohol-free perfume oil",
+    "links": [],
+    "parts": [],
+    "sellers": [
+      {
+        "name": "1. Dukhni USA · own shop",
+        "product": "White Musk Attar Oil",
+        "url": "https://dukhni.us/products/white-musk-attar-oil-30ml",
+        "unit": "$0.83",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$24.99",
+          "Size": "30 ml",
+          "Format": "Roll-on",
+          "Wear (seller's claim)": "“Fragrance lasts for over 14 hours.”",
+          "US shipping": "Check with seller"
+        }
+      },
+      {
+        "name": "2. AmanaFragrances · sold on Etsy",
+        "product": "Bergamot & Patchouli Perfume Oil",
+        "url": "https://www.etsy.com/listing/1093940278/bergamot-patchouli-perfume-oil-alcohol",
+        "unit": "$1.26",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$15.16",
+          "Size": "12 ml",
+          "Format": "Roll-on",
+          "US shipping": "Check with seller"
+        }
+      },
+      {
+        "name": "3. NaturisticBath · sold on Etsy",
+        "product": "Vanilla Patchouli Natural Perfume Roll On",
+        "url": "https://www.etsy.com/listing/1337940017/vanilla-patchouli-natural-perfume-roll",
+        "unit": "$1.40",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$13.95",
+          "Size": "10 ml",
+          "Format": "Roll-on",
+          "Carrier oil": "Fractionated coconut oil",
+          "Wear (seller's claim)": "Check with seller",
+          "US shipping": "Check with seller"
+        }
+      },
+      {
+        "name": "4. Lucca Workshop · own shop",
+        "product": "Lucca Signature Perfume Oil",
+        "url": "https://www.luccaworkshop.com/signatureluccafragrance/roll-on-perfume",
+        "unit": "$1.82",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$20.00",
+          "Size": "11 ml",
+          "Format": "Roll-on",
+          "Carrier oil": "Jojoba",
+          "US shipping": "Check with seller"
+        }
+      },
+      {
+        "name": "5. aromacologyco · sold on Etsy",
+        "product": "Dahlia Perfume Oil",
+        "url": "https://www.etsy.com/listing/1874522449/dahlia-perfume-oil-alcohol-free-roll-on",
+        "unit": "$1.85",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$18.50",
+          "Size": "10 ml",
+          "Format": "Roll-on",
+          "Carrier oil": "Organic coconut oil",
+          "US shipping": "$5.00 from Chester Springs, PA"
+        }
+      },
+      {
+        "name": "6. AttarlyInLove · sold on Etsy",
+        "product": "Honey Oud Perfume Oil",
+        "url": "https://www.etsy.com/listing/1834775747/honey-oud-perfume-oil-vegan-alcohol-free",
+        "unit": "$3.08",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$37.00",
+          "Size": "12 ml (also sold in 3 ml and 10 ml)",
+          "US shipping": "Free, from Orland Park, IL"
+        }
+      },
+      {
+        "name": "7. InklingScents · sold on Etsy",
+        "product": "Sultry Perfume Oil Roll-On: Sandalwood, Rose & Vanilla",
+        "url": "https://www.etsy.com/listing/187606114/sultry-perfume-oil-roll-on-sandalwood",
+        "unit": "$3.40",
+        "fields": {
+          "Alcohol-free": "Seller states alcohol-free",
+          "Price": "$34.00",
+          "Size": "10 ml (also sold in 5 ml)",
+          "Format": "Roll-on",
+          "Wear (seller's claim)": "Check with seller",
+          "US shipping": "Free, from Price, UT"
+        }
+      }
+    ]
+  },
+  "/shop/woody-masculine-wax-melts": {
+    "title": "Woody Masculine",
+    "links": [
+      "/recipes/woody-masculine-cologne"
+    ],
+    "parts": [],
+    "spec": [
+      "Wax melts",
+      "Clamshell of 6 cubes, 70 g",
+      "woody"
+    ]
+  },
+  "/shop/gourmand-bakery-candle": {
+    "title": "Gourmand Bakery",
+    "links": [
+      "/recipes/gourmand-bakery-candle"
+    ],
+    "parts": [],
+    "spec": [
+      "Soy candle",
+      "8 oz / 227 g, single wick",
+      "gourmand"
+    ]
+  },
+  "/guides/what-is-ifra": {
+    "title": "Understanding IFRA documents",
+    "summary": "An ingredient standard and a certificate for a particular fragrance answer different questions.",
+    "body": [
+      [
+        "h2",
+        "Identify the blend"
+      ],
+      [
+        "p",
+        "Match the product code and revision on the certificate with the oil on the quotation. A familiar fragrance name is not a unique identifier. A different grade or supplier can change the composition."
+      ],
+      [
+        "h2",
+        "Read the relevant row"
+      ],
+      [
+        "p",
+        "Record the intended use in plain language before looking up a category. A leave-on lotion and a wash-off soap use the same bottle in different ways. Ask the fragrance house to resolve any ambiguous category in writing."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Request the current certificate and a change notification for the exact SKU."
+      ]
+    ]
+  },
+  "/guides/fragrance-oil-per-pound-of-soap": {
+    "title": "Oil quantities for a pound of soap",
+    "summary": "A pound of oils and a pound of finished soap give different answers. Write the calculation basis on the batch sheet.",
+    "body": [
+      [
+        "h2",
+        "Choose the denominator"
+      ],
+      [
+        "p",
+        "For a recipe expressed as a percentage of soap oils, weigh only those oils. For a ready-made base, follow the basis given by the base manufacturer. Keep additives on a separate line."
+      ],
+      [
+        "h2",
+        "Check the arithmetic"
+      ],
+      [
+        "p",
+        "One pound is about 453.59 g. At an illustrative 2% of base weight the calculation gives 9.07 g. That makes 462.66 g before any other additions. This example demonstrates the calculation only."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask for test observations on acceleration, colour change and scent retention in your process."
+      ]
+    ]
+  },
+  "/guides/bulk-fragrance-oils": {
+    "title": "Buying fragrance oils in bulk",
+    "summary": "A lower price per ounce can hide higher freight, tied-up cash and excess stock.",
+    "body": [
+      [
+        "h2",
+        "Compare the delivered quantity"
+      ],
+      [
+        "p",
+        "Add freight and any handling charges to each quote. Divide by the usable net mass in one unit. If one seller quotes volume, ask for density or a net weight before ranking the offers."
+      ],
+      [
+        "h2",
+        "Test the break-even point"
+      ],
+      [
+        "p",
+        "Suppose 5 kg costs $300 delivered and 1 kg costs $75. Four single bottles cost the same as the large pack. The fifth kilogram adds value only if you can use it while the material still meets specification."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Request a sample from the proposed batch and agree the validity period of the quotation."
+      ]
+    ]
+  },
+  "/guides/cosmetic-grade-fragrance-oils": {
+    "title": "Cosmetic fragrance claims",
+    "summary": "Cosmetic grade, skin suitability and a phthalate declaration describe different properties.",
+    "body": [
+      [
+        "h2",
+        "Separate the claims"
+      ],
+      [
+        "p",
+        "Make one column for each claim and put the supporting document beside it. A supplier category on this directory describes the business. It does not establish the composition of each blend."
+      ],
+      [
+        "h2",
+        "Build a product file"
+      ],
+      [
+        "p",
+        "Record the exact formula code, target market, intended use and proposed percentage. Ask for the corresponding conformity statement, safety data sheet and applicable allergen information. Resolve gaps before approving material."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask which formulation revision the declaration covers."
+      ]
+    ]
+  },
+  "/guides/where-to-buy-fragrance-oils-wholesale": {
+    "title": "Finding a wholesale supplier",
+    "summary": "Start with the product you intend to make, your destination and the quantity needed for a first test.",
+    "body": [
+      [
+        "h2",
+        "Build a shortlist"
+      ],
+      [
+        "p",
+        "Choose a scent family and compare at least three businesses. Check whether the minimum is per scent, per parcel or per invoice. Record lead time and where the stock will actually ship from."
+      ],
+      [
+        "h2",
+        "Send a comparable brief"
+      ],
+      [
+        "p",
+        "Ask for the same sample size, production quantity and destination in each request. Separate material, freight and handling. Record any volume discount against the quantity needed to unlock it."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Keep one backup source with an evaluated sample."
+      ]
+    ]
+  },
+  "/guides/how-to-make-fragrance-oil-for-soap": {
+    "title": "Evaluating fragrance blends for soap",
+    "summary": "A fragrance that smells convincing on a strip may change substantially in a soap base.",
+    "body": [
+      [
+        "h2",
+        "Create a control"
+      ],
+      [
+        "p",
+        "Ask for samples with results in the same soap process you use. Keep an unscented control and record the appearance of the base so later colour comparisons are meaningful."
+      ],
+      [
+        "h2",
+        "Compare on a schedule"
+      ],
+      [
+        "p",
+        "Use codes instead of brand names for evaluation. Record colour, surface appearance and odour at the same intervals. Include notes on workability and whether any changes appeared during storage."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Request process-specific test notes for the exact oil."
+      ]
+    ]
+  },
+  "/guides/ifra-compliant-fragrance-oils": {
+    "title": "What an IFRA claim covers",
+    "summary": "A directory badge is a useful starting point for a conversation with a supplier.",
+    "body": [
+      [
+        "h2",
+        "Check scope"
+      ],
+      [
+        "p",
+        "Match the document to the supplied code and intended application. Save the date and amendment information. If two documents disagree, ask the supplier to identify the current one."
+      ],
+      [
+        "h2",
+        "Read limits in context"
+      ],
+      [
+        "p",
+        "Distinguish an application ceiling from a recommended design target. Keep the supplier’s product guidance and the limits of the proposed base on separate lines. A new product format warrants a fresh review."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask who will notify you if the composition changes."
+      ]
+    ]
+  },
+  "/guides/best-fragrance-oils-for-reed-diffusers": {
+    "title": "Choosing oils for reed diffusers",
+    "summary": "Judge the fragrance alongside the carrier, vessel and reeds that will deliver it.",
+    "body": [
+      [
+        "h2",
+        "Control the hardware"
+      ],
+      [
+        "p",
+        "Compare candidates with the same vessel opening, reeds and base. Record room conditions. A different opening or more reeds can change evaporation enough to obscure a fragrance comparison."
+      ],
+      [
+        "h2",
+        "Measure performance"
+      ],
+      [
+        "p",
+        "Track mass at consistent intervals and score room intensity from the same position. Record cloudiness or separation. A strong first day is only one observation in a longer test."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask for compatibility data for the exact diffuser base."
+      ]
+    ]
+  },
+  "/guides/best-fragrance-oils-for-bath-bombs": {
+    "title": "Scents for bath products",
+    "summary": "A dry sample, a wrapped product and a product in water offer three distinct scent impressions.",
+    "body": [
+      [
+        "h2",
+        "Check the brief"
+      ],
+      [
+        "p",
+        "Ask for a fragrance documented for this specific bath application. Record the colour and packaging requirements in the brief. Use identical unfragranced controls when comparing samples."
+      ],
+      [
+        "h2",
+        "Plan the observation window"
+      ],
+      [
+        "p",
+        "Log odour and surface appearance when packed and again after storage. Include packaging changes and the fragrance impression during use in the test report. Have the finished formula reviewed before release."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Confirm compatibility with the complete base and packaging."
+      ]
+    ]
+  },
+  "/guides/best-fragrance-oils-for-wax-melts": {
+    "title": "Evaluating wax melt fragrances",
+    "summary": "Cold scent, warmed scent and the length of the useful scent cycle deserve separate scores.",
+    "body": [
+      [
+        "h2",
+        "Keep the system constant"
+      ],
+      [
+        "p",
+        "Use one wax, one mould size and the same warmer specification across comparisons. Label samples with lot numbers and dates. Follow the wax and equipment suppliers’ instructions for the test."
+      ],
+      [
+        "h2",
+        "Record repeated use"
+      ],
+      [
+        "p",
+        "Score scent strength and character at fixed intervals across cycles. Record any changes in appearance. Compare the cost per useful cycle as well as price per kilogram."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask for evidence from the same wax family."
+      ]
+    ]
+  },
+  "/guides/best-fragrance-oils-for-soap-making": {
+    "title": "Selecting fragrance oils for soap",
+    "summary": "Look at performance in the intended soap base before ranking suppliers by price.",
+    "body": [
+      [
+        "h2",
+        "Screen the candidates"
+      ],
+      [
+        "p",
+        "Keep cold process, hot process and premade bases separate in your test notes. Ask about colour change, acceleration and retention. Flag a blank test field as unknown."
+      ],
+      [
+        "h2",
+        "Compare the finished product"
+      ],
+      [
+        "p",
+        "Assess coded samples beside a control after the same storage period. A delicate floral may fit the brief even if another candidate is stronger. Use a separate score for similarity to the target."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Request a retention observation with a date and base type."
+      ]
+    ]
+  },
+  "/guides/best-fragrance-oils-for-candles": {
+    "title": "Comparing candle fragrances",
+    "summary": "An oil is one part of a candle system that also includes wax, wick and vessel.",
+    "body": [
+      [
+        "h2",
+        "Read test notes carefully"
+      ],
+      [
+        "p",
+        "Document the wax, fragrance percentage basis, wick and jar used by the supplier. A result in a different system can guide the shortlist but cannot qualify your finished candle."
+      ],
+      [
+        "h2",
+        "Evaluate at equal conditions"
+      ],
+      [
+        "p",
+        "Score scent in the unlit product separately from scent during a controlled performance test. Keep the test area and assessment period consistent. Arrange appropriate finished-candle testing before sale."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask for the tested wax and any observed discolouration."
+      ]
+    ]
+  },
+  "/guides/how-to-choose-fragrance-oil-supplier": {
+    "title": "How to choose a supplier",
+    "summary": "A useful supplier scorecard keeps evidence, commercial terms and sample quality separate.",
+    "body": [
+      [
+        "h2",
+        "Set minimum requirements"
+      ],
+      [
+        "p",
+        "Begin with the documents, destination, sample quantity and lead time you must have. Remove entries that cannot meet these needs before comparing price. Leave unconfirmed items open for follow-up."
+      ],
+      [
+        "h2",
+        "Score comparable offers"
+      ],
+      [
+        "p",
+        "For example, give sample performance 40 points, delivered cost 30, reliability 20 and responsiveness 10. Record the underlying measurements so a colleague can reproduce each score."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Check whether the production order can match the approved sample."
+      ]
+    ]
+  },
+  "/guides/fragrance-oil-usage-rates": {
+    "title": "Fragrance load by product",
+    "summary": "Use the data table to check the calculation basis before comparing percentages.",
+    "body": [
+      [
+        "h2",
+        "Read the columns"
+      ],
+      [
+        "p",
+        "A percentage can refer to base mass or total product mass. Identify the denominator before converting to grams. For a 100 g base, 5 g added is 5% of base and about 4.76% of the resulting mixture."
+      ],
+      [
+        "h2",
+        "Use the table as a reference"
+      ],
+      [
+        "p",
+        "The downloadable figures describe a range of practice. Verify the documents for the exact fragrance, application and base before selecting any rate. Keep your approved figure with the formula revision."
+      ],
+      [
+        "p",
+        "FragranceOils.com, Fragrance Oil Usage Rates by Product · CC BY 4.0 . Table condensed for this page."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ]
+    ]
+  },
+  "/guides/fragrance-oils-vs-essential-oils": {
+    "title": "Fragrance oils and essential oils",
+    "summary": "Choose by composition, intended performance and evidence for the product you are making.",
+    "body": [
+      [
+        "h2",
+        "Identify the material"
+      ],
+      [
+        "p",
+        "A fragrance blend can combine several aromatic materials. An essential oil is identified by its botanical source and process. Ask for the species, plant part and extraction method when sourcing a botanical."
+      ],
+      [
+        "h2",
+        "Compare like for like"
+      ],
+      [
+        "p",
+        "Record odour, batch consistency, availability and cost at the intended concentration. A familiar name such as lavender can refer to very different materials. Request documentation for each candidate individually."
+      ],
+      [
+        "h2",
+        "Before ordering"
+      ],
+      [
+        "p",
+        "Ask for lot-specific evidence and a sample before scaling."
+      ]
+    ]
+  },
+  "calculator": [
+    {
+      "name": "Candle (soy / paraffin wax)",
+      "basis": "wax",
+      "rate": "8",
+      "low": "6",
+      "high": "10"
+    },
+    {
+      "name": "Wax melts",
+      "basis": "wax",
+      "rate": "8",
+      "low": "6",
+      "high": "10"
+    },
+    {
+      "name": "Cold-process soap",
+      "basis": "soap oils",
+      "rate": "4",
+      "low": "3",
+      "high": "5"
+    },
+    {
+      "name": "Melt & pour soap",
+      "basis": "soap base",
+      "rate": "2",
+      "low": "1",
+      "high": "3"
+    },
+    {
+      "name": "Lotion / cream",
+      "basis": "lotion base",
+      "rate": "0.5",
+      "low": "0.5",
+      "high": "1"
+    },
+    {
+      "name": "Perfume / cologne",
+      "basis": "carrier (alcohol / oil)",
+      "rate": "15",
+      "low": "10",
+      "high": "20"
+    },
+    {
+      "name": "Room / linen spray",
+      "basis": "base liquid",
+      "rate": "2",
+      "low": "1",
+      "high": "5"
+    },
+    {
+      "name": "Bath bomb",
+      "basis": "dry mix",
+      "rate": "2",
+      "low": "1",
+      "high": "3"
+    },
+    {
+      "name": "Reed diffuser",
+      "basis": "diffuser base",
+      "rate": "20",
+      "low": "15",
+      "high": "25"
+    }
+  ]
+}

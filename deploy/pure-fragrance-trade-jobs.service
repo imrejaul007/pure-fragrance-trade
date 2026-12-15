@@ -1,0 +1,19 @@
+[Unit]
+Description=Pure Fragrance Trade price checks, approved imports and mail
+After=network-online.target
+[Service]
+Type=oneshot
+User=pure-fragrance-trade
+Group=pure-fragrance-trade
+WorkingDirectory=/opt/pure-fragrance-trade/current
+EnvironmentFile=-/etc/pure-fragrance-trade.env
+Environment=PFT_DB=/var/lib/pure-fragrance-trade/directory.sqlite3
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/pure-fragrance-trade/current/venv/bin/python directory.py tick
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/pure-fragrance-trade

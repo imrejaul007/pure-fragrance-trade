@@ -1,0 +1,193 @@
+"""Public sourcing, comparisons and resources."""
+from portal import *
+from urllib.parse import urlencode
+NOTES={
+'Aquatic':'Marine salt, cucumber and rain accords range from airy mineral notes to sweeter melon. Ask whether an ocean blend leans citrus or seaweed.',
+'Floral':'Rose and geranium often share a green edge. Jasmine, tuberose and gardenia can feel creamier. Ask for a single-flower sample beside a bouquet.',
+'Fruity':'Apple and pear can open crisp and green. Berry, peach and tropical blends can read as juice, jam or candy. Specify the effect you want.',
+'Gourmand':'Vanilla, caramel, coffee and toasted sugar sit on a spectrum from dry roasted to creamy. Ask for colour-change observations in your intended base.',
+'Musk':'Clean linen, skin musk and cashmere differ in texture and sweetness. Compare them on separate blotters and record how each finishes.',
+'Oriental':'This legacy category groups amber, incense and balsamic notes. Request resinous, powdery or spiced examples to narrow a broad label.',
+'Woody':'Cedar and vetiver often read dry. Sandalwood and warm wood accords can feel creamy. Describe the grain, smoke or polish you want.',
+'Fresh':'Tea, cotton and green leaves can give a clean impression without a marine note. Compare sharp openings with softer laundry accords.',
+'Citrus':'Bergamot, mandarin and lemon range from bitter peel to sweet pulp. Distinguish a composed fragrance from a specific botanical extract.',
+'Spicy':'Cinnamon, clove and cardamom can read warm or cool. Specify spice intensity and ask for the exact composition reference.'}
+def search(v):
+    return '<form class="search" action="/search"><input aria-label="Search scents, suppliers or guides" type="search" name="q" list="suggestions" autocomplete="off" placeholder="Search lavender, oud, a supplier…" value="'+e(v.q.get('q',''))+'"><datalist id="suggestions"></datalist><button>Search</button></form>'
+def quote_link(shop='',item=''):
+    return action('/request-quote?'+urlencode(dict(shop=shop,item=item)),'Request a quote')
+def oilcard(v,k,pack=''):
+    x=v.scents[k];rows=[r for r in v.prices if r['scent']==k and (not pack or r['pack']==pack) and r['status']!='unavailable']
+    shopcount=len(set(r['supplier'] for r in rows))
+    s='Request a current quote'
+    if rows:
+        r=rows[0];s=f"{cash(r['price_cents'])} for {r['pack']} · {r['status']} · {r['checked']}"
+    return card(k,x['name'],s,x['family']+'  /  '+str(shopcount)+(' supplier' if shopcount==1 else ' suppliers'))
+def home(v):
+    v.desc='Find fragrance oil suppliers by country and scent. Compare dated pack prices, scale fragrance blends and request quotes.'
+    v.schema='WebSite'
+    hero='<section class="hero"><div><small>Fragrance sourcing directory</small><h1>Find your next<br><em>fragrance oil.</em></h1><p>Compare pack prices, explore scent families and connect with suppliers across '+str(len(v.countries))+' countries.</p>'+search(v)+'<div class="popular">Popular &nbsp; '+''.join(a('/oils/'+x,x.title())for x in ('lavender','vanilla','sandalwood'))+'</div></div><img src="/studio.webp" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></section>'
+    shortcuts=grid([card('/suppliers',str(len(v.shops))+' suppliers','Find a source by country and minimum order','01  /  Directory'),card('/scents',str(len(v.families))+' scent families','Explore notes from aquatic to woody','02  /  Discover'),card('/fragrance-oil-calculator','Fragrance calculator','Scale a batch by weight or volume','03  /  Maker tools')])
+    return hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16','All oils →')+'</div>'+sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')+grid(oilcard(v,k,'16 oz')for k in ('/oils/lavender','/oils/amber','/oils/rose'))+h('Start sourcing')+grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items()if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils'))
+def directory(v):
+    p=v.path;q=v.q
+    if p=='/suppliers-in':return grid(card('/suppliers-in/'+slug(c),c,str(sum(i['country']==c for i in v.shops.values()))+' listed','Supplier location')for c in v.countries)+a('/suppliers-in/united-arab-emirates','UAE research pilot')
+    if p=='/scents':return grid(card('/scents/'+slug(c),c,NOTES.get(c,''),str(sum(c in i['scents']for i in v.shops.values()))+' suppliers')for c in v.families)
+    if p.startswith('/suppliers/'):
+        k=p.split('/')[-1];s=v.shops.get(k)
+        if not s:return None
+        minimum=s['min_order_qty']or 'Ask for the sample and order minimums'
+        offers=[x for x in v.prices if x['supplier']==k]
+        where=', '.join(filter(None,[s['city'],s['country']]))
+        v.desc=f"{s['name']} in {where}. Compare listed scent families, order minimums and shipping evidence."
+        out=tag('Source date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
+        out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
+        out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
+        out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+quote_link(k)+v.save(p)+'</div>'
+        for (kind,key),doc in v.changes.items():
+            if kind in ('document','media') and doc.get('shop')==k:out+=a(doc['url'],doc['title']+' ↗')
+        return out+h('Listed packs')+prices(v,offers)+a('/report-correction?item='+p,'Suggest a correction')+' · '+a('/suppliers/claim?shop='+k,'Claim this supplier')
+    c=next((c for c in v.countries if '/suppliers-in/'+slug(c)==p),'')
+    family=next((f for f in v.families if '/scents/'+slug(f)==p),'')
+    if p!='/suppliers' and not (c or family):return None
+    out=''
+    if c:out=sub('These businesses list a location in '+c+'. Confirm local stock, sample delivery, export paperwork and freight to your postcode. Location alone does not establish dispatch origin.')
+    if family:
+        out=sub(NOTES[family])+grid(oilcard(v,k) for k,i in v.scents.items() if i['family']==family)+a('/guides/how-to-choose-fragrance-oil-supplier','Guide to shortlisting suppliers →')+h(family+' suppliers')
+    c=c or q.get('country','');family=family or q.get('family','')
+    if p=='/suppliers':
+        out+=a('/suppliers-in','Browse countries →')+' · '+a('/suppliers/claim','List a business')
+        out+='<form class="filters">'+inp('name','Name or alias','search',q.get('name',''),False)+select('country','Country',['']+v.countries,c)+select('family','Family',['']+v.families,family)+inp('ships','Ships to','text',q.get('ships',''),False)+inp('moq','Minimum or unit','text',q.get('moq',''),False)+select('proof','Record',['','Dated','Undated','Documents','Shipping listed'],q.get('proof'))+inp('since','Dated since','date',q.get('since',''),False)+inp('use','Application','text',q.get('use',''),False)+'<button>Apply filters</button>'+a('/suppliers','Clear')+'</form>'+v.save(p+'?'+urlencode(q))
+    results=[]
+    for k,s in sorted(v.shops.items(),key=lambda z:z[1]['name'].casefold()):
+        if c and s['country']!=c or family and family not in s['scents']:continue
+        if any(q.get(t,'').lower()not in (val or '').lower()for t,val in [('name',s['name']+' '+s.get('aliases','')),('moq',s['min_order_qty']),('ships',', '.join(s['ships_to'])),('use',s.get('applications',''))]):continue
+        if (s['verified_at']or '')<q.get('since','')or not {'Dated':s['verified_at'],'Undated':not s['verified_at'],'Documents':s['certifications'],'Shipping listed':s['ships_to']}.get(q.get('proof'),True):continue
+        results.append(card('/suppliers/'+k,s['name'],'Minimum · '+(s['min_order_qty']or 'Ask supplier')+'  /  '+(s['verified_at']or 'No source date'),s['country']))
+    return out+sub(str(len(results))+' matches')+grid(results)+quote_link(item=p)
+def prices(v,rows):
+    result=''
+    for unitname in ['oz','fl oz']:
+        eligible=[x for x in rows if x['pack'].split(' ',1)[1]==unitname]
+        if not eligible:continue
+        seen={};items=[]
+        for x in eligible:
+            s=v.shops[x['supplier']];n=x['supplier'],x['scent']
+            if n not in seen and x['status']!='unavailable':seen[n]=len(seen)+1;rank=str(len(seen))
+            else:rank='—'
+            detail=' · '.join(e(z or 'Unknown')for z in (x['flashpoint'],x['ifra_candle'],x['phthalate_free']))
+            items.append([rank,a(x['scent'],v.scents[x['scent']]['name'])+'<br>'+a('/suppliers/'+x['supplier'],s['name']),e(x['pack']),cash(x['price_cents']),cash(x['unit_cents']),e(s['min_order_qty']or 'Ask'),e(x['status'])+'<br>'+a(x['url'] or 'https://fragranceoils.com'+x['scent'],x['checked']),'<details><summary>Details</summary>'+e(x['sku']or 'Unmatched SKU')+'<br>Flash point · Cat 12 · Phthalate free<br>'+detail+'</details>'])
+        result+=h('By weight' if unitname=='oz' else 'By volume')+table('Rank|Oil & supplier|Pack|USD|USD / '+unitname+'|Minimum|Record|Source fields',items)
+    return (result or sub('No comparable packs. Try all sizes or ask for a quote.'))+sub('Prices exclude freight and tax. Historical fields are supplier reports. Request current documents for your use.')+a('/methodology','How ranks work')
+def oils(v):
+    p=v.path;q=v.q;item=p if p in v.scents else q.get('oil','');size=q.get('size','')
+    out=''
+    if p in v.scents:
+        d=v.scents[p];v.desc=d['description']
+        out=a('/scents/'+slug(d['family']),d['family'])+sub(v.desc)
+    filters=select('oil','Scent',{'':'All oils',**{k:x['name']for k,x in v.scents.items()}},item) if p not in v.scents else ''
+    filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 to 15','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
+    out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
+    if p=='/oils':out+=sub('Check total spend first. A 400 oz pack and a 16 oz bottle have very different purchase costs.')
+    def matches(r):
+        qty,measure=r['pack'].split(' ',1);n=float(qty)
+        return (not item or r['scent']==item) and (not q.get('state')or q['state']==r['status']) and (not q.get('unit')or q['unit']==measure)and {'small':n<=4,'mid':4<n<16,'16':n==16,'large':n>16}.get(size,True)
+    rows=[r for r in v.prices if matches(r)]
+    if not item and p=='/oils':
+        out+=grid(oilcard(v,k)for k in v.scents if any(r['scent']==k for r in rows)) if not q else grid(card(k+'?'+urlencode(q),v.scents[k]['name'],str(sum(r['scent']==k for r in rows))+' matching packs',v.scents[k]['family'])for k in v.scents if any(r['scent']==k for r in rows))
+        return out+action('/compare?'+urlencode(q),'View full comparison')
+    out+=v.save(p+'?'+urlencode(q))+prices(v,rows)+quote_link(item=item)
+    if rows:
+        opts={str(i):v.scents[r['scent']]['name']+' · '+r['name']+' · '+r['pack']+' · '+cash(r['price_cents'])for i,r in enumerate(rows) if r['status']!='unavailable'}
+        if opts:
+            out+='<details><summary>Estimate delivered cost for one pack</summary><form class="panel">'+''.join(hid(k,q[k])for k in ('size','oil','unit','state')if k in q)+select('choice','Pack',opts,q.get('choice'))+''.join(inp(k,n+' USD','number',q.get(k,''),True,'step=".01" min="0" max="9999999"')for k,n in [('shipping','Freight'),('tax','Tax and duties')])+'<button>Calculate total</button></form></details>'
+            if q.get('choice') in opts and all(re.fullmatch(r'[0-9]{1,7}(?:[.][0-9]{1,2})?',q.get(k,''))for k in ('shipping','tax')):
+                x=rows[int(q['choice'])]
+                total=x['price_cents']+sum(int(Decimal(q[k])*100)for k in ('shipping','tax'))
+                out+=sub(opts[q['choice']]+' · Estimated delivered total '+cash(total)+' · '+cash(unit(total,x['pack']))+' per '+x['pack'].split(' ',1)[1]+'. Confirm order minimums separately.')
+    if item in v.scents:
+        packs=sorted(set(r['pack'] for r in v.prices if r['scent']==item),key=lambda s:float(s.split()[0]))
+        out+=h('Set a price alert')+sub('We check new published offers for the exact pack at or below your total USD budget. '+('Confirm by email.' if configured()else 'Email delivery is offline. Alerts remain pending.'))+v.form('subscribe',v.address()+select('pack','Exact pack',packs)+inp('price','Total pack threshold in USD','number','',True,'step=".01" min=".01"')+agree('Send me price alerts for this selection.'),'Create alert',kind='alert',item=item)
+        history=allrows(v.db,"SELECT supplier,pack,cents,date,status FROM offers JOIN revisions ON revision=id WHERE state='published' AND scent=? ORDER BY date DESC",item)
+        if history:out+=h('Published price history')+table('Supplier|Pack|USD|Date|Status',([e(r[0]),e(r[1]),cash(r[2]),e(r[3]),e(r[4])] for r in history if r[0]in v.shops))
+        out+=h('Explore this family')+grid(oilcard(v,k)for k,d in v.scents.items() if d['family']==v.scents[item]['family']and k!=item)
+    return out
+EXAMPLES=[
+('A quote says R-07B but the certificate covers R-07A. Hold the order and ask for the matching revision.','Does the name identify the formula?','No. Match both the code and revision.'),
+('A pound of oils is about 453.6 g. A hypothetical 9 g fragrance addition is 1.98% of that oil weight. The finished bar has a different denominator.','Can I use the mould volume?','Weigh the actual ingredients for the basis stated on the reference.'),
+('A $332.80 drum of 400 oz costs $0.83 per oz rounded. A $20.37 bottle of 16 oz costs $1.27 per oz. For a 12 oz trial the bottle saves $312.43 up front.','Is the drum always cheaper?','Include freight, storage, shelf life and expected waste before choosing a tier.'),
+('A supplier offers a body wash grade. Your brief says leave-on cream. Ask for the second application explicitly and keep the decision pending.','Does a cosmetic label cover every product?','Request evidence against your exact intended use.'),
+('Two 1 kg quotes cost $80 and $90. Freight is $23 and $5 respectively. Before taxes the second order costs $8 less.','Can a low minimum hide a higher spend?','Check the total basket minimum as well as the minimum per SKU.'),
+('Record trial A against its unscented control. If only the scented bar changes colour, repeat with the same base and a second lot before committing.','What makes a comparison useful?','Change one variable and record the base, lot, dates and observed result.'),
+('An older certificate has the correct code. Ask the maker to confirm that it covers the current shipment and file the response with the order.','What if the use row is missing?','Keep the request open until the manufacturer resolves it.'),
+('Two diffuser samples have similar opening notes. Compare dated observations with the same vessel and reed specification before choosing.','Can I rely on a candle review?','Request a test in the chosen diffuser system.'),
+('Compare two supplier samples against an unscented control. Record changes to dry appearance and packaging after storage.','Does a strong bottle scent predict the result?','Request observations for the intended bath product.'),
+('A blend performs well on day one but fades earlier than a second sample. Include the number of sessions in the buying brief.','Which supplier should I shortlist?','Prioritize repeatable results for the selected wax and warmer.'),
+('Log fragrance code and cure date on two trial bars. Compare the same age at review so fresh and mature samples are not confused.','What if the supplier reports discolouration?','Ask for photos and the base specification before setting a colour target.'),
+('A supplier reports strong performance in paraffin. A soy candle brief needs its own records for wax, vessel and wick.','Can I compare different jars directly?','Standardize the vessel and ask for a documented test report.'),
+('Supplier A offers a smaller sample. Supplier B can repeat the batch and documents changes. Score repeatability separately from sample cost.','What should I keep on file?','Save the dated quote, SKU, delivery terms, test outcome and document revision.'),
+('At a hypothetical 8%, 500 g of starting wax takes 40 g of oil. A 500 g finished total at 8% contains 460 g of base and 40 g of oil.','Which percentage belongs in my sheet?','Write the denominator beside every figure before comparing.'),
+('A buyer wants a named botanical origin but receives a jasmine-style accord quote. Request identity, extraction and lot evidence before treating it as an extract.','Can I substitute by scent name?','Treat a change of material as a new sourcing and assessment decision.')]
+GUIDES=dict(zip([k for k in EDIT if k.startswith('/guides/')],EXAMPLES,strict=True))
+def editorial(v):
+    p=v.path
+    if p in ('/guides','/recipes','/shop'):
+        out=sub({'/guides':'Practical answers for sourcing, sampling and buying fragrance oils.','/recipes':'Ten concentrate studies by weight. These are exploratory scent profiles with no finished-use approval.','/shop':'Eight proposed products and a separate seller comparison. Interest lists do not place orders.'}[p])
+        return out+grid('<div>'+card(k,x['title'],x.get('summary')or ' · '.join(x.get('spec',x.get('parts',[]))[:3])or 'Seven seller records',{'/recipes':'Concentrate','/shop':'Research','/guides':'Buying guide'}[p])+'</div>'for k,x in EDIT.items()if k.startswith(p+'/'))
+    x=EDIT[p]
+    if p in GUIDES:
+        v.desc=x['summary'];v.schema='Article';ex,question,answer=GUIDES[p]
+        return '<article>'+tag('Buying guide · editorial draft')+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'])+h('Worked example')+sub(ex)+h(question)+sub(answer)+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
+    if 'sellers'in x:
+        return sub('Historical seller descriptions and USD per ml, before delivery. Check the latest ingredients, price and shipping directly.')+table('Seller|Product|Size|Price|USD/ml|Format|US delivery',([e(z['name']),a(z['url'],z['product']),e(z['fields'].get('Size','')),e(z['fields'].get('Price','')),e(z['unit']),e(z['fields'].get('Format','')),e(z['fields'].get('US shipping',''))]for z in x['sellers']))
+    if 'spec'in x:
+        out=tag('Interest only')+h(x['spec'][0])+sub('Proposed format · '+x['spec'][1])+sub(NOTES.get(x['spec'][2].title(),''))+sub('In development. The scent study below is a creative reference only. No release date, price or order has been confirmed.')+v.newsletter('waitlist',p)
+    else:
+        out=tag('Concentrate study')+sub('Scale the scent concept by mass. Percentages total 100% of the concentrate. Values are rounded to three decimal places. No application or finished-product limit has been assessed.')+'<section class="panel" id="recipe">'+inp('mass','Total concentrate in grams','number',100,True,'step="any" min="0.001"')+table('Accord|Share|Grams',([e(part.rsplit(' ',1)[0]),part.split()[-1],'<output>'+part.split()[-1][:-1]+'</output>']for part in x['parts']))+'</section>'+sub('For review, record supplier, lot, base and dated observations of colour, stability and scent. No test results are on file.')+v.save(p)
+        if x['links']:out+=h('Interested in '+v.titles[x['links'][0]]+'?')+v.newsletter('waitlist',x['links'][0])
+    return out+h('Related reading')+grid(card(k,v.titles[k]) for k in x['links']+['/guides/what-is-ifra','/fragrance-oil-calculator'])
+def calculator(v):
+    return sub('Use a reference preset or enter a percentage. Presets are examples for arithmetic only. Ask for applicable limits for your exact product.')+'<form id="calc" class="panel">'+select('preset','Application',{i:r['name']for i,r in enumerate(EDIT['calculator'])})+'<script id="presets" type="application/json">'+json.dumps(EDIT['calculator'])+'</script><p id="basis"></p>'+select('mode','Percentage basis',{'base':'Oil added to starting base','finished':'Oil included in finished weight'})+inp('mass','Weight','number',500,True,'min="0.001" step="any"')+select('unit','Weight unit',['g','kg','oz','lb'])+inp('rate','Oil percentage','number',8,True,'min="0" max="99.999" step="any"')+select('convert','Output',['Mass','Mass and ml'])+inp('density','Oil density in g/ml for volume','number','',False,'min="0.001" step="any"')+'<button>Calculate</button><output aria-live="polite"></output></form>'+h('Usage reference')+sub('Check the stated basis independently. The ranges below are historical examples, not product approvals.')+table('Application|Range (%)|Basis|Reported category',([e(r['application']),e(r['min_percent'])+'–'+e(r['max_percent']),e(r['basis']),e(r['ifra_category'])]for r in load('fragrance-oil-usage-rates')['rates']))+a('/data','Download source data')
+POLICIES={
+'/methodology':('How to compare packs','Filter to a single scent and pack size. We separate mass and volume. Rank follows the first pack per supplier and scent in each table. Available offers come first. Historical and stale records follow, with unavailable ones unranked. Within each group we sort by USD per stated unit rounded to cents, total price, then business name. Different scents are for browsing only. A single listing has no competing bid.','We divide the pack price by its stated quantity. No density is assumed. Freight, duties and local taxes are excluded. Add a written delivery quote before choosing. Sponsorship has no influence. On 14 November 2026 the historical lavender examples included $332.80 for 400 oz and $20.37 for 16 oz. The former costs less per ounce and requires $312.43 more at purchase.'),
+'/verification':('Evidence before purchase','A date on an imported profile records the original source check. It does not establish current stock or ownership. An undated record requires a new check. A claim needs an account, proof and staff review.','Request a dated offer and current product-specific documents. Submit evidence for corrections or reinstatement through the correction form.'),
+'/editorial-policy':('Review and corrections','Guide examples are written for purchasing decisions. Source fields, calculations and editorial descriptions are separated. Proposed revisions need a second reviewer. Withdrawn revisions leave an internal record.','We hold technical claims pending documentation. Submit the page address, disputed detail and a dated source to request a review.'),
+'/disclosures':('Commercial relationships','A supplier can apply for a profile without buying a plan. Related businesses must identify common ownership during review. Undeclared relationships are unknown.','Paid placements must carry a Sponsored label and an end date. Listings and comparisons use the same criteria regardless of payment.'),
+'/privacy':('Information we keep','Accounts use an email address, password hash and session cookie. We retain requests, responses, preferences and review history on the service database. The selected supplier can see contact details and the request when routed. Do not submit sensitive files.','Notification lists are separate. Use your email link or account to stop updates. Request access or deletion through settings or contact. Retention terms and operator review are pending before public launch.'),
+'/cookies':('Your choice','Session and security cookies support sign-in and form protection. Your browser can store the colour theme and legacy drafts locally. Optional aggregate counts exclude form content and email addresses.','You may change this choice at any time. Declining stops future optional counts.'),
+'/accessibility':('Using the directory','Use the skip link, keyboard navigation and the theme switch. Wide comparison tables scroll horizontally. Zoom or use the text details for small values.','If a control blocks you, send the page link, browser, device and the task you were trying to complete.'),
+'/terms':('Directory terms for preview','Use this service to research suppliers. A quote request does not place an order. Confirm identity, stock, specifications, payment and delivery directly. The directory does not certify products.','Respect the licences on downloads. Submit only information you may share. Accounts may be restricted for misleading listings or abusive requests. Operator approval is pending.'),
+'/about':('A purchasing directory for fragrance oils','Pure Fragrance Trade brings supplier records, dated price observations, sourcing guides and blend studies together. Our comparisons display the full pack commitment alongside unit cost.','Operator · '+(env('OPERATOR')or 'Pending confirmation')+' / Support · '+(env('SUPPORT')or 'Use the contact form during preview.')),
+'/pricing':('Basic directory access','Browse profiles and compare dated offers without a subscription. Businesses can apply for listing review.','Optional supplier tools are under evaluation. No paid placement can change organic order or establish a verification claim.'),
+'/help':('Finding and contacting a supplier','Choose a scent, select an exact pack and unit, then review a supplier. Send one quote request per recipient. Sign in before sending to keep an enquiry thread.','To claim a business, verify your account, choose a record and provide evidence. For missing records, select a new listing. Updates remain pending until reviewed.')}
+def public_page(v):
+    p=v.path;q=v.q
+    if p=='/':return home(v)
+    if p in POLICIES:
+        x,y,z=POLICIES[p];out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+'</article>'
+        if p=='/cookies':out+=v.form('metrics',select('choice','Optional statistics',['no','yes'],v.cookies.get('pft_metrics','no')))
+        return out
+    if p=='/search':
+        term=q.get('q','').casefold()
+        found=[k for k,title in v.titles.items() if (indexable(k)or k in v.scents or k in EDIT) and term in (title+' '+k+' '+v.shops.get(k.split('/')[-1],{}).get('aliases','')).casefold()]
+        if v.cookies.get('pft_metrics')=='yes':event(v.db,'search' if found else 'empty search',p)
+        return search(v)+sub(str(len(found))+' results')+v.save('/search?'+urlencode({'q':term}))+grid(card(k,v.titles[k],k)for k in found)
+    if p in ('/oils','/compare') or p in v.scents:return oils(v)
+    if p=='/suppliers-in/united-arab-emirates' and 'United Arab Emirates' not in v.countries:
+        return tag('Research pilot')+sub('No confirmed UAE origin records in the initial release. We are collecting sample availability, dispatch terms and dated AED offers separately from delivery coverage.')+a('/suppliers/claim','Submit a UAE supplier')+' · '+a('/suppliers-in/india','India directory')
+    if p=='/ar' or p in ('/ar/suppliers','/ar/oils'):
+        v.title={'/ar':'دليل زيوت العطور','/ar/suppliers':'موردو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت'}[p]
+        return tag('نسخة تجريبية')+sub('تصفّح الموردين وقارن سعر العبوة وتاريخ العرض. الأسعار التاريخية بالدولار الأمريكي ولا تشمل الشحن. اطلب عرضاً حديثاً قبل الشراء.')+a('/ar/suppliers','الموردون')+' · '+a('/ar/oils','أسعار الزيوت')+' · '+a(p[3:]or '/','English')+grid(card('/ar'+k,l)for k,l in [('/oils','قارن أسعار العبوات'),('/suppliers','ابحث عن مورد')]) if p=='/ar' else sub('السجلات بالإنجليزية. تحقق من تاريخ السعر وبلد الشحن قبل الطلب.')+a('/ar','الرئيسية')+' · '+a(p[3:],'English')+(oils(v) if p.endswith('oils') else directory_ar(v))
+    if p.startswith(('/suppliers','/scents')) and p!='/suppliers/claim':return directory(v)
+    if p in EDIT or p in ('/shop','/guides','/recipes'):return editorial(v)
+    if p=='/fragrance-oil-calculator':return calculator(v)
+    if p=='/data':
+        return sub('Download the original 2026 snapshots under CC BY 4.0. Cite FragranceOils.com and indicate changes. Empty fields mean unknown. Supplier records distinguish active and delisted entries. Usage rows report percentages on the stated basis.')+grid(card(k,k.split('/')[-1],'Original dataset')for k in ASSETS if k.startswith('/data/'))+h('Reviewed directory')+a('/api/suppliers','Current JSON')+' · '+a('/api/suppliers.csv','Current CSV')+' · '+a('/data/changelog','Revision history')+v.newsletter('updates',p)
+    if p=='/data/changelog':
+        return sub('Initial import · 61 active records, four removals and 15 usage rows. Prices dated 14 November 2026 are historical.')+table('Record|Reason|Date',([e(x['name']),e(x['delist_reason']),e(x['verified_at']or 'Unknown')]for x in load('fragrance-oil-suppliers')['suppliers'] if x['status']!='active'))+table('Revision|Section|Published',([r[0],e(r[1]),stamp(r[2])]for r in v.db.execute("SELECT id,kind,published FROM revisions WHERE state='published' ORDER BY id DESC")))+a('/report-correction','Request reconsideration')
+    if p=='/drafts':return sub('Legacy drafts stay on this device. Review a draft before importing its text into a quote. Nothing is sent until you submit the quote.')+'<div id="drafts"></div>'
+    if p in ('/404','/503'):raise Status(int(p[1:]),'Try search or check back later.')
+    from workspace import forms
+    return forms(v)
+def directory_ar(v):
+    return grid(card('/suppliers/'+k,s['name'],s['country'])for k,s in v.shops.items())

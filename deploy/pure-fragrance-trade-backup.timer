@@ -1,0 +1,7 @@
+[Unit]
+Description=Hourly Pure Fragrance Trade backup
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -7,6 +7,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 import directory as app
+import portal
 
 class Links(HTMLParser):
     def __init__(self):
@@ -45,13 +46,26 @@ class DirectoryTest(unittest.TestCase):
         urls=[i['path']for i in app.load('pages')]+['/drafts','/audit.html']
         self.assertEqual(len(set(urls)),166)
         for url in urls:
+            if url=='/audit.html':
+                self.request(url,303)
+                continue
             text=self.request(url).decode()
             self.assertIn('<h1',text)
             self.assertNotIn('[[supplier:',text)
             self.assertNotIn('googletagmanager.com',text)
             links=Links()
             links.feed(text)
-            self.assertEqual(links.targets-set(urls)-app.FILES.keys(),set(),url)
+            self.assertEqual(links.targets-portal.PATHS-portal.ASSETS.keys()-{'/ar','/api/suppliers','/api/suppliers.csv'},set(),url)
+    def test_form_coverage(self):
+        count=0
+        for row in app.load('pages'):
+            op=row['forms']
+            expected={'/rfq':'href="/request-quote?', '/contact':'value="ticket"', '/suppliers/claim':'value="ticket"', '/subscribe':'value="updates"', '/shop/waitlist':'value="waitlist"'}.get(op)
+            if op.endswith('/alert'):expected='value="alert"'
+            if expected:
+                self.assertIn(expected.encode(),self.request(row['path']),row['path'])
+                count+=1
+        self.assertEqual(count,148)
     def test_endpoints(self):
         for url,total in [('/api/suppliers',61),('/api/suppliers?country=india',6),('/api/prices',499),('/api/prices?scent=lavender',22),('/api/scents',30),('/api/prices?scent=unknown',0)]:
             self.assertEqual(len(json.loads(self.request(url))),total)
@@ -63,7 +77,7 @@ class DirectoryTest(unittest.TestCase):
     def test_landing(self):
         self.assertIn(b'Pure Fragrance Trade',self.request('/'))
         self.assertIn(b'400 oz pack',self.request('/oils'))
-        self.assertIn(b'499 price observations',self.request('/audit.html'))
+        self.request('/audit.html',303)
 
 if __name__=='__main__':
     unittest.main()

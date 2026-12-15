@@ -1,0 +1,230 @@
+{
+  "/methodology": [
+    "How rankings work",
+    "Trust"
+  ],
+  "/verification": [
+    "Supplier verification",
+    "Trust"
+  ],
+  "/editorial-policy": [
+    "Editorial standards",
+    "Trust"
+  ],
+  "/disclosures": [
+    "Relationships and sponsorship",
+    "Trust"
+  ],
+  "/privacy": [
+    "Privacy notice",
+    "Trust"
+  ],
+  "/cookies": [
+    "Cookie preferences",
+    "Trust"
+  ],
+  "/accessibility": [
+    "Accessibility and feedback",
+    "Trust"
+  ],
+  "/data/changelog": [
+    "Data revisions",
+    "Resources"
+  ],
+  "/help": [
+    "Buyer and supplier help",
+    "Resources"
+  ],
+  "/compare": [
+    "Compare offers",
+    "Utility"
+  ],
+  "/search": [
+    "Search results",
+    "Utility"
+  ],
+  "/request-quote": [
+    "Quote request",
+    "Utility"
+  ],
+  "/report-correction": [
+    "Report a correction",
+    "Utility"
+  ],
+  "/confirm": [
+    "Confirm email",
+    "Utility"
+  ],
+  "/unsubscribe": [
+    "Stop notifications",
+    "Utility"
+  ],
+  "/request-received": [
+    "Request confirmation",
+    "Utility"
+  ],
+  "/sign-in": [
+    "Sign in",
+    "Account"
+  ],
+  "/register": [
+    "Create an account",
+    "Account"
+  ],
+  "/recover": [
+    "Recover account",
+    "Account"
+  ],
+  "/account": [
+    "Buyer home",
+    "Buyer"
+  ],
+  "/account/saved": [
+    "Saved items",
+    "Buyer"
+  ],
+  "/account/alerts": [
+    "My price alerts",
+    "Buyer"
+  ],
+  "/account/quotes": [
+    "My enquiries",
+    "Buyer"
+  ],
+  "/account/quotes/{id}": [
+    "Enquiry thread",
+    "Buyer"
+  ],
+  "/account/settings": [
+    "Preferences and data",
+    "Buyer"
+  ],
+  "/supplier": [
+    "Business overview",
+    "Supplier"
+  ],
+  "/supplier/claims": [
+    "Claim status",
+    "Supplier"
+  ],
+  "/supplier/profile": [
+    "Company profile",
+    "Supplier"
+  ],
+  "/supplier/catalogue": [
+    "Product catalogue",
+    "Supplier"
+  ],
+  "/supplier/imports": [
+    "Bulk import",
+    "Supplier"
+  ],
+  "/supplier/documents": [
+    "Document centre",
+    "Supplier"
+  ],
+  "/supplier/leads": [
+    "Lead inbox",
+    "Supplier"
+  ],
+  "/supplier/leads/{id}": [
+    "Respond to a request",
+    "Supplier"
+  ],
+  "/supplier/team": [
+    "Team access",
+    "Supplier"
+  ],
+  "/supplier/insights": [
+    "Supplier performance",
+    "Supplier"
+  ],
+  "/admin": [
+    "Operations dashboard",
+    "Admin"
+  ],
+  "/admin/access": [
+    "Users and roles",
+    "Admin"
+  ],
+  "/admin/suppliers": [
+    "Directory moderation",
+    "Admin"
+  ],
+  "/admin/claims": [
+    "Ownership review",
+    "Admin"
+  ],
+  "/admin/catalogue": [
+    "Taxonomy editor",
+    "Admin"
+  ],
+  "/admin/offers": [
+    "Pricing review",
+    "Admin"
+  ],
+  "/admin/sources": [
+    "Source monitoring",
+    "Admin"
+  ],
+  "/admin/content": [
+    "Editorial desk",
+    "Admin"
+  ],
+  "/admin/media": [
+    "Media and permissions",
+    "Admin"
+  ],
+  "/admin/enquiries": [
+    "Enquiry routing",
+    "Admin"
+  ],
+  "/admin/messages": [
+    "Message delivery",
+    "Admin"
+  ],
+  "/admin/history": [
+    "Change history",
+    "Admin"
+  ],
+  "/admin/reports": [
+    "Search and conversion",
+    "Admin"
+  ],
+  "/admin/visibility": [
+    "Search visibility",
+    "Admin"
+  ],
+  "/404": [
+    "Missing page",
+    "System"
+  ],
+  "/503": [
+    "Service unavailable",
+    "System"
+  ],
+  "/supplier/billing": [
+    "Plans and billing",
+    "Supplier"
+  ],
+  "/supplier/sponsorship": [
+    "Sponsored placement",
+    "Supplier"
+  ],
+  "/admin/billing": [
+    "Subscription management",
+    "Admin"
+  ],
+  "/admin/sponsors": [
+    "Sponsor inventory",
+    "Admin"
+  ],
+  "/suppliers-in/united-arab-emirates": [
+    "UAE supplier pilot",
+    "Pilot"
+  ],
+  "/ar/{approved-path}": [
+    "Arabic pilot template",
+    "Pilot"
+  ]
+}

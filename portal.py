@@ -1,0 +1,228 @@
+"""HTTP entry point and shared components for Pure Fragrance Trade."""
+from trade import *
+import traceback, mimetypes
+from http.cookies import SimpleCookie
+from http import HTTPStatus
+from html import escape
+from urllib.parse import parse_qs,quote
+from contextlib import ExitStack
+
+BRAND='Pure Fragrance Trade'
+def load(k):return json.loads((ROOT/'data'/(k+'.json')).read_text())
+EDIT=load('editorial')
+SCREENS=load('screens')
+CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
+PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
+HOLD={x['path'] for x in load('pages') if x['robots']!='default'}
+ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp')}
+ASSETS.update({'/data/'+p.name:p for p in (ROOT/'data').glob('fragrance-oil-*')})
+def e(x):return escape(str(x),quote=True)
+def a(url,label,cls=''):return f'<a class="{cls}" href="{e(url)}">{e(label)}</a>'
+def action(url,label):return a(url,label,'button')
+def slug(s):return s.lower().replace(' ','-')
+def tag(t):return '<span class="tag">'+e(t)+'</span>'
+def sub(t):return '<p class="muted">'+e(t)+'</p>'
+def h(t):return '<h2>'+e(t)+'</h2>'
+def grid(cards):return '<div class="grid">'+(''.join(cards) or '<p>No matches yet. Try fewer filters or request a quote.</p>')+'</div>'
+def card(url,title,note='',kicker=''):
+    return f'<a class="card" href="{e(url)}"><small>{e(kicker)}</small><strong>{e(title)}</strong><span>{e(note)}</span></a>'
+def table(headers,rows):
+    return '<div class="scroll"><table><thead><tr>'+''.join('<th scope="col">'+e(t)+'</th>' for t in headers.split('|'))+'</tr></thead><tbody>'+(''.join('<tr>'+''.join('<td>'+str(v)+'</td>' for v in r)+'</tr>'for r in rows) or '<tr><td colspan="12">No records in this view.</td></tr>')+'</tbody></table></div>'
+def inp(k,l,typ='text',v='',req=True,attrs=''):
+    return f'<label>{e(l)}<input name="{k}" type="{typ}" value="{e(v)}" {"required" if req else ""} {attrs}></label>'
+def area(k,l,v='',req=True):
+    return f'<label>{e(l)}<textarea rows="4" name="{k}" maxlength="12000" {"required" if req else ""}>{e(v)}</textarea></label>'
+def select(k,l,choices,v=''):
+    pairs=choices.items() if isinstance(choices,dict) else [(j,j) for j in choices]
+    return f'<label>{e(l)}<select name="{k}">'+''.join(f'<option value="{e(x)}" {"selected" if str(x)==str(v) else ""}>{e(t)}</option>' for x,t in pairs)+'</select></label>'
+def hid(k,v):return f'<input type="hidden" name="{k}" value="{e(v)}">'
+def agree(s):return '<label class="check"><input type="checkbox" required name="consent" value="yes">'+e(s)+'</label>'
+def stamp(n):return datetime.fromtimestamp(n,timezone.utc).strftime('%d %b %Y') if n else 'Undated'
+def parse(q):return {k:v[-1].strip() for k,v in parse_qs(q,max_num_fields=60).items()}
+def cash(n):return f'${n/100:,.2f}'
+def safe_path(v):
+    return v if urlsplit(v).path in PATHS and v.startswith('/') and not v.startswith('//') and not re.search(r'[\\\r\n]',v) else '/'
+def indexable(path):
+    return path in PATHS and path not in HOLD and path not in ('/drafts','/audit.html','/suppliers/claim') and SCREENS.get(path,['',''])[1] in ('','Trust','Resources') and not path.startswith('/shop/')
+def sitemap():
+    return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+e(origin()+u)+'</loc></url>'for u in sorted(PATHS)if indexable(u))+'</urlset>'
+def profile_name(s):return s['name']+' · '+s['country']
+class Redirect(Exception):pass
+class Status(Exception):pass
+class RequestView:
+    def __init__(self,info,db,cat):
+        self.env=info;self.db=db;self.cat=cat;self.path=info.get('PATH_INFO','/').rstrip('/')or'/'
+        self.q=parse(info.get('QUERY_STRING',''));self.method=info['REQUEST_METHOD'];self.headers=[];self.code=200
+        cookies=SimpleCookie(info.get('HTTP_COOKIE',''))
+        self.cookies={k:c.value for k,c in cookies.items()}
+        self.sid=self.cookies.get('pft_session','')
+        self.user=one(db,'SELECT u.* FROM users u JOIN sessions s ON u.id=s.user WHERE s.digest=? AND s.expires>? AND active=1',digest(self.sid),now())
+        self.uid=self.user['id']if self.user else None
+        self.admin=bool(self.user and self.user['role']=='admin')
+        self.shop=self.user['shop'] if self.user and self.user['verified'] else ''
+        self.csrf=self.cookies.get('pft_csrf')or token()
+        if 'pft_csrf'not in self.cookies:self.cookie('pft_csrf',self.csrf)
+        self.title=CORE.get(self.path,SCREENS.get(self.path,['Pure Fragrance Trade'])[0])
+        self.desc='';self.ar=self.path.startswith('/ar');self.schema='WebPage'
+    def cookie(self,key,v,age=86400):
+        self.headers.append(('Set-Cookie',f'{key}={v}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax'+('; Secure' if origin().startswith('https://') else '')))
+    def redirect(self,path):
+        self.headers.append(('Location',path));raise Redirect()
+    def form(self,op,controls='',button='Save',cls='panel',**extra):
+        return '<form method="post" action="'+e(self.path)+'" class="'+cls+'">'+hid('op',op)+hid('csrf',self.csrf)+hid('nonce',token())+''.join(hid(k,v)for k,v in extra.items())+controls+'<button>'+e(button)+'</button></form>'
+    def need(self,yes=True):
+        if not self.uid:self.redirect('/sign-in?next='+quote(self.path))
+        if not yes:raise Status(403,'This workspace requires a different role.')
+    def address(self):return inp('email','Email','email',self.user['email']if self.user else '')
+    def save(self,item):
+        return self.form('save','','Remove from saved' if self.uid and one(self.db,'SELECT item FROM saved WHERE user=? AND item=?',self.uid,item)else 'Save to shortlist','inline',item=item) if self.uid else a('/sign-in?next='+quote(self.path),'Sign in to save','button outline')
+    def newsletter(self,kind,item):
+        label='Join the interest list' if kind=='waitlist' else 'Subscribe to data updates'
+        return h(label)+self.form('subscribe',self.address()+agree('I want email about this topic and can unsubscribe at any time.')+sub('Confirm by email before activation.' if configured()else 'Email delivery is offline. Requests stay pending.'),label,kind=kind,item=item)
+    def catalog(self):
+        self.shops,self.prices,self.changes=current(self.db,self.cat)
+        self.scents={x['path']:dict(x)for x in self.cat.execute('SELECT * FROM scents ORDER BY name')}
+        for k,x in self.scents.items():
+            if ('taxonomy',k) in self.changes:x['description']=self.changes['taxonomy',k]['text']
+        self.countries=sorted(set(i['country']for i in self.shops.values()))
+        self.families=sorted(set(x for i in self.shops.values()for x in i['scents']))
+        self.titles={**CORE,**{k:v[0]for k,v in SCREENS.items()},**{k:v['title']for k,v in EDIT.items()if k!='calculator'},
+            **{'/suppliers/'+k:v['name']for k,v in self.shops.items()},**{k:v['name']+' fragrance oil'for k,v in self.scents.items()},
+            **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
+        self.title=self.titles.get(self.path,self.title)
+    def links(self,group):
+        return '<div class="tabs">'+''.join(a(k,v[0],'active' if k==self.path else '') for k,v in SCREENS.items() if v[1]==group and '{' not in k)+'</div>'
+    def layout(self,body):
+        path=self.path;home=path=='/';ar=self.ar
+        logo='<a class="brand" href="/"><img src="/mark.png" width="45" height="45" alt=""><span>Pure Fragrance <i>Trade</i></span></a>'
+        nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
+        links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
+        top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+a('/ar' if not ar else '/','عربي' if not ar else 'EN')+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
+        foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
+        bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
+        desc=self.desc or self.title+' · Explore supplier evidence, pack sizes and fragrance sourcing tools at '+BRAND+'.'
+        meta='';can=origin()+path
+        if live() and indexable(path) and self.code==200 and not self.q:
+            obj={'@context':'https://schema.org','@type':self.schema,'name':self.title,'description':desc,'url':can,'inLanguage':'en'}
+            if self.schema=='Article':obj['headline']=self.title
+            meta='<link rel="canonical" href="'+e(can)+'"><meta property="og:url" content="'+e(can)+'"><meta property="og:image" content="'+e(origin())+'/studio.webp"><script type="application/ld+json">'+json.dumps(obj).replace('<',r'\u003c')+'</script>'
+        else:meta='<meta name="robots" content="noindex,nofollow">'
+        if path in ('/','/ar') and live() and env('ARABIC')=='approved':meta+=''.join('<link rel="alternate" hreflang="'+lg+'" href="'+e(origin()+link)+'">' for lg,link in [('ar','/ar'),('en','/')])
+        crumbs=''
+        if not home:
+            parent='/'+path.split('/')[1];extra=' / '+a(parent,self.titles[parent])if parent!=path and parent in self.titles else ''
+            crumbs='<div class="crumb">'+a('/','Home')+extra+' / '+e(self.title)+'</div><h1>'+e(self.title)+'</h1>'
+        if self.q.get('ok')=='1':crumbs+='<p class="notice" role="status">Changes saved.</p>'
+        head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(self.title)} | {BRAND}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
+        return head+'<body><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
+    def read(self):
+        from catalogue import public_page
+        from workspace import workspace
+        p=self.path
+        if p=='/audit.html':
+            self.need(self.admin)
+            return 'text/html',one(self.cat,'SELECT html FROM pages WHERE path=?',p)[0]
+        if p.startswith(('/account','/admin','/supplier/')) or p=='/supplier':
+            body=workspace(self)
+        else:body=public_page(self)
+        if body is None:raise Status(404,'The page was not found. Search the directory or return home.')
+        if ('article',p)in self.changes:
+            body='<section class="notice"><strong>Editorial update</strong><p>'+e(self.changes['article',p]['text'])+'</p></section>'+body
+        if p=='/suppliers' and env('SPONSORS')=='approved':
+            for (t,k),x in self.changes.items():
+                if t=='sponsor'and k in self.shops and x['start']<=str(today())<=x['end']:
+                    body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
+        return 'text/html',self.layout(body)
+    def handle(self):
+        p=self.path;method=self.method;q=self.q
+        if method not in ('GET','HEAD','POST'):raise Status(405,'Unsupported method.')
+        if method=='POST':
+            if p not in PATHS and not p.startswith(('/account/quotes/','/supplier/leads/')) and p not in ('/events','/billing/webhook','/ar/oils'):
+                raise Status(404,'Unknown form endpoint.')
+            if p=='/drafts':raise Status(405,'Device drafts stay in your browser.')
+            ln=int(self.env.get('CONTENT_LENGTH')or 0)
+            check(0<ln<=150000,'Invalid request length.')
+            raw=self.env['wsgi.input'].read(ln)
+            if p=='/billing/webhook':
+                from commerce import webhook
+                webhook(self,raw);return 'application/json','{"ok":true}'
+            check(self.env.get('CONTENT_TYPE','').split(';')[0]=='application/x-www-form-urlencoded')
+            f=parse(raw.decode())
+            check(hmac.compare_digest(f.get('csrf','').encode(),self.csrf.encode()),'Reload the page and submit again.')
+            throttle(self.db,self.env.get('REMOTE_ADDR','local')+f.get('op',''),10 if f.get('op') in ('login','register','recover')else 90)
+            self.db.execute('BEGIN IMMEDIATE')
+            self.catalog()
+            from workspace import submit
+            response=submit(self,f)
+            if p=='/events':return 'text/plain',''
+            return 'text/html',self.layout(response)
+        if p=='/robots.txt':return 'text/plain',('User-agent: *\nAllow: /\nDisallow: /account\nDisallow: /admin\nDisallow: /supplier/\nSitemap: '+origin()+'/sitemap.xml\n') if live()else 'User-agent: *\nDisallow: /\n'
+        if p=='/sitemap.xml':return 'application/xml',sitemap() if live() else '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>'
+        if p=='/healthz':return 'application/json',json.dumps(dict(status='ok',scents=one(self.cat,'SELECT count(*) FROM scents')[0],prices=one(self.cat,'SELECT count(*) FROM prices')[0],operations=one(self.db,'PRAGMA user_version')[0]))
+        self.catalog()
+        if p=='/account/export.json':
+            self.need()
+            out=dict(email=self.user['email'],preferences=json.loads(self.user['preferences']))
+            for name,sql in [('saved','SELECT item FROM saved WHERE user=?'),('requests','SELECT id,kind,subject,body,created,state FROM tickets WHERE user=?'),('replies','SELECT body,created FROM replies WHERE author=?')]:out[name]=[dict(x)for x in allrows(self.db,sql,self.uid)]
+            if self.user['verified']:out['subscriptions']=[dict(x)for x in allrows(self.db,'SELECT kind,item,pack,cents,state FROM subscriptions WHERE email=?',self.user['email'])]
+            self.headers.append(('Content-Disposition','attachment; filename="my-directory.json"'))
+            return 'application/json',json.dumps(out)
+        if p=='/api/suppliers.csv':
+            buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0]);w.writerow(fields)
+            for r in self.shops.values():
+                vals=['; '.join(r[k]) if isinstance(r[k],list)else str(r[k]or '')for k in fields]
+                w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
+            return 'text/csv',buf.getvalue()
+        if p.startswith('/api/'):
+            if p=='/api/suppliers':out=[x for x in self.shops.values()if not q.get('country')or x['country'].lower()==q['country'].lower()]
+            elif p=='/api/prices':out=[dict(x,currency='USD') for x in self.prices if (not q.get('scent')or x['scent'].split('/')[-1]==q['scent'].split('/')[-1])and x['checked']>=q.get('from','') and (not q.get('supplier')or q['supplier']==x['supplier'])]
+            elif p=='/api/scents':out=list(self.scents.values())
+            elif p=='/api/countries':out=self.countries
+            elif p=='/api/families':out=self.families
+            elif p in ('/api/recipes','/api/guides'):out=[dict(path=k,**v)for k,v in EDIT.items() if k.startswith(p[4:]+'/')]
+            elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (indexable(k) or k in self.scents) and q.get('q','').lower()in v.lower()]
+            else:raise Status(404,'Unknown data source.')
+            size=min(500,max(1,int(q.get('limit',500))));start=max(0,int(q.get('page',1))-1)*size
+            self.headers.append(('X-Total-Count',str(len(out))))
+            return 'application/json',json.dumps(out[start:start+size])
+        if self.cookies.get('pft_metrics')=='yes' and indexable(p) and method=='GET':
+            event(self.db,'view',p)
+            device='mobile' if re.search('mobile|android',self.env.get('HTTP_USER_AGENT',''),re.I) else 'desktop'
+            event(self.db,device,p)
+            for key,values in [('country',self.countries),('family',self.families),('utm_source',['google','bing','newsletter','partner','social'])]:
+                if q.get(key)in values:event(self.db,key+' · '+q[key],p)
+        return self.read()
+
+def serve(info,start,catfile):
+    p=info.get('PATH_INFO','/')
+    if p in ASSETS and info['REQUEST_METHOD']in ('GET','HEAD'):
+        f=ASSETS[p];data=f.read_bytes()
+        start('200 OK',[('Content-Type',mimetypes.guess_type(p)[0] or 'application/octet-stream'),('Content-Length',str(len(data))),('Cache-Control','public, max-age=3600')])
+        return [data if info['REQUEST_METHOD']=='GET'else b'']
+    status=500;kind='text/plain';result='Service unavailable';headers=[];v=None
+    try:
+        with closing(connect(catfile))as db,closing(sqlite3.connect(Path(catfile).absolute().as_uri()+'?mode=ro',uri=True))as cat:
+            cat.row_factory=sqlite3.Row
+            v=RequestView(info,db,cat);v.titles=CORE
+            try:
+                kind,result=v.handle();db.commit();status=v.code
+            except Redirect:
+                db.commit();status=303;result=''
+            except (Status,ValueError,KeyError,sqlite3.IntegrityError) as err:
+                db.rollback()
+                if isinstance(err,Status):status,message=err.args
+                else:
+                    status=422;message=str(err) if type(err)==ValueError and len(str(err))<450 and 'invalid literal' not in str(err) else 'Check the supplied fields or existing records.'
+                if p.startswith('/api/'):
+                    kind='application/json';result=json.dumps({'error':'Missing endpoint or invalid query','status':status})
+                    headers=v.headers
+                v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
+                if not p.startswith('/api/'):
+                    v.code=status;kind='text/html';result=v.layout(sub(message)+'<button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
+            headers=v.headers
+    except Exception:
+        traceback.print_exc()
+    raw=result.encode();headers.extend([('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw))),('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; script-src 'self'"+(" 'unsafe-inline'; style-src 'self' 'unsafe-inline'" if p=='/audit.html'else ''))])
+    if not (status==200 and live() and indexable(p) and not info.get('QUERY_STRING')):headers.append(('X-Robots-Tag','noindex, nofollow'))
+    start(str(status)+' '+HTTPStatus(status).phrase,headers)
+    return [raw if info['REQUEST_METHOD']!='HEAD' else b'']

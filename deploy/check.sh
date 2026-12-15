@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PFT_DB="$(mktemp -d)/directory.sqlite3"
+unset PFT_OPERATIONS PFT_PUBLIC PFT_SMTP_HOST PFT_STRIPE_SECRET
+python3 -m unittest discover -s tests
+python3 directory.py seed
+python3 directory.py tick
+python3 maintenance.py backup "$(dirname "$PFT_DB")/verified"
+if [[ ${BROWSER_TEST:-0} == 1 ]]; then
+ python3 -c 'from wsgiref.simple_server import make_server; import directory; make_server("127.0.0.1",8133,directory.application).serve_forever()' 2>/dev/null &
+ server=$!
+ trap 'kill "$server" 2>/dev/null || true' EXIT
+ sleep 1
+ kill -0 "$server"
+ python3 tests/browser_smoke.py
+fi

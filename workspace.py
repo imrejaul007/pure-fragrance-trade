@@ -1,0 +1,299 @@
+"""Access-controlled workflows shared by buyer, business and staff views."""
+from portal import *
+STAFF={'reviewer':{'suppliers','claims','catalogue','content','media','enquiries','history','visibility','reports'},'pricing':{'offers','sources','history','catalogue'}}
+SECTIONS={'profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
+def staff(v,section):
+    return v.admin or bool(v.user and v.user['verified'] and section in STAFF.get(v.user['role'],set()))
+def shop_options(v,first='Choose a supplier'):
+    return {'':first,**{k:s['name']for k,s in v.shops.items()}}
+def forms(v):
+    p=v.path;q=v.q
+    passwordfield=inp('password','Password · 12 characters minimum','password','',True,'minlength="12" maxlength="256"')
+    mailnote=sub('Email delivery is offline. Verification and recovery require a configured sender.') if not configured() else ''
+    if p=='/sign-in':
+        return v.form('login',v.address()+passwordfield,'Sign in',next=safe_path(q.get('next','/account')))+a('/register','Create an account')+' · '+a('/recover','Reset password')
+    if p=='/register':return mailnote+v.form('register',v.address()+passwordfield+agree('Save my account details and send a verification link.'),'Create account')+a('/sign-in','Sign in')
+    if p=='/recover':
+        if q.get('code'):return v.form('reset',passwordfield,'Set new password',code=q['code'])
+        return mailnote+v.form('recover',v.address(),'Request recovery link')
+    if p=='/confirm':return v.form('confirm','','Confirm request',code=q.get('code',''),purpose=q.get('type',''))
+    if p=='/unsubscribe':return v.form('unsubscribe','','Stop notifications',code=q.get('code',''))
+    if p=='/request-received':return sub('Use the reference on your receipt when contacting support. Signed-in buyers can check their requests in the account area.')+a('/account/quotes','Track requests')
+    kind={'/request-quote':'quote','/contact':'contact','/report-correction':'correction','/suppliers/claim':'claim'}.get(p)
+    if not kind:return None
+    controls=v.address()
+    pref=json.loads(v.user['preferences']) if v.uid else {}
+    if kind=='quote':
+        controls+=select('shop','Recipient',shop_options(v,'Directory matching desk'),q.get('shop'))+inp('subject','Oil or brief',v=v.titles.get(q.get('item'),''))+inp('application','Intended application')+inp('quantity','Quantity','number','',True,'step="any" min=".001"')+select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],pref.get('unit'))+inp('destination','Destination',v=pref.get('destination',''))+select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'])
+    elif kind=='claim':
+        controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
+    else:controls+=inp('subject','Subject or page',v=q.get('item',''))
+    controls+=area('body','Details',req=kind!='quote')+agree('Save and review my request'+(' and share my contact and brief with the selected supplier.' if kind=='quote' else '.'))
+    return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('ticket',controls,'Submit request',kind=kind)+a('/privacy','Privacy notice')
+def thread(v,r,supplier=False):
+    v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
+    v.title=r['subject']
+    return tag(r['state'])+sub(r['body'])+sub(r['contact'])+''.join('<article>'+tag('You'if x['author']==v.uid else 'Response')+sub(x['body'])+sub(stamp(x['created']))+'</article>'for x in allrows(v.db,'SELECT * FROM replies WHERE ticket=? ORDER BY id',r['id']))+(v.form('reply',area('body','Message'),'Send reply',ref=r['id'])+v.form('close','','Close enquiry','inline',ref=r['id']) if r['state'] not in ('closed','expired','rejected')else '')
+def tickets(v,mode):
+    if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND state IN ('routed','answered','follow-up','closed') ORDER BY changed DESC",v.shop)
+    else:rows=allrows(v.db,'SELECT * FROM tickets WHERE user=? ORDER BY changed DESC',v.uid)
+    return table('Reference|Request|Status|Updated',([e(r['id'][:10]),a(('/supplier/leads/' if mode=='leads' else '/account/quotes/')+r['id'],r['subject'])if r['kind']=='quote'else e(r['subject']),e(r['state']),stamp(r['changed'])]for r in rows if mode!='claims' or r['kind']=='claim'))
+def workspace(v):
+    p=v.path;db=v.db;v.need()
+    if p.startswith('/account/quotes/') or p.startswith('/supplier/leads/'):
+        return thread(v,one(db,'SELECT * FROM tickets WHERE id=?',p.split('/')[-1]),p.startswith('/supplier'))
+    if p not in SCREENS:return None
+    section=p.rsplit('/',1)[-1]
+    if p.startswith('/account'):
+        out=v.links('Buyer')+v.form('logout','','Sign out','inline')
+        if section=='account':
+            out+=h(v.user['email'])+a('/supplier','Supplier workspace')
+            if v.admin or v.user['role']in STAFF:out+=' · '+a('/admin','Staff dashboard')
+            if not v.user['verified']:out+=sub('Email verification is pending.')+v.form('verify','','Request a new link','inline')
+            return out+h('Your requests')+tickets(v,'buyer')
+        if section=='saved':return out+grid('<div>'+card(r[0],v.titles.get(r[0].split('?')[0],r[0]),r[0])+v.save(r[0])+'</div>' for r in allrows(db,'SELECT item FROM saved WHERE user=?',v.uid))
+        if section=='quotes':return out+tickets(v,'buyer')
+        if section=='alerts':
+            v.need(v.user['verified'])
+            return out+table('Topic|Pack|Threshold|State|Action',([a(r['item'],r['kind']),e(r['pack']),cash(r['cents']) if r['cents']else '—',e(r['state']),v.form('manage',select('state','Change',['paused','active','stopped']),'Apply','inline',ref=r['id'])]for r in allrows(db,"SELECT * FROM subscriptions WHERE email=? AND state IN ('paused','active')",v.user['email'])))
+        pref=json.loads(v.user['preferences'])
+        return out+v.form('settings',inp('destination','Delivery destination',v=pref.get('destination',''),req=False)+select('unit','Preferred unit',['kg','g','ml','L','oz','fl oz'],pref.get('unit'))+select('notify','Reply emails',['yes','no'],pref.get('notify')))+a('/account/export.json','Download my data')+v.form('delete',agree('Request staff review of account deletion.'),'Request deletion')
+    if p.startswith('/supplier'):
+        out=v.links('Supplier')
+        if section=='claims':return out+action('/suppliers/claim','Start a claim')+tickets(v,'claims')
+        if not v.shop:return out+sub('An approved claim and verified email are required to manage a business.')+action('/suppliers/claim','Claim a listing')
+        v.need(v.shop in v.shops)
+        s=v.shops[v.shop];out+=h(s['name'])
+        if section=='supplier':
+            return out+table('Update|State|Review note|Date',([e(r['kind']),e(r['state']),e(r['reason']or ''),stamp(r['created'])]for r in allrows(db,'SELECT * FROM revisions WHERE owner=? ORDER BY id DESC',v.uid)))+tickets(v,'leads')
+        if section=='profile':return out+profile_form(v,s)
+        if section=='leads':return out+tickets(v,'leads')
+        if section=='catalogue':
+            from catalogue import prices
+            return out+action('/supplier/imports','Submit price file')+prices(v,[r for r in v.prices if r['supplier']==v.shop])
+        if section=='imports':return out+import_form(v,v.shop)
+        if section=='documents':return out+v.form('propose',select('kind','Type',['document','media'])+inp('title','Name, version and usage rights')+inp('url','Public source link','url')+agree('I am authorised to share this URL.'),'Submit for review')
+        if section=='team':
+            return out+table('Verified member|Role',([e(r[0]),e(r[1])]for r in allrows(db,'SELECT email,role FROM users WHERE shop=? AND active AND verified',v.shop)))+a('/contact','Request membership change')
+        if section=='insights':return out+reports(v,v.shop)
+        if section=='billing':
+            from commerce import billing
+            return out+billing(v)
+        if section=='sponsorship':return out+sub('Placement requests are reviewed separately from ranking. No booking or charge is made.')+v.form('propose',inp('title','Campaign label')+inp('start','Start','date')+inp('end','End','date'),'Submit proposal',kind='sponsor')
+    if p.startswith('/admin'):
+        v.need(v.admin or v.user['role'] in STAFF and (section=='admin' or staff(v,section)))
+        return '<div class="tabs">'+''.join(a(k,x[0])for k,x in SCREENS.items()if x[1]=='Admin'and (k=='/admin'or staff(v,k.split('/')[-1])))+'</div>'+admin(v,section)
+def reports(v,shop=''):
+    route='/suppliers/'+shop
+    where=' WHERE route=?'if shop else ''
+    args=(route,)if shop else ()
+    return table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
+def profile_form(v,s):
+    return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Business'),('aliases','Aliases'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
+def import_form(v,k):
+    return sub('Use scent paths such as /oils/amber and pack labels such as 16 oz. Use available or unavailable. One row per scent and pack.')+v.form('preview',area('csv','Price CSV','sku,scent,pack,price_usd,checked,url,status'),'Preview import',shop=k)
+def admin(v,s):
+    db=v.db;q=v.q
+    if s=='admin':
+        out=table('Queue|Count|Over 48 hours',([e(r[0]),r[1],r[2]]for r in allrows(db,"SELECT kind,count(*),sum(changed<?) FROM tickets WHERE state NOT IN ('closed','approved','rejected','expired') GROUP BY kind",now()-172800)))
+        return out+table('Job|Details|Checked',([e(r[0]),e(r[1]),stamp(r[2])]for r in db.execute('SELECT * FROM jobs')))+(a('/audit.html','Read baseline audit') if v.admin else '')
+    if s=='access':
+        return table('Account|Verified|Role|Company|Access',([e(r['email']),r['verified'],e(r['role']),e(r['shop']),v.form('access',select('role','Role',['buyer','supplier','reviewer','pricing','admin'],r['role'])+select('shop','Business',shop_options(v,'None'),r['shop'])+select('active','Access',{'1':'Enabled','0':'Suspended'},r['active']),'Update','inline',ref=r['id'])]for r in db.execute('SELECT * FROM users')))
+    if s in ('enquiries','claims'):
+        return ''.join('<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(stamp(r['changed'])+(' · overdue' if r['changed']<now()-172800 else ''))+v.form('route',select('shop','Recipient',shop_options(v,'Unassigned'),r['shop'])+select('state','Decision',['approved','rejected']if s=='claims'else ['review','routed','follow-up','rejected','expired','closed'])+area('reason','Internal decision note'),'Record decision',ref=r['id'])+'</article>'for r in db.execute("SELECT * FROM tickets WHERE "+("kind='claim'"if s=='claims'else "kind!='claim'")+" ORDER BY changed DESC")) or sub('No requests yet.')
+    if s=='reports':return reports(v)
+    if s=='history':return table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in db.execute('SELECT * FROM actions ORDER BY id DESC LIMIT 500')))
+    if s=='visibility':return sub('Public indexing enabled' if live() else 'Private preview · indexing disabled')+table('Route|Eligibility',([a(k,k), 'Eligible' if indexable(k)else 'Held']for k in sorted(PATHS)))
+    if s=='sources':return table('Status|Packs',([k,sum(x['status']==k for x in v.prices)] for k in ('available','historical','stale','unavailable')))+table('Supplier|Checked|Website',([e(z['name']),e(z['verified_at']or 'Unknown'),a(z['website'],'Source')]for z in v.shops.values()))
+    if s=='messages':return table('ID|Message|Attempts|Status|Action',([r['id'],e(r['subject']),r['attempts'],e(r['state']),v.form('retry','','Retry','inline',ref=r['id'])if r['state']=='failed'else '—']for r in db.execute('SELECT * FROM outbox ORDER BY id DESC LIMIT 250')))+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
+    if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
+    out=''
+    if s in ('suppliers','offers'):
+        k=q.get('shop','')
+        out='<form class="filters">'+select('shop','Supplier',shop_options(v),k)+'<button>Open</button></form>'
+        if k in v.shops:out+=profile_form(v,v.shops[k]) if s=='suppliers'else import_form(v,k)
+        if s=='suppliers' and not k:out+=h('Add a business')+profile_form(v,{'slug':''})
+    if s in ('content','catalogue'):
+        paths=v.scents if s=='catalogue'else {k:x for k,x in EDIT.items() if k!='calculator'}
+        out+=v.form('propose',select('item','Page',{k:v.titles[k]for k in paths})+area('text','Revised description'if s=='catalogue'else 'Editorial update')+inp('evidence','Source','url')+inp('due','Next review','date'),'Submit revision',kind='taxonomy'if s=='catalogue'else 'article')
+    for r in db.execute("SELECT * FROM revisions ORDER BY id DESC"):
+        if SECTIONS.get(r['kind'])!=s:continue
+        out+='<article>'+tag(r['state'])+h(str(r['id'])+' · '+r['subject'])+sub('Submitted by #'+str(r['owner'])+' · '+stamp(r['created']))+'<pre>'+e(json.dumps(json.loads(r['payload']),indent=2,ensure_ascii=False))+'</pre>'+sub(r['reason']or '')
+        if r['state']in ('published','pending'):out+=v.form('review',select('decision','Decision',['withdrawn']if r['state']=='published'else ['rejected','published'])+area('reason','Reason'),'Record decision',ref=r['id'])
+        out+='</article>'
+    return out or sub('No submissions yet.')
+def submit(v,f):
+    db=v.db;op=f['op'];p=v.path;uid=v.uid
+    def val(k,n=240):
+        x=f.get(k,'');check(0<len(x)<=n,'Check '+k+' and try again.');return x
+    def saved():v.redirect(safe_path(p)+'?ok=1' if p in PATHS else '/account?ok=1')
+    def metric(kind,route):
+        if v.cookies.get('pft_metrics')=='yes':event(db,kind,route)
+    if op=='metrics':
+        check(f['choice'] in ('yes','no'));v.cookie('pft_metrics',f['choice'],31536000);saved()
+    if op=='event':
+        if f.get('route')in PATHS and f.get('event')in ('supplier click','filters','compare','quote start','download'):metric(f['event'],f['route'])
+        return ''
+    if op in ('login','register','recover'):
+        address=email(f['email']);u=one(db,'SELECT * FROM users WHERE email=? AND active=1',address)
+        if op=='login':
+            hashed=password(f['password'],u['password'].split(':')[0] if u else None)
+            check(u and hmac.compare_digest(hashed,u['password']),'Check your email and password.')
+            sid=token();db.execute('DELETE FROM sessions WHERE digest=?',(digest(v.sid),))
+            db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(sid),u['id'],now()+604800));v.cookie('pft_session',sid,604800);v.cookie('pft_csrf',token(),604800);v.redirect(safe_path(f.get('next','/account')))
+        if op=='register':
+            check(f.get('consent')=='yes')
+            hashed=password(f['password'])
+            if not u:
+                ref=db.execute('INSERT INTO users(email,password,created) VALUES(?,?,?)',(address,hashed,now())).lastrowid
+                confirmation(db,address,'verify',ref)
+        elif u:confirmation(db,address,'recover',u['id'])
+        return sub('If eligible, check your email for a link.'if configured()else 'Email delivery is offline. Verification and recovery are pending.')+a('/sign-in','Sign in')
+    if op=='reset':
+        ref=take(db,val('code'),'recover')
+        db.execute('UPDATE users SET password=? WHERE id=?',(password(f['password']),ref));db.execute('DELETE FROM sessions WHERE user=?',(ref,));db.execute("DELETE FROM tokens WHERE purpose='recover' AND ref=?",(ref,));v.redirect('/sign-in')
+    if op=='confirm':
+        purpose=val('purpose');check(purpose in ('verify','subscribe'))
+        ref=take(db,val('code'),purpose)
+        if purpose=='verify':db.execute('UPDATE users SET verified=1 WHERE id=?',(ref,))
+        else:
+            check(db.execute("UPDATE subscriptions SET state='active' WHERE id=? AND state='pending'",(ref,)).rowcount)
+            r=one(db,'SELECT * FROM subscriptions WHERE id=?',ref);metric(r['kind']+' confirmed',r['item'])
+        return sub('Confirmed. Your request is active.')+a('/account','My account')
+    if op=='unsubscribe':
+        r=one(db,'SELECT id FROM subscriptions WHERE unsubscribe=?',val('code'));check(r)
+        stop(db,r[0]);return sub('Notifications stopped.')
+    if op=='subscribe':
+        check(f.get('consent')=='yes');kind=val('kind');item=val('item')
+        check((kind=='updates' and (item=='/data'or item in EDIT and item.startswith('/guides/')))or(kind=='waitlist'and 'spec'in EDIT.get(item,{}))or(kind=='alert'and item in v.scents and any(r['scent']==item and r['pack']==f['pack']for r in v.prices)))
+        subscribe(db,email(f['email']),kind,item,f['pack'] if kind=='alert'else '',cents(val('price'))if kind=='alert'else 0)
+        return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
+    if op in ('ticket','delete'):
+        if op=='delete':
+            v.need();f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
+        check(f.get('consent')=='yes')
+        kind=val('kind');check(kind in ('claim','quote','contact','correction')or op=='delete')
+        address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
+        subject=val('subject');body=f.get('body','')[:12000];nonce=val('nonce')
+        if kind=='quote':
+            qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>0,'Enter a positive quantity.')
+            body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
+        else:
+            val('body',12000)
+            if kind=='claim':body+='\n'+url(val('proof'))
+        rid=token();state='received'
+        if kind=='quote'and shop and one(db,"SELECT id FROM users WHERE shop=? AND verified AND active",shop):
+            destinations=v.shops[shop]['ships_to']
+            if any(x.lower()in ('worldwide',f['destination'].lower())for x in destinations):state='routed'
+        if not one(db,'SELECT id FROM tickets WHERE nonce=?',nonce):
+            db.execute('INSERT INTO tickets VALUES(?,?,?,?,?,?,?,?,?,?,?)',(rid,kind,uid,address,shop,subject,body,state,now(),now(),nonce))
+            log(db,uid,kind,rid);metric(kind,'/suppliers/'+shop if shop else p)
+            enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
+            if state=='routed':tell_team(db,shop)
+        else:return sub('This request was already received. No duplicate was created.')
+        v.title='Request received'
+        return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured()else 'Email delivery is offline. Keep your reference.'))+a('/request-received','How to follow up')
+    v.need()
+    if op=='logout':
+        db.execute('DELETE FROM sessions WHERE digest=?',(digest(v.sid),));v.cookie('pft_session','',0);v.redirect('/')
+    if op=='verify':
+        check(not v.user['verified']);confirmation(db,v.user['email'],'verify',uid);saved()
+    if op=='save':
+        item=val('item',1500);check(safe_path(item)==item and item.split('?')[0] not in ('/confirm','/recover','/unsubscribe'))
+        if not db.execute('DELETE FROM saved WHERE user=? AND item=?',(uid,item)).rowcount:db.execute('INSERT INTO saved VALUES(?,?)',(uid,item))
+        v.redirect(item if p!='/account/saved' else p)
+    if op=='settings':
+        db.execute('UPDATE users SET preferences=? WHERE id=?',(json.dumps({k:f.get(k,'')[:150]for k in ('destination','unit','notify')}),uid));saved()
+    if op=='manage':
+        v.need(v.user['verified']);state=val('state');check(state in ('active','paused','stopped'))
+        check(db.execute("UPDATE subscriptions SET state=? WHERE id=? AND email=? AND state IN ('active','paused')",(state,f['ref'],v.user['email'])).rowcount)
+        if state!='active':stop(db,f['ref'],state)
+        saved()
+    if op in ('reply','close','route'):
+        r=one(db,'SELECT * FROM tickets WHERE id=?',val('ref'));check(r)
+        shop=r['shop'];rid=r['id']
+        if op=='route':
+            v.need(staff(v,'claims'if r['kind']=='claim'else 'enquiries'))
+            state=val('state');dest=f.get('shop','');reason=val('reason',2000)
+            check(not dest or dest in v.shops)
+            if r['kind']=='claim':
+                check(state in ('approved','rejected')and r['state']=='received')
+                if state=='approved':
+                    check(dest and r['user']!=uid and db.execute("UPDATE users SET shop=?,role='supplier' WHERE id=? AND verified AND active AND role='buyer' AND email=?",(dest,r['user'],r['contact'])).rowcount,'The applicant needs a verified matching buyer account.')
+            else:
+                check(state in ('review','routed','follow-up','rejected','expired','closed'))
+                if state in ('routed','follow-up'):
+                    check(r['kind']=='quote' and dest and dest==shop and one(db,'SELECT id FROM users WHERE active AND verified AND shop=?',dest),'Route only to the confirmed recipient with an approved account. Obtain a new request before changing recipients.')
+                    tell_team(db,dest)
+                else:check(dest==shop,'A recipient change requires new consent.')
+            shop=dest;log(db,uid,'decision · '+reason,rid)
+            enqueue(db,r['contact'],'Request status','Reference '+rid+' · '+state)
+        else:
+            thread(v,r,r['user']!=uid);check(r['state'] not in ('closed','rejected','expired'))
+            state='closed'
+            if op=='reply':
+                db.execute('INSERT INTO replies(ticket,author,body,created) VALUES(?,?,?,?)',(rid,uid,val('body',12000),now()))
+                state='answered' if uid!=r['user']else 'follow-up'
+                if uid==r['user']:
+                    check(r['state']in ('routed','answered','follow-up'),'Wait for routing before following up.');tell_team(db,shop)
+                else:
+                    u=one(db,'SELECT preferences FROM users WHERE id=?',r['user'])
+                    if not u or json.loads(u[0]).get('notify')!='no':enqueue(db,r['contact'],'Supplier response',val('body',12000)+'\nReference '+rid)
+                metric('reply','/suppliers/'+shop)
+        db.execute('UPDATE tickets SET state=?,shop=?,changed=? WHERE id=?',(state,shop,now(),rid));log(db,uid,state,rid);v.redirect(p)
+    if op=='access':
+        v.need(v.admin);ref=int(val('ref'));role=val('role');shop=f.get('shop','')
+        check(ref!=uid and role in ('buyer','supplier','pricing','reviewer','admin')and (shop in v.shops if role=='supplier'else not shop) and f['active']in ('0','1'))
+        check(db.execute("UPDATE users SET role=?,shop=?,active=? WHERE id=? AND (verified OR ?='buyer')",(role,shop,f['active'],ref,role)).rowcount)
+        db.execute('DELETE FROM sessions WHERE user=?',(ref,));log(db,uid,'access '+role+' '+shop,str(ref));saved()
+    if op=='retry':
+        v.need(v.admin);check(configured());check(db.execute("UPDATE outbox SET state='queued',next_attempt=? WHERE id=? AND state='failed'",(now(),val('ref'))).rowcount);saved()
+    if op=='review':
+        r=one(db,'SELECT * FROM revisions WHERE id=?',val('ref'));check(r);v.need(staff(v,SECTIONS[r['kind']]))
+        review(db,r['id'],uid,val('decision'),val('reason',2000));saved()
+    if op in ('propose','preview','import'):
+        kind='import' if op!='propose'else val('kind');check(kind in SECTIONS)
+        k=f.get('shop',v.shop);staffed=staff(v,SECTIONS[kind])
+        v.need(staffed or kind in ('profile','import','media','document','sponsor')and k and k==v.shop and k in v.shops)
+        if kind=='import':
+            check(k in v.shops);raw=val('csv',140000)
+            try:payload=validate_import(raw,k,v.scents)
+            except ValueError as error:
+                if op!='preview':raise
+                v.code=422
+                lines=raw.splitlines();valid=[]
+                for i,line in enumerate(lines[1:501],2):
+                    try:valid.extend(validate_import(lines[0]+'\n'+line,k,v.scents))
+                    except ValueError:pass
+                return sub('Batch blocked. '+str(error))+sub(str(len(valid))+' individually valid rows. Resolve all issues including duplicates before submission.')+table('Oil|Supplier|Pack|Cents|Date|SKU|Source|State',([e(x)for x in row]for row in valid))+v.form('preview',area('csv','Correct CSV',raw),'Preview again',shop=k)
+            if op=='preview':
+                return table('Oil|Supplier|Pack|Cents|Date|SKU|Source|State',([e(x)for x in row]for row in payload))+v.form('import','','Submit batch for review',shop=k,csv=raw)
+        elif kind=='profile':
+            payload={field:f.get(field,'')[:300]for field in ('aliases','min_order_qty','city','applications','affiliation')}
+            payload.update(name=val('name'),country=val('country'),website=url(val('website')),evidence=url(val('evidence')),verified_at=iso(val('verified_at')))
+            for field in ('ships_to','scents'):payload[field]=list(dict.fromkeys(x.strip()for x in f.get(field,'').split(',')if x.strip()))
+            check(set(payload['scents'])<=set(v.families),'Use existing scent family names.')
+            if not k:
+                k=re.sub('[^a-z0-9]+','-',payload['name'].lower()).strip('-');check(k and k!='claim'and k not in v.shops and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',k))
+                payload.update(slug=k,certifications=[],delist_reason='')
+            else:check(k in v.shops)
+            payload['status']=f.get('status','active') if staffed else 'active';check(payload['status']in ('active','suspended'))
+        elif kind in ('taxonomy','article'):
+            k=val('item');check(k in (v.scents if kind=='taxonomy' else EDIT)and k!='calculator')
+            payload=dict(text=val('text',12000),evidence=url(val('evidence')),due=str(date.fromisoformat(val('due'))))
+        elif kind=='sponsor':
+            check(k in v.shops);payload=dict(title=val('title'),start=str(date.fromisoformat(val('start'))),end=str(date.fromisoformat(val('end'))));check(payload['end']>=payload['start'])
+        else:
+            check(k in v.shops and f.get('consent')=='yes');payload=dict(shop=k,title=val('title'),url=url(val('url')));k+='/'+digest(payload['url'])[:12]
+        rid=revision(db,uid,kind,k,payload)
+        return sub('Review reference #'+str(rid))+a(p,'Return to workspace')
+    if op in ('checkout','billing'):
+        from commerce import checkout
+        return checkout(v,op)
+    raise Status(400,'Unsupported operation.')
+def tell_team(db,shop):
+    for u in allrows(db,'SELECT email FROM users WHERE shop=? AND verified AND active',shop):enqueue(db,u[0],'Supplier inbox update','Review your enquiry at '+origin()+'/supplier/leads')
+def stop(db,ref,state='stopped'):
+    db.execute('UPDATE subscriptions SET state=? WHERE id=?',(state,ref))
+    db.execute("DELETE FROM tokens WHERE purpose='subscribe' AND ref=?",(ref,))
+    db.execute("UPDATE outbox SET state='cancelled',body='' WHERE instr(event,?)>0 AND state IN ('held','queued','failed')",(ref,))

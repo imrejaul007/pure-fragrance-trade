@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up Pure Fragrance Trade catalogue and transactions
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pure-fragrance-trade/current
+Environment=PFT_DB=/var/lib/pure-fragrance-trade/directory.sqlite3
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/bin/bash deploy/backup.sh
+ProtectSystem=strict
+ReadWritePaths=/opt/pure-fragrance-trade/backups
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077

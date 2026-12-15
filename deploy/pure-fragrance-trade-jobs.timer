@@ -1,0 +1,7 @@
+[Unit]
+Description=Run Pure Fragrance Trade queues
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target
