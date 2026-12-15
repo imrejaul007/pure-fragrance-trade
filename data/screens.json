@@ -51,6 +51,7 @@
     "Report a correction",
     "Utility"
   ],
+  "/review-match": ["Review supplier match", "Utility"],
   "/confirm": [
     "Confirm email",
     "Utility"

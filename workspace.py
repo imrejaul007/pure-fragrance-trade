@@ -1,6 +1,6 @@
 """Access-controlled workflows shared by buyer, business and staff views."""
 from portal import *
-import business
+import business, matching
 STAFF={'reviewer':{'suppliers','claims','catalogue','content','media','enquiries','history','visibility','reports'},'pricing':{'offers','sources','history','catalogue'}}
 SECTIONS={'release':'visibility','profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
 def staff(v,section):
@@ -11,6 +11,7 @@ def forms(v):
     p=v.path;q=v.q
     passwordfield=inp('password','Password · 12 characters minimum','password','',True,'minlength="12" maxlength="256"')
     mailnote=sub('Email delivery is offline. Verification and recovery require a configured sender.') if not configured() else ''
+    if p=='/review-match':return matching.panel(v)
     if p=='/sign-in':
         return v.form('login',v.address()+passwordfield,'Sign in',next=safe_path(q.get('next','/account'),v.titles))+a('/register','Create an account')+' · '+a('/recover','Reset password')
     if p=='/register':return sub('Registration creates a buyer account. Suppliers can apply to claim a listing after verifying their email.')+mailnote+v.form('register',v.address()+passwordfield+agree('Save my account details and send a verification link.'),'Create account')+a('/sign-in','Sign in')
@@ -41,6 +42,7 @@ def thread(v,r,supplier=False):
     v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
     v.title=r['subject']
     offer=business.offer_form(v,r) if supplier and r['state']!='closed' else ''
+    if not supplier and not r['shop']:offer+=matching.panel(v,r['id'])
     return tag(r['state'])+sub('Recipient · '+v.shops.get(r['shop'],{}).get('name','Matching desk'))+sub(r['body'])+sub(r['contact'])+''.join('<article>'+tag('You'if x['author']==v.uid else 'Response')+sub(x['body'])+sub(stamp(x['created']))+'</article>'for x in allrows(v.db,'SELECT * FROM replies WHERE ticket=? ORDER BY id',r['id']))+(v.form('reply',area('body','Message'),'Send reply',ref=r['id'])+v.form('close','','Close enquiry','inline',ref=r['id']) if r['state'] not in ('closed','expired','rejected')else '')+offer
 def tickets(v,mode):
     if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND state IN ('routed','answered','follow-up','closed') ORDER BY changed DESC",v.shop)
@@ -119,8 +121,7 @@ def admin(v,s):
         return out+table('Job|Details|Checked',([e(r[0]),e(r[1]),stamp(r[2])]for r in db.execute('SELECT * FROM jobs')))+(a('/audit.html','Read baseline audit') if v.admin else '')
     if s=='access':
         return table('Account|Verified|Role|Company|Access',([e(r['email']),r['verified'],e(r['role']),e(r['shop']),v.form('access',select('role','Role',['buyer','supplier','reviewer','pricing','admin'],r['role'])+select('shop','Business',shop_options(v,'None'),r['shop'])+select('active','Access',{'1':'Enabled','0':'Suspended'},r['active']),'Update','inline',ref=r['id'])]for r in db.execute('SELECT * FROM users')))
-    if s in ('enquiries','claims'):
-        return ''.join('<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(stamp(r['changed'])+(' · overdue' if r['changed']<now()-172800 else ''))+v.form('route',select('shop','Recipient',shop_options(v,'Unassigned'),r['shop'])+select('state','Decision',['approved','rejected']if s=='claims'else ['review','routed','follow-up','rejected','expired','closed'])+area('reason','Internal decision note'),'Record decision',ref=r['id'])+'</article>'for r in db.execute("SELECT * FROM tickets WHERE "+("kind='claim'"if s=='claims'else "kind!='claim'")+" ORDER BY changed DESC")) or sub('No requests yet.')
+    if s in ('enquiries','claims'):return matching.queue(v,s=='claims')
     if s=='reports':return reports(v)
     if s=='history':
         return '<form class="filters">'+''.join(inp(x,x.title(),'date' if x=='since'else 'text',q.get(x,''),False)for x in ('actor','reference','since'))+'<button>Filter</button></form>'+table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in allrows(db,"SELECT * FROM actions WHERE (?='' OR actor=?) AND instr(ref,?) AND date(created,'unixepoch')>=? ORDER BY id DESC LIMIT 500",q.get('actor',''),q.get('actor',''),q.get('reference',''),q.get('since',''))))
@@ -181,6 +182,9 @@ def submit(v,f):
     def saved():v.redirect(safe_path(p,v.titles)+'?ok=1' if p in v.titles else '/account?ok=1')
     def metric(kind,route):
         if v.cookies.get('pft_metrics')=='yes':event(db,kind,route)
+    if op=='assign-case':return matching.assign(v,f)
+    if op=='propose-match':return matching.propose(v,f)
+    if op=='decide-match':return matching.decide(v,f)
     if op=='metrics':
         check(f['choice'] in ('yes','no'));v.cookie('pft_metrics',f['choice'],31536000);saved()
     if op=='event':
@@ -236,6 +240,8 @@ def submit(v,f):
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
         subject=val('subject');body=f.get('body','')[:12000];nonce=val('nonce')
         if kind=='quote':
+            check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
+            check(f.get('preference') in (('Email','Account thread') if uid else ('Email',)),'Choose an available contact method.')
             check(not shop or accepts_quotes(v.shops[shop]),'This supplier is unavailable for direct enquiries.')
             qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>0,'Enter a positive quantity.')
             body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
@@ -268,7 +274,7 @@ def submit(v,f):
     if op=='verify':
         check(not v.user['verified']);confirmation(db,v.user['email'],'verify',uid);saved()
     if op=='save':
-        item=val('item',1500);check(safe_path(item,v.titles)==item and item.split('?')[0] not in ('/confirm','/recover','/unsubscribe'))
+        item=val('item',1500);check(safe_path(item,v.titles)==item and item.split('?')[0] not in ('/confirm','/recover','/unsubscribe','/review-match'))
         if not db.execute('DELETE FROM saved WHERE user=? AND item=?',(uid,item)).rowcount:db.execute('INSERT INTO saved VALUES(?,?)',(uid,item))
         v.redirect(item if p!='/account/saved' else p)
     if op=='settings':
@@ -286,9 +292,11 @@ def submit(v,f):
             v.need(staff(v,'claims'if r['kind']=='claim'else 'enquiries'))
             state=val('state');dest=f.get('shop','');reason=val('reason',2000)
             check(not dest or dest in v.shops)
+            check(r['state'] not in matching.FINAL,'This request is already resolved.')
             if r['kind']=='claim':
                 check(state in ('approved','rejected')and r['state']=='received')
                 if state=='approved':
+                    check(not shop or dest==shop,'An existing listing claim cannot be transferred to a different business.')
                     check(not one(db,'SELECT user FROM owners WHERE shop=?',dest),'This company already has an owner. Open a dispute for reassignment.')
                     check(dest and r['user']!=uid and db.execute("UPDATE users SET shop=?,role='supplier' WHERE id=? AND verified AND active AND role='buyer' AND email=?",(dest,r['user'],r['contact'])).rowcount,'The applicant needs a verified matching buyer account.')
                     db.execute('INSERT INTO owners VALUES(?,?)',(dest,r['user']))
@@ -312,6 +320,8 @@ def submit(v,f):
                     u=one(db,'SELECT preferences FROM users WHERE id=?',r['user'])
                     if not u or json.loads(u[0]).get('notify')!='no':enqueue(db,r['contact'],'Supplier response',val('body',12000)+'\nReference '+rid)
                 metric('reply','/suppliers/'+shop)
+        if state in matching.FINAL:
+            db.execute("UPDATE match_proposals SET state='cancelled' WHERE ticket=? AND state='pending'",(rid,))
         db.execute('UPDATE tickets SET state=?,shop=?,changed=? WHERE id=?',(state,shop,now(),rid));log(db,uid,state,rid);v.redirect(p)
     if op=='access':
         v.need(v.admin);ref=int(val('ref'));role=val('role');shop=f.get('shop','')

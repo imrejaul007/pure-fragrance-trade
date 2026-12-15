@@ -46,3 +46,10 @@ CREATE TABLE IF NOT EXISTS mail_ids(
 CREATE TABLE IF NOT EXISTS suppressed(
  address_hash TEXT PRIMARY KEY, reason TEXT NOT NULL, recorded INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox(state,next_attempt);
+
+CREATE TABLE IF NOT EXISTS case_owners(
+ ticket TEXT PRIMARY KEY REFERENCES tickets, owner INTEGER NOT NULL REFERENCES users, assigned INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS match_proposals(
+ id TEXT PRIMARY KEY, ticket TEXT NOT NULL REFERENCES tickets, shop TEXT NOT NULL,
+ proposed_by INTEGER NOT NULL REFERENCES users, expires INTEGER NOT NULL, state TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS pending_match ON match_proposals(ticket) WHERE state='pending';

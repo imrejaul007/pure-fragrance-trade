@@ -59,8 +59,8 @@ def init(cat):
                 db.execute('CREATE TABLE offers('+statement)
                 db.execute('INSERT INTO offers SELECT * FROM offers_v1')
                 db.execute('DROP TABLE offers_v1')
-            if db.execute('PRAGMA user_version').fetchone()[0]<4:
-                db.execute('PRAGMA user_version=4')
+            if db.execute('PRAGMA user_version').fetchone()[0]<5:
+                db.execute('PRAGMA user_version=5')
     file.chmod(0o600)
 def one(db,q,*args):return db.execute(q,args).fetchone()
 def allrows(db,q,*args):return db.execute(q,args).fetchall()
@@ -331,6 +331,8 @@ def tick(catfile):
         with db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM tokens WHERE expires<=?',(now(),))
+            db.execute("UPDATE match_proposals SET state='expired' WHERE state='pending' AND expires<=?",(now(),))
+            db.execute("UPDATE outbox SET state='expired',body='' WHERE subject='Review a proposed supplier' AND state IN ('queued','failed','held') AND created<=?",(now()-86400,))
             db.execute('DELETE FROM sessions WHERE expires<=?',(now(),))
             db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))
             for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled'",str(today())):
