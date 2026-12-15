@@ -4,3 +4,10 @@
 @media(max-width:1070px){#menu,.mobile{display:block}nav{display:none}nav.open{display:grid;background:var(--surface);position:absolute;top:100%;left:0;right:0;padding:24px 5%;border-block:1px solid var(--hair);box-shadow:0 20px 34px #092e241a}.hero{grid-template-columns:55% 45%}.hero>div{padding:32px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.wrap{width:91%}.top{min-height:70px;gap:5px}.tools{gap:8px}.tools .button{padding:7px 9px;min-height:36px;font-size:13px}.brand{font-size:18px;gap:4px}.brand img{width:36px;height:38px}.brand i{font-size:9px}.grid{grid-template-columns:minmax(0,1fr);gap:13px}.hero{display:flex;flex-direction:column;border-radius:16px}.hero>div{padding:30px 23px;width:100%}.hero img{height:clamp(180px,52vw,300px);object-position:center 60%}.hero h1{font-size:clamp(39px,10.6vw,60px);letter-spacing:-1.4px}.hero p{font-size:15px}.hero button{min-width:auto;padding-inline:14px}.popular{line-height:2}.popular a{margin-right:8px}.foot{grid-template-columns:1fr 1fr}.tabs{gap:7px}.filters{gap:10px}main.wrap{padding-top:18px}td,th{padding:12px}.card strong{font-size:26px}}
 @media(max-width:380px){.tools{gap:6px}.tools .button{padding:5px}.brand{font-size:16px}.brand img{width:29px}.hero>div{padding:25px 16px}.popular{font-size:12px}.hero h1{font-size:36px}.hero small{font-size:10px}.top{font-size:13px}}
+
+html[lang=ar] { --head:Tahoma,Arial,sans-serif; line-height:1.8 }
+html[lang=ar] :is(h1,h2,.card strong,.tag,small) {letter-spacing:normal;line-height:1.5}
+html[lang=ar] :is(td,th,.card,legend,label) {text-align:start}
+html[lang=ar] :is(td,.card strong,.tag) {unicode-bidi:plaintext}
+html[lang=ar] .brand {font-family:Georgia,serif}
+@media(max-width:380px){html[lang=ar] .brand img{display:none}}

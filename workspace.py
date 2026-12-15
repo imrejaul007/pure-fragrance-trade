@@ -120,7 +120,16 @@ def admin(v,s):
         return table('Account|Verified|Role|Company|Access',([e(r['email']),r['verified'],e(r['role']),e(r['shop']),v.form('access',select('role','Role',['buyer','supplier','reviewer','pricing','admin'],r['role'])+select('shop','Business',shop_options(v,'None'),r['shop'])+select('active','Access',{'1':'Enabled','0':'Suspended'},r['active']),'Update','inline',ref=r['id'])]for r in db.execute('SELECT * FROM users')))
     if s in ('enquiries','claims'):
         return ''.join('<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(stamp(r['changed'])+(' · overdue' if r['changed']<now()-172800 else ''))+v.form('route',select('shop','Recipient',shop_options(v,'Unassigned'),r['shop'])+select('state','Decision',['approved','rejected']if s=='claims'else (['suggest'] if r['kind']=='quote' and not r['shop'] else [])+['review','routed','follow-up','rejected','expired','closed'])+area('reason','Internal decision note'),'Record decision',ref=r['id'])+'</article>'for r in db.execute("SELECT * FROM tickets WHERE "+("kind='claim'"if s=='claims'else "kind!='claim'")+" ORDER BY changed DESC")) or sub('No requests yet.')
-    if s=='reports':return reports(v)
+    if s=='reports':
+        from market import country_summary
+        based,named=country_summary(v)
+        concepts=[k for k,x in EDIT.items() if k.startswith('/shop/') and 'spec' in x]
+        def demand(path,state):
+            return one(db,"SELECT count(*) FROM subscriptions WHERE kind='waitlist' AND item=? AND state=?",path,state)[0]
+        return (h('Market pilot')+sub(f'{len(based)} UAE-based listings · {len(named)} sellers explicitly name the UAE for shipping. Confirm delivery terms separately.')+
+            h('Product interest')+sub('Confirmed interest only. No product orders or payments.')+
+            table('Concept|Confirmed|Pending|Stopped',([a(k,v.titles[k]),demand(k,'active'),demand(k,'pending'),demand(k,'stopped')] for k in concepts))+
+            h('Search and conversion')+reports(v))
     if s=='history':
         return '<form class="filters">'+''.join(inp(x,x.title(),'date' if x=='since'else 'text',q.get(x,''),False)for x in ('actor','reference','since'))+'<button>Filter</button></form>'+table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in allrows(db,"SELECT * FROM actions WHERE (?='' OR actor=?) AND instr(ref,?) AND date(created,'unixepoch')>=? ORDER BY id DESC LIMIT 500",q.get('actor',''),q.get('actor',''),q.get('reference',''),q.get('since',''))))
     if s=='visibility':

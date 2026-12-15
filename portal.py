@@ -13,6 +13,7 @@ EDIT=load('editorial')
 SCREENS=load('screens')
 CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
+PATHS.update({'/ar','/ar/suppliers-in/united-arab-emirates'} | {'/ar'+p for p in PATHS if p in ('/suppliers','/oils','/scents','/suppliers-in') or p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and p!='/suppliers/claim'})
 HOLD={x['path'] for x in load('pages') if x['robots']!='default'}
 ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp')}
 ASSETS.update({'/data/'+p.name:p for p in (ROOT/'data').glob('fragrance-oil-*')})
@@ -68,7 +69,7 @@ class RequestView:
         self.csrf=self.cookies.get('pft_csrf')or token()
         if 'pft_csrf'not in self.cookies:self.cookie('pft_csrf',self.csrf)
         self.title=CORE.get(self.path,SCREENS.get(self.path,['Pure Fragrance Trade'])[0])
-        self.desc='';self.ar=self.path.startswith('/ar');self.schema='WebPage'
+        self.desc='';self.ar=self.path=='/ar' or self.path.startswith('/ar/');self.schema='WebPage'
     def cookie(self,key,v,age=86400):
         self.headers.append(('Set-Cookie',f'{key}={v}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax'+('; Secure' if origin().startswith('https://') else '')))
     def redirect(self,path):
@@ -95,6 +96,8 @@ class RequestView:
         self.titles={**CORE,**{k:v[0]for k,v in SCREENS.items()},**{k:v['title']for k,v in EDIT.items()if k!='calculator'},
             **{'/suppliers/'+k:v['name']for k,v in self.shops.items()},**{k:v['name']+' fragrance oil'for k,v in self.scents.items()},
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
+        import market
+        self.translations=market.routes(self)
         self.title=self.titles.get(self.path,self.title)
         self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
         for slug_key,shop in self.shops.items():
@@ -116,20 +119,32 @@ class RequestView:
         path=self.path;home=path=='/';ar=self.ar
         logo='<a class="brand" href="/"><img src="/mark.png" width="45" height="45" alt=""><span>Pure Fragrance <i>Trade</i></span></a>'
         nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
+        import market
+        if ar:
+            logo=logo.replace('href="/"','href="/ar"').replace('class="brand"','class="brand" dir="ltr"')
+            nav={'/ar'+k:market.LABELS[k] for k in ('/oils','/suppliers','/scents','/suppliers-in')}
         links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
-        top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+a('/ar' if not ar else '/','عربي' if not ar else 'EN')+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
+        top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+a(market.language_link(self),'عربي' if not ar else 'EN')+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
         foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
+        if ar:
+            top=top.replace(a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile'),'')
+            top=top.replace('Toggle menu','القائمة').replace('Switch light and dark theme','تبديل المظهر')
+            top=top.replace('>Sign in<','>دخول<').replace('>Account<','>حسابي<')
+            bottom='<footer><div class="wrap">'+a('/ar','الرئيسية')+' · '+a('/ar/suppliers-in/united-arab-emirates','الإمارات')+' · '+a('/contact','التواصل بالإنجليزية')+' · '+a('/privacy','الخصوصية بالإنجليزية')+'<div class="credits">'+logo+'<span>بيانات الموردين من '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
         desc=discovery.description(self)
         meta=discovery.metadata(self,BRAND)
         crumbs=''
         if not home:
             parent='/'+path.split('/')[1];extra=' / '+a(parent,self.titles[parent])if parent!=path and parent in self.titles else ''
             crumbs='<div class="crumb">'+a('/','Home')+extra+' / '+e(self.title)+'</div><h1>'+e(self.title)+'</h1>'
+        if ar:
+            crumbs='<div class="crumb">'+a('/ar','الرئيسية')+' / '+e(self.title)+'</div><h1>'+e(self.title)+'</h1>'
         if self.q.get('ok')=='1':crumbs+='<p class="notice" role="status">Changes saved.</p>'
         head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(self.title)} | {BRAND}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
         metrics='yes' if self.cookies.get('pft_metrics')=='yes' else 'no'
-        return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
+        if ar:head=head.replace('<html lang="ar">','<html lang="ar" dir="rtl">')
+        return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">'+('تخطي إلى المحتوى' if ar else 'Skip to content')+'</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
     def read(self):
         from catalogue import public_page
         from workspace import workspace
