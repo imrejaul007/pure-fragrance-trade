@@ -70,7 +70,11 @@ def directory(v):
     out=''
     if c:out=sub('These businesses list a location in '+c+'. Confirm local stock, sample delivery, export paperwork and freight to your postcode. Location alone does not establish dispatch origin.')
     if family:
-        out=sub(NOTES.get(family,'Confirm the scent profile with the supplier.'))+grid(oilcard(v,k) for k,i in v.scents.items() if i['family']==family)+a('/guides/how-to-choose-fragrance-oil-supplier','Guide to shortlisting suppliers →')+h(family+' suppliers')
+        priced={r['scent'] for r in v.prices}
+        keys=[key for key,oil in v.scents.items() if oil['family']==family and key in priced]
+        out=sub(NOTES.get(family,'Confirm the scent profile with the supplier.'))
+        out+=grid(oilcard(v,key) for key in keys) if keys else sub('No pack prices are recorded for this family yet. Browse suppliers below and ask about sample sizes.')
+        out+=a('/guides/how-to-choose-fragrance-oil-supplier','Guide to shortlisting suppliers →')+h(family+' suppliers')
     c=c or q.get('country','');family=family or q.get('family','')
     if p=='/suppliers':
         out+=a('/suppliers-in','Browse countries →')+' · '+a('/suppliers/claim','List a business')
@@ -145,6 +149,10 @@ def oils(v):
         return (not item or r['scent']==item) and (not q.get('state')or q['state']==r['status']) and (not q.get('unit')or q['unit']==measure)and {'small':n<=4,'mid':4<n<16,'16':n==16,'large':n>16}.get(size,True)
     rows=[r for r in v.prices if matches(r)]
     if p in v.scents:
+        csv_args={'scent':p[6:]}
+        if q.get('unit'):csv_args['unit']=q['unit']
+        if q.get('state'):csv_args['status']=q['state']
+        out+=a('/api/prices.csv?'+urlencode(csv_args),'Download scent prices across all sizes (CSV)')
         suppliers={r['supplier'] for r in rows}
         current_rows=[x for x in rows if x['current']]
         current_count=len(current_rows)
@@ -155,6 +163,8 @@ def oils(v):
             summary+=' Request a new quote before purchasing.'
         v.desc=v.title+'. '+summary
         out+=sub(summary)
+        if len(suppliers)==1:
+            out+=tag('Single supplier')+sub('This selection has no competing seller. Use the price as a reference only.')
         for measure in ('oz','fl oz'):
             candidates=[r for r in rows if r['unit']==measure and r['status']!='unavailable']
             if not candidates:continue
@@ -246,6 +256,9 @@ def editorial(v):
             'fragrance-oils-vs-essential-oils':'best-fragrance-oils-for-reed-diffusers'}
         following='/guides/'+related.get(p.rsplit('/',1)[-1],'how-to-choose-fragrance-oil-supplier')
         linked+=h('Related sourcing question')+a(following,v.titles[following])
+        approval=v.changes.get(('article',p))
+        if approval and approval.get('due','')<str(today()):
+            linked+=sub('The review date has passed. This page is awaiting another editorial check.')
         label='Buying guide' if p in v.published else 'Buying guide · editorial draft'
         return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
     if 'sellers'in x:
@@ -310,6 +323,9 @@ def public_page(v):
         decision=v.changes.get(('release',p),{})
         if editorial_review.active(decision):y,z=decision['text'],''
         out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+'</article>'
+        if p in ('/privacy','/terms','/disclosures'):
+            if env('OPERATOR').strip():out+=h('Directory operator')+sub(env('OPERATOR').strip())
+            if mailbox('SUPPORT'):out+=a('mailto:'+mailbox('SUPPORT'),mailbox('SUPPORT'))
         if p=='/cookies':out+=v.form('metrics',select('choice','Optional statistics',['no','yes'],v.cookies.get('pft_metrics','no')))
         return out
     if p=='/search':
