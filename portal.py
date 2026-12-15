@@ -172,8 +172,10 @@ class RequestView:
         if editorial_review.active(decision):
             body+=sub('Review recorded '+decision['recorded']+' · Next review '+decision['due'])+a(decision['evidence'],'Review source')
         if p=='/suppliers' and not self.q and env('SPONSORS')=='approved':
+            from commerce import paid,mode
             for (t,k),x in self.changes.items():
-                if t=='sponsor'and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']:
+                if (t=='sponsor' and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']
+                        and (not x.get('paid') or (paid(self.db,k) and (not live() or mode()=='live')))):
                     body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
                     if self.method=='GET' and self.cookies.get('pft_metrics')=='yes':
                         event(self.db,'sponsored view','/suppliers/'+k)

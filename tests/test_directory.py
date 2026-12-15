@@ -55,7 +55,7 @@ class DirectoryTest(unittest.TestCase):
             self.assertNotIn('googletagmanager.com',text)
             links=Links()
             links.feed(text)
-            self.assertEqual(links.targets-portal.PATHS-portal.ASSETS.keys()-{'/ar','/api','/api/suppliers','/api/suppliers.csv'},set(),url)
+            self.assertEqual(links.targets-portal.PATHS-portal.ASSETS.keys()-{'/ar','/api','/api/suppliers','/api/suppliers.csv','/api/prices.csv'},set(),url)
     def test_form_coverage(self):
         count=0
         for row in app.load('pages'):

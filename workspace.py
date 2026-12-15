@@ -40,12 +40,14 @@ def forms(v):
     return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote' if kind=='quote'else 'ticket',controls,'Review request' if kind=='quote'else 'Submit request',kind=kind)+a('/privacy','Privacy notice')
 def thread(v,r,supplier=False):
     v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
+    if supplier and r['state']=='closed':
+        v.need(one(v.db,'SELECT 1 FROM routed_quotes WHERE ticket=? AND shop=?',r['id'],v.shop))
     v.title=r['subject']
     offer=business.offer_form(v,r) if supplier and r['state']!='closed' else ''
     if not supplier and not r['shop']:offer+=matching.panel(v,r['id'])
     return tag(r['state'])+sub('Recipient · '+v.shops.get(r['shop'],{}).get('name','Matching desk'))+sub(r['body'])+sub(r['contact'])+''.join('<article>'+tag('You'if x['author']==v.uid else 'Response')+sub(x['body'])+sub(stamp(x['created']))+'</article>'for x in allrows(v.db,'SELECT * FROM replies WHERE ticket=? ORDER BY id',r['id']))+(v.form('reply',area('body','Message'),'Send reply',ref=r['id'])+v.form('close','','Close enquiry','inline',ref=r['id']) if r['state'] not in ('closed','expired','rejected')else '')+offer
 def tickets(v,mode):
-    if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND state IN ('routed','answered','follow-up','closed') ORDER BY changed DESC",v.shop)
+    if mode=='leads':rows=allrows(v.db,"SELECT * FROM tickets WHERE kind='quote' AND shop=? AND (state IN ('routed','answered','follow-up') OR (state='closed' AND EXISTS (SELECT 1 FROM routed_quotes m WHERE m.ticket=tickets.id AND m.shop=tickets.shop))) ORDER BY changed DESC",v.shop)
     else:rows=allrows(v.db,'SELECT * FROM tickets WHERE user=? ORDER BY changed DESC',v.uid)
     filters,rows=business.filter_cases(v,rows)
     return filters+table('Reference|Request|Status|Updated',([e(r['id'][:10]),a(('/supplier/leads/' if mode=='leads' else '/account/quotes/')+r['id'],r['subject'])if r['kind']=='quote'else e(r['subject']),e(r['state']),stamp(r['changed'])]for r in rows if mode!='claims' or r['kind']=='claim'))
@@ -262,10 +264,11 @@ def submit(v,f):
             log(db,uid,kind,rid);metric(kind,'/suppliers/'+shop if shop else p)
             queued=enqueue(db,address,'Request received','Your Pure Fragrance Trade reference is '+rid+'. This is a receipt only.')
             if state=='routed':
+                db.execute("INSERT INTO routed_quotes VALUES(?,?,?)",(rid,shop,now()))
                 tell_team(db,shop)
             elif configured() and mailbox('SUPPORT'):
                 enqueue(db,env('SUPPORT'),'Directory review required',
-                        'Review the new '+kind+' request in the staff queue. '+origin()+'/admin/enquiries',
+                        'Review the new '+kind+' request in the staff queue. '+origin()+('/admin/claims' if kind=='claim' else '/admin/enquiries'),
                         'staff-'+rid)
         else:return sub('This request was already received. No duplicate was created.')
         v.title='Request received'
@@ -310,13 +313,18 @@ def submit(v,f):
                 check(state in ('review','routed','follow-up','rejected','expired','closed'))
                 if state in ('routed','follow-up'):
                     check(r['kind']=='quote' and dest and dest==shop and accepts_quotes(v.shops.get(dest)) and one(db,'SELECT id FROM users WHERE active AND verified AND shop=?',dest),'Route only to the confirmed recipient with an approved account. Obtain a new request before changing recipients.')
+                    db.execute("INSERT OR IGNORE INTO routed_quotes VALUES(?,?,?)",(rid,dest,now()))
                     tell_team(db,dest)
                 else:check(dest==shop,'A recipient change requires new consent.')
+            if state in matching.FINAL:
+                db.execute("UPDATE match_proposals SET state='cancelled' WHERE ticket=? AND state='pending'",(rid,))
             shop=dest;log(db,uid,'decision · '+reason,rid)
             enqueue(db,r['contact'],'Request status','Reference '+rid+' · '+state)
         else:
             thread(v,r,r['user']!=uid);check(r['state'] not in ('closed','rejected','expired'))
             state='closed'
+            if op=='close':
+                db.execute("UPDATE match_proposals SET state='cancelled' WHERE ticket=? AND state='pending'",(rid,))
             if op=='reply':
                 db.execute('INSERT INTO replies(ticket,author,body,created) VALUES(?,?,?,?)',(rid,uid,val('body',12000),now()))
                 state='answered' if uid!=r['user']else 'follow-up'
@@ -390,14 +398,14 @@ def submit(v,f):
                 check(payload['due']>release and release>=str(today()),'The review date must follow publication.')
                 payload.update(release=release,byline=val('byline'),description=f.get('description','')[:165])
         elif kind=='sponsor':
-            check(k in v.shops);payload=dict(title=val('title'),start=str(date.fromisoformat(val('start'))),end=str(date.fromisoformat(val('end'))));check(payload['end']>=payload['start'])
+            check(k in v.shops);payload=dict(paid=True,title=val('title'),start=str(date.fromisoformat(val('start'))),end=str(date.fromisoformat(val('end'))));check(payload['end']>=payload['start'])
         else:
             check(k in v.shops and f.get('consent')=='yes');check(date.fromisoformat(val('expiry'))>=today());payload=dict(shop=k,title=val('title'),url=url(val('url')),sku=val('sku'),revision=val('revision'),rights=val('rights'),expiry=val('expiry'));k+='/'+digest(payload['url'])[:12]
         rid=revision(db,uid,kind,k,payload)
         return sub('Review reference #'+str(rid))+a(p,'Return to workspace')
     if op in ('checkout','billing'):
         from commerce import checkout
-        return checkout(v,op)
+        return checkout(v,op,f.get('consent')=='yes')
     raise Status(400,'Unsupported operation.')
 def tell_team(db,shop):
     for u in allrows(db,'SELECT email FROM users WHERE shop=? AND verified AND active',shop):enqueue(db,u[0],'Supplier inbox update','Review your enquiry at '+origin()+'/supplier/leads')
