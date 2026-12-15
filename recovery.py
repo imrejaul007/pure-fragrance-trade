@@ -1,6 +1,7 @@
 """Offline recovery rehearsal. This module never writes into the active database."""
 from contextlib import closing
 import hashlib
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,7 +21,8 @@ def inspect(path,role):
         counts={name:db.execute('SELECT count(*) FROM '+name).fetchone()[0] for name in TABLES[role]}
         if role=='catalogue':
             check(all(counts.values()),'Empty catalogue')
-            check(db.execute("SELECT 1 FROM prices WHERE scent='/oils/lavender' AND pack='400 oz' AND price_cents=33280").fetchone(),'Missing lavender reference')
+            check(db.execute("SELECT 1 FROM suppliers WHERE status='active'").fetchone(),'No active suppliers')
+            check(db.execute("SELECT 1 FROM prices WHERE price_cents>0").fetchone(),'No price observations')
     with path.open('rb') as stream:
         checksum=hashlib.file_digest(stream,'sha256').hexdigest()
     return {'sha256':checksum,'counts':counts}
@@ -33,11 +35,22 @@ def snapshot(catalogue,target):
     check(not target.is_symlink() and not any(target.iterdir()),'Choose an empty backup directory')
     target.chmod(0o700)
     manifest={'started':int(time.time()),'files':{}}
+    # Pin both read views before copying either file. Independent online
+    # backups could otherwise straddle a catalogue switch and a new quote.
+    with ExitStack() as readers:
+        views={}
+        for role,path in sources.items():
+            db=readers.enter_context(closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)))
+            db.execute('BEGIN')
+            db.execute('SELECT count(*) FROM sqlite_master').fetchone()
+            views[role]=db
+        for role,db in views.items():
+            dest=target/sources[role].name
+            with closing(sqlite3.connect(dest)) as saved:
+                db.backup(saved)
+            dest.chmod(0o600)
     for role,path in sources.items():
         dest=target/path.name
-        with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db,closing(sqlite3.connect(dest)) as saved:
-            db.backup(saved)
-        dest.chmod(0o600)
         manifest['files'][role]=dict(name=dest.name,**inspect(dest,role))
     manifest['completed']=int(time.time())
     pending=target/'manifest.tmp'
