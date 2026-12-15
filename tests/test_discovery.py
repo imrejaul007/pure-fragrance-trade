@@ -1,0 +1,73 @@
+import json
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from xml.etree import ElementTree
+import directory
+import trade
+from test_workflows import Client
+
+
+class DiscoveryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp=tempfile.TemporaryDirectory()
+        cls.path=Path(cls.tmp.name)/'catalogue.db'
+        cls.setting=patch.object(directory,'DB',cls.path)
+        cls.setting.start()
+        directory.seed()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.setting.stop()
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        config=patch.dict(os.environ,PFT_PUBLIC='1',PFT_ORIGIN='https://example.org',
+                          PFT_OPERATOR='Fixture',PFT_SUPPORT='test@example.org',PFT_GUIDES='')
+        config.start()
+        self.addCleanup(config.stop)
+        self.client=Client(self)
+
+    def test_scope(self):
+        c=self.client
+        self.assertIn(b'Allow: /',c.call('/robots.txt'))
+        self.assertNotIn('X-Robots-Tag',c.headers)
+        c.call('/oils/amber/?size=16',308)
+        self.assertEqual(c.headers['Location'],'/oils/amber?size=16')
+        for route in ('/oils/amber?size=16','/recipes','/pricing','/shop','/drafts','/ar','/guides/what-is-ifra'):
+            self.assertIn(b'noindex',c.call(route))
+            self.assertIn('noindex',c.headers['X-Robots-Tag'])
+        with patch.dict(os.environ,PFT_PUBLIC='0'):
+            self.assertIn(b'Disallow: /',c.call('/robots.txt'))
+            self.assertIn(b'noindex',c.call('/'))
+            self.assertEqual(len(ElementTree.fromstring(c.call('/sitemap.xml'))),0)
+
+    def test_metadata(self):
+        for path,kind in [('/data','Dataset'),('/suppliers','ItemList'),('/suppliers/aldrome','Organization')]:
+            body=self.client.call(path).decode()
+            graph=json.loads(re.search(r'application/ld\+json">(.*?)</script>',body)[1])['@graph']
+            self.assertEqual(graph[-1]['@type'],kind)
+            self.assertTrue(any(x['@type']=='BreadcrumbList' for x in graph))
+            self.assertIn('og:description',body)
+            self.assertNotIn('X-Robots-Tag',self.client.headers)
+        self.assertIn(b'6 matches',self.client.call('/suppliers?country=india'))
+
+    def test_suspension_updates_all_public_surfaces(self):
+        c=self.client
+        db=trade.connect(self.path)
+        self.addCleanup(db.close)
+        with db:
+            ref=trade.revision(db,None,'profile','aldrome',{'status':'suspended'})
+            trade.review(db,ref,2,'published','fixture')
+        try:
+            self.assertNotIn(b'/suppliers/aldrome',c.call('/sitemap.xml'))
+            self.assertNotIn(b'aldrome',c.call('/api/suppliers'))
+            self.assertNotIn(b'aldrome',c.call('/api/suppliers.csv'))
+            c.call('/suppliers/aldrome',404)
+        finally:
+            with db:trade.review(db,ref,2,'withdrawn','fixture')
+        self.assertIn(b'/suppliers/aldrome',c.call('/sitemap.xml'))

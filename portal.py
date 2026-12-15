@@ -1,6 +1,6 @@
 """HTTP entry point and shared components for Pure Fragrance Trade."""
 from trade import *
-import traceback, mimetypes
+import traceback, mimetypes, discovery
 from http.cookies import SimpleCookie
 from http import HTTPStatus
 from html import escape
@@ -43,9 +43,14 @@ def cash(n):return f'${n/100:,.2f}'
 def safe_path(v):
     return v if urlsplit(v).path in PATHS and v.startswith('/') and not v.startswith('//') and not re.search(r'[\\\r\n]',v) else '/'
 def indexable(path):
-    return path in PATHS and path not in HOLD and path not in ('/drafts','/audit.html','/suppliers/claim') and SCREENS.get(path,['',''])[1] in ('','Trust','Resources') and not path.startswith('/shop/')
-def sitemap():
-    return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+e(origin()+u)+'</loc></url>'for u in sorted(PATHS)if indexable(u))+'</urlset>'
+    return path in PATHS and discovery.allowed(path,SCREENS,HOLD)
+
+
+def sitemap(routes):
+    records=''.join('<url><loc>'+e(origin()+u)+'</loc></url>' for u in sorted(routes))
+    return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+records+'</urlset>'
+
+
 def profile_name(s):return s['name']+' · '+s['country']
 class Redirect(Exception):pass
 class Status(Exception):pass
@@ -90,6 +95,12 @@ class RequestView:
             **{'/suppliers/'+k:v['name']for k,v in self.shops.items()},**{k:v['name']+' fragrance oil'for k,v in self.scents.items()},
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
         self.title=self.titles.get(self.path,self.title)
+        self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
+        self.listing={
+            '/scents':['/scents/'+slug(x) for x in self.families],
+            '/suppliers-in':['/suppliers-in/'+slug(x) for x in self.countries],
+            '/oils':list(self.scents)
+        }.get(self.path,[])
     def links(self,group):
         return '<div class="tabs">'+''.join(a(k,v[0],'active' if k==self.path else '') for k,v in SCREENS.items() if v[1]==group and '{' not in k)+'</div>'
     def layout(self,body):
@@ -100,14 +111,8 @@ class RequestView:
         top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+a('/ar' if not ar else '/','عربي' if not ar else 'EN')+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
         foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
-        desc=self.desc or self.title+' · Explore supplier evidence, pack sizes and fragrance sourcing tools at '+BRAND+'.'
-        meta='';can=origin()+path
-        if live() and indexable(path) and self.code==200 and not self.q:
-            obj={'@context':'https://schema.org','@type':self.schema,'name':self.title,'description':desc,'url':can,'inLanguage':'en'}
-            if self.schema=='Article':obj['headline']=self.title
-            meta='<link rel="canonical" href="'+e(can)+'"><meta property="og:url" content="'+e(can)+'"><meta property="og:image" content="'+e(origin())+'/studio.webp"><script type="application/ld+json">'+json.dumps(obj).replace('<',r'\u003c')+'</script>'
-        else:meta='<meta name="robots" content="noindex,nofollow">'
-        if path in ('/','/ar') and live() and env('ARABIC')=='approved':meta+=''.join('<link rel="alternate" hreflang="'+lg+'" href="'+e(origin()+link)+'">' for lg,link in [('ar','/ar'),('en','/')])
+        desc=discovery.description(self)
+        meta=discovery.metadata(self,BRAND)
         crumbs=''
         if not home:
             parent='/'+path.split('/')[1];extra=' / '+a(parent,self.titles[parent])if parent!=path and parent in self.titles else ''
@@ -137,7 +142,7 @@ class RequestView:
         p=self.path;method=self.method;q=self.q
         if method not in ('GET','HEAD','POST'):raise Status(405,'Unsupported method.')
         if method=='POST':
-            if p not in PATHS and not p.startswith(('/account/quotes/','/supplier/leads/')) and p not in ('/events','/billing/webhook','/ar/oils'):
+            if p not in PATHS and not p.startswith(('/account/quotes/','/supplier/leads/','/suppliers/','/suppliers-in/','/scents/','/oils/')) and p not in ('/events','/billing/webhook','/ar/oils'):
                 raise Status(404,'Unknown form endpoint.')
             if p=='/drafts':raise Status(405,'Device drafts stay in your browser.')
             ln=int(self.env.get('CONTENT_LENGTH')or 0)
@@ -152,12 +157,16 @@ class RequestView:
             throttle(self.db,self.env.get('REMOTE_ADDR','local')+f.get('op',''),10 if f.get('op') in ('login','register','recover')else 90)
             self.db.execute('BEGIN IMMEDIATE')
             self.catalog()
+            if p not in self.titles and p.startswith(('/suppliers/','/suppliers-in/','/scents/','/oils/')):
+                raise Status(404,'Unknown record.')
             from workspace import submit
             response=submit(self,f)
             if p=='/events':return 'text/plain',''
             return 'text/html',self.layout(response)
-        if p=='/robots.txt':return 'text/plain',('User-agent: *\nAllow: /\nDisallow: /account\nDisallow: /admin\nDisallow: /supplier/\nSitemap: '+origin()+'/sitemap.xml\n') if live()else 'User-agent: *\nDisallow: /\n'
-        if p=='/sitemap.xml':return 'application/xml',sitemap() if live() else '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>'
+        if p=='/robots.txt':return 'text/plain',('User-agent: *\nAllow: /\nDisallow: /account\nDisallow: /admin\nDisallow: /supplier/\nDisallow: /drafts\nDisallow: /audit.html\nSitemap: '+origin()+'/sitemap.xml\n') if live()else 'User-agent: *\nDisallow: /\n'
+        if p=='/sitemap.xml':
+            if live():self.catalog()
+            return 'application/xml',sitemap(self.published if live() else set())
         if p=='/healthz':return 'application/json',json.dumps(dict(status='ok',scents=one(self.cat,'SELECT count(*) FROM scents')[0],prices=one(self.cat,'SELECT count(*) FROM prices')[0],operations=one(self.db,'PRAGMA user_version')[0]))
         self.catalog()
         if p=='/account/export.json':
@@ -215,12 +224,12 @@ class RequestView:
             elif p=='/api/countries':out=self.countries
             elif p=='/api/families':out=self.families
             elif p in ('/api/recipes','/api/guides'):out=[dict(path=k,**v)for k,v in EDIT.items() if k.startswith(p[4:]+'/')]
-            elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (indexable(k) or k in self.scents) and q.get('q','').lower()in v.lower()]
+            elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (k in self.published or k in self.scents or k in EDIT) and q.get('q','').lower()in v.lower()]
             else:raise Status(404,'Unknown data source.')
             size=min(500,max(1,int(q.get('limit',500))));start=max(0,int(q.get('page',1))-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
             return 'application/json',json.dumps(out[start:start+size])
-        if self.cookies.get('pft_metrics')=='yes' and indexable(p) and method=='GET':
+        if self.cookies.get('pft_metrics')=='yes' and p in self.published and method=='GET':
             event(self.db,'view',p)
             device='mobile' if re.search('mobile|android',self.env.get('HTTP_USER_AGENT',''),re.I) else 'desktop'
             event(self.db,device,p)
@@ -230,9 +239,20 @@ class RequestView:
 
 def serve(info,start,catfile):
     p=info.get('PATH_INFO','/')
+    if info['REQUEST_METHOD'] in ('GET','HEAD') and p!='/' and p.endswith('/') and not p.startswith('//'):
+        target=quote(p.rstrip('/'),safe='/')
+        query=info.get('QUERY_STRING','')
+        if query:target+='?'+quote(query,safe='=&%+;,/:?')
+        start('308 Permanent Redirect',[('Location',target),('Content-Length','0'),('Cache-Control','private, no-store')])
+        return [b'']
     if p in ASSETS and info['REQUEST_METHOD']in ('GET','HEAD'):
         f=ASSETS[p];data=f.read_bytes()
-        start('200 OK',[('Content-Type',mimetypes.guess_type(p)[0] or 'application/octet-stream'),('Content-Length',str(len(data))),('Cache-Control','public, max-age=3600')])
+        etag='"'+hashlib.sha256(data).hexdigest()+'"'
+        headers=[('ETag',etag),('Cache-Control','public, max-age=0, must-revalidate')]
+        if info.get('HTTP_IF_NONE_MATCH')==etag:
+            start('304 Not Modified',headers)
+            return [b'']
+        start('200 OK',headers+[('Content-Type',mimetypes.guess_type(p)[0] or 'application/octet-stream'),('Content-Length',str(len(data)))])
         return [data if info['REQUEST_METHOD']=='GET'else b'']
     status=500;kind='text/plain';result='Service unavailable';headers=[];v=None
     try:
@@ -258,6 +278,6 @@ def serve(info,start,catfile):
     except Exception:
         traceback.print_exc()
     raw=result.encode();headers.extend([('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw))),('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; script-src 'self'"+(" 'unsafe-inline'; style-src 'self' 'unsafe-inline'" if p=='/audit.html'else ''))])
-    if not (status==200 and live() and indexable(p) and not info.get('QUERY_STRING')):headers.append(('X-Robots-Tag','noindex, nofollow'))
+    if not (status==200 and v and (discovery.indexed(v) or (live() and p in ('/robots.txt','/sitemap.xml')))):headers.append(('X-Robots-Tag','noindex, nofollow'))
     start(str(status)+' '+HTTPStatus(status).phrase,headers)
     return [raw if info['REQUEST_METHOD']!='HEAD' else b'']

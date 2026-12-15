@@ -14,7 +14,11 @@ def now():return int(time.time())
 def today():return datetime.now(timezone.utc).date()
 def token():return secrets.token_urlsafe(28)
 def digest(s):return hashlib.sha256(s.encode()).hexdigest()
-def origin():return env('ORIGIN').rstrip('/')
+def origin():
+    value=env('ORIGIN').strip().rstrip('/')
+    if not re.fullmatch(r'https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?',value):
+        return ''
+    return value.lower()
 def configured():return bool(origin().startswith('https://') and env('SMTP_HOST') and env('SENDER'))
 def live():return bool(origin().startswith('https://') and env('PUBLIC')=='1' and env('OPERATOR') and env('SUPPORT'))
 def opsfile(cat):return Path(env('OPERATIONS',str(Path(cat).parent/'operations.sqlite3')))
