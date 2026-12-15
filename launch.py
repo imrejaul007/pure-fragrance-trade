@@ -65,13 +65,16 @@ def verify_public(fetch=web_fetch):
     check(len(urls)==len(set(urls)),'Duplicate sitemap entries')
     for url in urls:
         parts=urlsplit(url)
-        check(url.startswith(host+'/') and not parts.query and not parts.fragment and not parts.path.startswith(
+        check(url.startswith(host+'/') and parts.path.startswith('/') and '//' not in parts.path and not parts.query and not parts.fragment and parts.path!='/ar' and parts.path!='/supplier' and not parts.path.startswith(
             ('/account','/admin','/supplier/','/drafts','/pricing','/audit.html','/recipes','/shop','/ar/')),'Check sitemap origin or exclusions')
     samples=['/','/suppliers','/oils','/data','/fragrance-oil-calculator']
     for prefix in ('/suppliers/','/suppliers-in/','/oils/','/guides/'):
         match=next((url[len(host):] for url in urls if url.startswith(host+prefix)),None)
         if match:samples.append(match)
         elif prefix!='/guides/':raise ValueError('Missing route group '+prefix)
+    # Inspect the complete advertised set, including pages beyond the first
+    # entry of each template. A single stale URL blocks acceptance.
+    samples=sorted(set(samples) | {url[len(host):] for url in urls})
     for path in samples:
         url=host+path
         check(url in urls,'Missing '+path)
@@ -79,12 +82,13 @@ def verify_public(fetch=web_fetch):
         doc=Page()
         doc.feed(html)
         check(doc.urls==[url] and doc.h1==1 and not doc.noindex and 'noindex' not in header and 'application/ld+json' in html,'Check public HTML at '+path)
-    for path in ('/suppliers?country=India','/pricing'):
+    excluded=('/suppliers?country=India','/pricing','/drafts','/ar','/shop','/recipes','/request-quote')
+    for path in excluded:
         html,header=fetch(host+path)
         doc=Page()
         doc.feed(html)
         check(doc.noindex and 'noindex' in header,'Expected indexing exclusion at '+path)
-    return {'sitemap_entries':len(urls),'verified_pages':samples,'noindex_samples':2}
+    return {'sitemap_entries':len(urls),'verified_pages':samples,'noindex_samples':len(excluded)}
 
 if __name__=='__main__':
     print(json.dumps(verify_public()))
