@@ -123,7 +123,7 @@ def record(db,data,obj,kind):
 
 def reconcile(db,customer):
     # Replay facts in event time order. A late invoice cannot revive a cancelled subscription.
-    facts=allrows(db,"""SELECT p.*,b.kind,b.created FROM payment_log p JOIN billing_events b ON b.id=p.event
+    facts=allrows(db,"""SELECT p.*,b.event AS kind,b.created FROM payment_log p JOIN billing_events b ON b.id=p.event
         WHERE mode=? AND customer=? ORDER BY b.created,p.event""",mode(),customer)
     subs=[r for r in facts if r['kind'].startswith('customer.subscription.')]
     named={r['merchant'] for r in subs if r['merchant'] and r['price']==env('STRIPE_PRICE')}
