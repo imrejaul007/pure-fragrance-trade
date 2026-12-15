@@ -45,3 +45,19 @@ class ReleaseGuard(unittest.TestCase):
         result = recovery.rehearse(backup)
         self.assertGreater(result['counts']['catalogue']['prices'], 0)
         self.assertTrue(trade.opsfile(self.cat).is_file())
+
+    def test_price_export_is_pinned_and_matches_json(self):
+        import csv
+        import io
+        import json
+        from test_workflows import Client
+        c=Client(self)
+        query='?scent=Lavender&unit=fl+oz&limit=3'
+        rows=json.loads(c.call('/api/prices'+query))
+        self.assertEqual(len(rows),3)
+        version=c.headers['X-Result-Version']
+        export=c.call('/api/prices.csv'+query+'&version='+version)
+        self.assertEqual(version,c.headers['X-Result-Version'])
+        for record,source in zip(csv.DictReader(io.StringIO(export.decode())),rows,strict=True):
+            for key in record:self.assertEqual(record[key],str(source[key]))
+        c.call('/api/prices.csv'+query+'&version=changed',409)

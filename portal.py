@@ -171,7 +171,7 @@ class RequestView:
         decision=self.changes.get(('release',p),{})
         if editorial_review.active(decision):
             body+=sub('Review recorded '+decision['recorded']+' · Next review '+decision['due'])+a(decision['evidence'],'Review source')
-        if p=='/suppliers' and env('SPONSORS')=='approved':
+        if p=='/suppliers' and not self.q and env('SPONSORS')=='approved':
             for (t,k),x in self.changes.items():
                 if t=='sponsor'and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']:
                     body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
@@ -241,7 +241,7 @@ class RequestView:
         if p=='/api' or p.startswith('/api/'):
             if p=='/api/suppliers':
                 out=[row for _,row in filtered_shops(self.shops,q)]
-            elif p in ('/api/prices','/api/prices/history'):
+            elif p in ('/api/prices','/api/prices/history','/api/prices.csv'):
                 scent=q.get('scent','').casefold().removeprefix('/oils/')
                 supplier=q.get('supplier','').casefold()
                 if scent and '/oils/'+scent not in self.scents:
@@ -262,11 +262,14 @@ class RequestView:
                     latest={(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) for x in self.prices if x['current']}
                     for x in out:
                         x['current']=(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) in latest
+                    if q.get('status')=='available':
+                        out=[x for x in out if x['current']]
             elif p=='/api':
                 return 'application/json',json.dumps({
                     'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
                     'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
+                    '/api/prices.csv':'Same filters, units and pagination as /api/prices. See X-Result-Version and X-Total-Count.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
                     '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',
                     '/api/search':'q = text','/api/countries':'Supplier locations','/api/families':'Scent families',
@@ -298,6 +301,21 @@ class RequestView:
             self.headers.append(('X-Total-Count',str(len(out))))
             if start+size<len(out):
                 self.headers.append(('Link','<'+p+'?'+urlencode(dict(q,page=page+1,limit=size))+'>; rel="next"'))
+            if p in ('/api/prices','/api/prices/history','/api/prices.csv'):
+                version=digest(json.dumps(out,sort_keys=True,separators=(',',':')))
+                self.headers.append(('X-Result-Version',version))
+                if q.get('version') and q['version']!=version:
+                    raise Status(409,'Observation set changed. Restart at page 1.')
+                if p=='/api/prices.csv':
+                    fields='scent supplier name sku pack quantity unit measurement currency price_cents unit_cents checked status current revision source_url'.split()
+                    buf=io.StringIO()
+                    writer=csv.writer(buf)
+                    writer.writerow(fields)
+                    for record in out[start:start+size]:
+                        values=[str(record[k]) for k in fields]
+                        writer.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@')) else x for x in values])
+                    self.headers.append(('Content-Disposition','attachment; filename="pack-prices.csv"'))
+                    return 'text/csv',buf.getvalue()
             return 'application/json',json.dumps(out[start:start+size])
         if self.cookies.get('pft_metrics')=='yes' and p in self.published and method=='GET':
             event(self.db,'view',p)
@@ -345,6 +363,15 @@ def serve(info,start,catfile):
                 if p!='/api' and not p.startswith('/api/'):
                     v.code=status;kind='text/html';result=v.layout('<div role="alert">'+sub(message)+'</div><button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
             headers=v.headers
+    except sqlite3.OperationalError:
+        traceback.print_exc()
+        status=503
+        kind='text/html'
+        result='<!doctype html><html lang="en"><title>Pure Fragrance Trade · Temporarily unavailable</title><main><h1>Directory temporarily unavailable</h1><p>Please try again in a minute. If you sent an enquiry, check for a receipt before resubmitting.</p></main></html>'
+        if p.startswith('/api') or p=='/healthz':
+            kind='application/json'
+            result='{"status":"unavailable"}'
+        headers=[('Retry-After','60')]
     except Exception:
         traceback.print_exc()
     raw=result.encode();headers.extend([('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw))),('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; script-src 'self'"+(" 'unsafe-inline'; style-src 'self' 'unsafe-inline'" if p=='/audit.html'else ''))])
