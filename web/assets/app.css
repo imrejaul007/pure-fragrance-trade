@@ -11,3 +11,5 @@ html[dir=rtl] :is(td,th){text-align:start;unicode-bidi:plaintext}
 html[dir=rtl] .filters>*{min-width:0;max-width:100%}
 html[dir=rtl] .card strong{unicode-bidi:plaintext}
 html[dir=rtl] .top .brand{flex-shrink:1}
+
+html[lang=ar] :is(td,.card strong,.tag) {unicode-bidi:plaintext}

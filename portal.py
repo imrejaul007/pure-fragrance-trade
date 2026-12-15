@@ -13,6 +13,9 @@ EDIT=load('editorial')
 SCREENS=load('screens')
 CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
+PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
+              p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
+              p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
 HOLD={x['path'] for x in load('pages') if x['robots']!='default'}
 ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp')}
 ASSETS.update({'/data/'+p.name:p for p in (ROOT/'data').glob('fragrance-oil-*')})
@@ -95,6 +98,8 @@ class RequestView:
         self.titles={**CORE,**{k:v[0]for k,v in SCREENS.items()},**{k:v['title']for k,v in EDIT.items()if k!='calculator'},
             **{'/suppliers/'+k:v['name']for k,v in self.shops.items()},**{k:v['name']+' fragrance oil'for k,v in self.scents.items()},
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
+        from market import routes
+        self.translations=routes(self)
         self.title=self.titles.get(self.path,self.title)
         self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
         for slug_key,shop in self.shops.items():
@@ -152,7 +157,7 @@ class RequestView:
             crumbs=('<div class="crumb">'+a('/ar','الرئيسية')+'</div>' if path!='/ar' else '')+'<h1>'+e(self.title)+'</h1>'
             bottom='<footer><div class="wrap"><div class="tabs">'+''.join(a(k,l) for k,l in LABELS.items())+'</div>'+a('/privacy','الخصوصية بالإنجليزية')+' · '+a('/contact','تواصل معنا بالإنجليزية')+sub('بيانات المورّدين مقتبسة بتصرّف من المصدر التالي')+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</div></footer>'
             return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">انتقل إلى المحتوى</a>'+top+'<main class="wrap" id="main" dir="rtl">'+crumbs+body+'</main>'+bottom+'</body></html>'
-        return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
+        return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">'+('تخطي إلى المحتوى' if ar else 'Skip to content')+'</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
     def read(self):
         from catalogue import public_page
         from workspace import workspace

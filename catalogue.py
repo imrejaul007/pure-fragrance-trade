@@ -346,8 +346,12 @@ def public_page(v):
     if p in ('/oils','/compare') or p in v.scents:return oils(v)
     from market import UAE,ENGLISH,arabic,uae
     if p==UAE:
-        return (directory(v) if 'United Arab Emirates' in v.countries else '')+uae(False)
-    if p in ENGLISH:return arabic(v)
+        from market import country_summary
+        based,named=country_summary(v)
+        summary=sub(f'{len(based)} UAE-based listings. {len(named)} listings explicitly name the UAE for delivery. Worldwide claims are excluded.')
+        if named:summary+=a('/suppliers?ships=UAE','View sellers that name the UAE')
+        return summary+(directory(v) if 'United Arab Emirates' in v.countries else '')+uae(False)
+    if v.ar:return arabic(v)
     if p.startswith(('/suppliers','/scents')) and p!='/suppliers/claim':return directory(v)
     if p in EDIT or p in ('/shop','/guides','/recipes'):return editorial(v)
     if p=='/fragrance-oil-calculator':return calculator(v)
