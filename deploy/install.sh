@@ -3,10 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $(id -u) -eq 0 ]] || { echo 'Run with sudo bash deploy/install.sh'; exit 1; }
+umask 077
+unset PFT_OPERATIONS PFT_DB
 service=pure-fragrance-trade
 root=/opt/$service
 state=/var/lib/$service
 unit=/etc/systemd/system/$service.service
+if [[ -f /etc/$service.env ]] && grep -Eq '^[[:space:]]*(PFT_DB|PFT_OPERATIONS)[[:space:]]*=' /etc/$service.env; then
+ echo "A database override exists. Reconcile the service and backup paths before this upgrade."
+ exit 1
+fi
 db=$state/directory.sqlite3
 for tool in python3 runuser curl systemctl flock; do command -v "$tool" >/dev/null; done
 exec 9>/run/pure-fragrance-trade-install.lock
@@ -24,6 +30,7 @@ install -d -m 700 -o "$service" -g "$service" "$state"
 install -d -m 700 "$root/backups"
 release=$(mktemp -d "$root/releases/build.XXXXXXXX")
 chmod 755 "$release"
+umask 022
 cp -r data web tests deploy *.py *.sql requirements.txt "$release/"
 git rev-parse HEAD > "$release/REVISION" || echo local > "$release/REVISION"
 install -d -m 700 -o "$service" -g "$service" "$state/inbox"
@@ -31,6 +38,7 @@ cd "$release"
 python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
+umask 077
 old=$(readlink -f "$root/current" || true)
 backup="$root/backups/$(date -u +%Y%m%dT%H%M%SZ)-$(basename "$release").sqlite3"
 if [[ -f "$db" ]]; then
@@ -68,7 +76,16 @@ rollback(){
  exit 1
 }
 trap rollback ERR
-runuser -u "$service" -- env PFT_DB="$db" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" directory.py seed
+if [[ -L "$root/current" ]]; then
+  systemctl stop "$service-jobs.timer" "$service-backup.timer" 2>/dev/null || true
+  for job in jobs backup; do
+    while [[ $(systemctl show "$service-$job.service" -p ActiveState --value 2>/dev/null || true) =~ ^(activating|active|deactivating)$ ]]; do
+      sleep 2
+    done
+  done
+  systemctl stop "$service"
+fi
+runuser -u "$service" -- env -i PATH="$PATH" PFT_DB="$db" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" directory.py seed
 ln -sfnT "$release" "$root/current"
 install -m 644 "deploy/$service.service" "$unit"
 install -m 644 deploy/$service-{jobs,backup}.{service,timer} /etc/systemd/system/

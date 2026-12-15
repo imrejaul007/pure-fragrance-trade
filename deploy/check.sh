@@ -9,7 +9,8 @@ cleanup(){
  rm -rf -- "$sandbox"
 }
 trap cleanup EXIT
-unset PFT_OPERATIONS PFT_PUBLIC PFT_SMTP_HOST PFT_STRIPE_SECRET
+unset PFT_OPERATIONS PFT_PUBLIC PFT_SMTP_HOST PFT_STRIPE_SECRET PFT_OFFSITE
+for script in deploy/*.sh; do bash -n "$script"; done
 python3 -m unittest discover -s tests
 python3 directory.py seed
 python3 directory.py tick

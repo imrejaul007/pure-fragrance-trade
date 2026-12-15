@@ -28,7 +28,7 @@ def get(path):
     with urlopen('http://127.0.0.1:18643'+path,timeout=10)as response:
         assert response.status==200
         return response.read()
-assert json.loads(get('/healthz'))['operations']>=4
+assert json.loads(get('/healthz'))['operations']>=6
 for path in ('/','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
 for file in ('mark.png','studio.webp','app.css','app.js'):

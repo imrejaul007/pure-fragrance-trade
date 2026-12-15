@@ -102,3 +102,27 @@ class Operations(unittest.TestCase):
     def test_incomplete_backup_rejected(self):
         with patch.dict(os.environ,PFT_OPERATIONS=str(self.root/'missing.sqlite3')):
             with self.assertRaises(ValueError):maintenance.backup(self.root/'incomplete')
+
+    def test_offsite_rehearsal_isolated(self):
+        import offsite
+        import shutil
+        import json
+        target=self.root/'paired'
+        maintenance.backup(target)
+        with patch.dict(os.environ,PFT_OFFSITE=''):
+            with self.assertRaises(ValueError):offsite.replicate(target)
+        calls=[]
+        def simulate(*args):
+            calls.append(args)
+            if args[0]=='backup':
+                return json.dumps(dict(message_type='summary',snapshot_id='a'*64))
+            shutil.copytree(target,Path(args[-1])/'opt'/'restored')
+            return ''
+        with patch.object(offsite,'run',side_effect=simulate):
+            ref=offsite.replicate(target)
+            restored=offsite.restore_check(ref['snapshot'])
+            self.assertEqual(restored['counts']['catalogue']['prices'],499)
+            self.assertNotEqual(calls[-1][-1],str(target))
+            self.assertFalse(Path(calls[-1][-1]).exists())
+            (target/'other-file').write_text('unrelated')
+            with self.assertRaises(ValueError):offsite.replicate(target)
