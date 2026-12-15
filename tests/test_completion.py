@@ -168,3 +168,23 @@ class Completion(unittest.TestCase):
             self.guest.cookies['pft_metrics']='yes'
             self.guest.call('/suppliers')
             self.assertEqual(one(self.db,"SELECT count FROM events WHERE event='sponsored view'")[0],1)
+
+    def test_market_pilot(self):
+        from market import ARABIC,NAMES,COUNTRIES
+        self.assertEqual(set(NAMES),{r['path'][6:] for r in json.loads(self.guest.call('/api/scents'))})
+        self.assertTrue(set(json.loads(self.guest.call('/api/countries')))<=set(COUNTRIES))
+        for en,ar in ARABIC.items():
+            self.assertIn(('href="'+ar+'"').encode(),self.guest.call(en))
+            body=self.guest.call(ar)
+            self.assertIn(b'lang="ar" dir="rtl"',body)
+            self.assertIn(('href="'+en+'"').encode(),body)
+            self.assertIn('noindex',self.guest.headers['X-Robots-Tag'])
+        self.assertIn(b'Aldrome',self.guest.call('/ar/suppliers?country=India'))
+        self.assertNotIn(b'Aldrome',self.guest.call('/ar/suppliers?country=Germany'))
+        self.assertIn(b'AED 525',self.guest.call('/suppliers-in/united-arab-emirates'))
+        self.assertIn(b'PFB-113',self.guest.call('/ar/uae'))
+        self.assertNotIn(b'PFB-113',self.guest.call('/api/prices'))
+        body=self.guest.call('/ar/oils?oil=/oils/amber&unit=oz&size=16')
+        self.assertIn('العنبر'.encode(),body)
+        self.assertIn(b'31.47',body)
+        self.assertIn(b'href="/oils?oil=%2Foils%2Famber&amp;unit=oz&amp;size=16"',body)

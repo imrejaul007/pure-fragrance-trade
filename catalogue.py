@@ -329,11 +329,10 @@ def public_page(v):
             found=[k for k in found if k not in matches]
         return out
     if p in ('/oils','/compare') or p in v.scents:return oils(v)
-    if p=='/suppliers-in/united-arab-emirates' and 'United Arab Emirates' not in v.countries:
-        return tag('Research pilot')+sub('No confirmed UAE origin records in the initial release. We are collecting sample availability, dispatch terms and dated AED offers separately from delivery coverage.')+a('/suppliers/claim','Submit a UAE supplier')+' · '+a('/suppliers-in/india','India directory')
-    if p=='/ar' or p in ('/ar/suppliers','/ar/oils'):
-        v.title={'/ar':'دليل زيوت العطور','/ar/suppliers':'موردو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت'}[p]
-        return tag('نسخة تجريبية')+sub('تصفّح الموردين وقارن سعر العبوة وتاريخ العرض. الأسعار التاريخية بالدولار الأمريكي ولا تشمل الشحن. اطلب عرضاً حديثاً قبل الشراء.')+a('/ar/suppliers','الموردون')+' · '+a('/ar/oils','أسعار الزيوت')+' · '+a(p[3:]or '/','English')+grid(card('/ar'+k,l)for k,l in [('/oils','قارن أسعار العبوات'),('/suppliers','ابحث عن مورد')]) if p=='/ar' else sub('السجلات بالإنجليزية. تحقق من تاريخ السعر وبلد الشحن قبل الطلب.')+a('/ar','الرئيسية')+' · '+a(p[3:],'English')+(oils(v) if p.endswith('oils') else directory_ar(v))
+    from market import UAE,ENGLISH,arabic,uae
+    if p==UAE:
+        return (directory(v) if 'United Arab Emirates' in v.countries else '')+uae(False)
+    if p in ENGLISH:return arabic(v)
     if p.startswith(('/suppliers','/scents')) and p!='/suppliers/claim':return directory(v)
     if p in EDIT or p in ('/shop','/guides','/recipes'):return editorial(v)
     if p=='/fragrance-oil-calculator':return calculator(v)
@@ -345,5 +344,4 @@ def public_page(v):
     if p in ('/404','/503'):raise Status(int(p[1:]),'Try search or check back later.')
     from workspace import forms
     return forms(v)
-def directory_ar(v):
-    return grid(card('/suppliers/'+k,s['name'],s['country'])for k,s in v.shops.items())
+

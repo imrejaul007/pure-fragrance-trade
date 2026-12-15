@@ -78,7 +78,7 @@ if(el('#drafts')){
  try{render()}catch{box.textContent='Unable to read local drafts.'}
 }
 if(location.pathname==='/request-quote'&&el('textarea'))try{const draft=sessionStorage.getItem('pft-import');if(draft)el('textarea').value=draft;sessionStorage.removeItem('pft-import')}catch{}
-document.querySelectorAll('.scroll').forEach(n=>{n.tabIndex=0;n.setAttribute('role','region');n.setAttribute('aria-label','Scrollable table')});
+document.querySelectorAll('.scroll').forEach(n=>{n.tabIndex=0;n.setAttribute('role','region');n.setAttribute('aria-label',document.documentElement.lang==='ar'?'جدول قابل للتمرير':'Scrollable table')});
 function count(event){
  if(!navigator.sendBeacon||document.body.dataset.metrics!=='yes')return;
  const data=new URLSearchParams({op:'event',event,route:location.pathname,csrf:el('meta[name=csrf]').content});

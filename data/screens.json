@@ -224,6 +224,10 @@
     "UAE supplier pilot",
     "Pilot"
   ],
+  "/ar": ["دليل زيوت العطور", "Pilot"],
+  "/ar/suppliers": ["مورّدو زيوت العطور", "Pilot"],
+  "/ar/oils": ["مقارنة أسعار الزيوت", "Pilot"],
+  "/ar/uae": ["التوريد من الإمارات", "Pilot"],
   "/ar/{approved-path}": [
     "Arabic pilot template",
     "Pilot"

@@ -68,7 +68,7 @@ class RequestView:
         self.csrf=self.cookies.get('pft_csrf')or token()
         if 'pft_csrf'not in self.cookies:self.cookie('pft_csrf',self.csrf)
         self.title=CORE.get(self.path,SCREENS.get(self.path,['Pure Fragrance Trade'])[0])
-        self.desc='';self.ar=self.path.startswith('/ar');self.schema='WebPage'
+        self.desc='';self.ar=self.path=='/ar' or self.path.startswith('/ar/');self.schema='WebPage'
     def cookie(self,key,v,age=86400):
         self.headers.append(('Set-Cookie',f'{key}={v}; Path=/; Max-Age={age}; HttpOnly; SameSite=Lax'+('; Secure' if origin().startswith('https://') else '')))
     def redirect(self,path):
@@ -128,11 +128,12 @@ class RequestView:
     def links(self,group):
         return '<div class="tabs">'+''.join(a(k,v[0],'active' if k==self.path else '') for k,v in SCREENS.items() if v[1]==group and '{' not in k)+'</div>'
     def layout(self,body):
+        from market import switch,LABELS
         path=self.path;home=path=='/';ar=self.ar
         logo='<a class="brand" href="/"><img src="/mark.png" width="45" height="45" alt=""><span>Pure Fragrance <i>Trade</i></span></a>'
         nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
         links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
-        top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+a('/ar' if not ar else '/','عربي' if not ar else 'EN')+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
+        top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
         foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
         desc=discovery.description(self)
@@ -144,6 +145,13 @@ class RequestView:
         if self.q.get('ok')=='1':crumbs+='<p class="notice" role="status">Changes saved.</p>'
         head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(self.title)} | {BRAND}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
         metrics='yes' if self.cookies.get('pft_metrics')=='yes' else 'no'
+        if ar:
+            head=head.replace('<html lang="ar">','<html lang="ar" dir="rtl">')
+            logo=logo.replace('href="/"','href="/ar" dir="ltr"')
+            top='<header><div class="wrap top">'+logo+'<nav id="nav">'+''.join(a(k,l) for k,l in LABELS.items())+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="تغيير مظهر الموقع">◐</button><button id="menu" aria-controls="nav" aria-expanded="false" aria-label="القائمة">☰</button></div></div></header>'
+            crumbs=('<div class="crumb">'+a('/ar','الرئيسية')+'</div>' if path!='/ar' else '')+'<h1>'+e(self.title)+'</h1>'
+            bottom='<footer><div class="wrap"><div class="tabs">'+''.join(a(k,l) for k,l in LABELS.items())+'</div>'+a('/privacy','الخصوصية بالإنجليزية')+' · '+a('/contact','تواصل معنا بالإنجليزية')+sub('بيانات المورّدين مقتبسة بتصرّف من المصدر التالي')+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</div></footer>'
+            return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">انتقل إلى المحتوى</a>'+top+'<main class="wrap" id="main" dir="rtl">'+crumbs+body+'</main>'+bottom+'</body></html>'
         return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
     def read(self):
         from catalogue import public_page
