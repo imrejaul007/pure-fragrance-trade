@@ -230,6 +230,8 @@ class RequestView:
                     latest={(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) for x in self.prices if x['current']}
                     for x in out:
                         x['current']=(x['scent'],x['supplier'],x['sku'],x['pack'],x['revision'],x['checked']) in latest
+                    if q.get('status')=='available':
+                        out=[x for x in out if x['current']]
             elif p=='/api':
                 return 'application/json',json.dumps({
                     'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
@@ -257,7 +259,7 @@ class RequestView:
                         data['editorial_update']=update
                     data['search_eligible']=live() and key in self.published
                     out.append(data)
-            elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (k in self.published or k in self.scents or k in EDIT) and q.get('q','').lower()in v.lower()]
+            elif p=='/api/search':out=[{'url':k,'label':self.titles[k]} for k in discovery.search_results(self,q.get('q',''),EDIT)]
             else:raise Status(404,'Unknown data source.')
             size=min(500,max(1,int(q.get('limit',500))));start=max(0,int(q.get('page',1))-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
@@ -308,6 +310,15 @@ def serve(info,start,catfile):
                 if p!='/api' and not p.startswith('/api/'):
                     v.code=status;kind='text/html';result=v.layout(sub(message)+'<button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
             headers=v.headers
+    except sqlite3.OperationalError:
+        traceback.print_exc()
+        status=503
+        kind='text/html'
+        result='<!doctype html><html lang="en"><title>Pure Fragrance Trade · Temporarily unavailable</title><main><h1>Directory temporarily unavailable</h1><p>Please try again in a minute. If you sent an enquiry, check for a receipt before resubmitting.</p></main></html>'
+        if p.startswith('/api') or p=='/healthz':
+            kind='application/json'
+            result='{"status":"unavailable"}'
+        headers=[('Retry-After','60')]
     except Exception:
         traceback.print_exc()
     raw=result.encode();headers.extend([('Content-Type',kind+'; charset=utf-8'),('Content-Length',str(len(raw))),('Cache-Control','private, no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; script-src 'self'"+(" 'unsafe-inline'; style-src 'self' 'unsafe-inline'" if p=='/audit.html'else ''))])

@@ -37,6 +37,23 @@ def allowed(path, screens, held):
     return screens.get(path,('', ''))[1] in ('','Trust','Resources')
 
 
+def search_results(v, query, editorial):
+    """Shared search for the rendered view and machine-readable results."""
+    terms=query.casefold().replace('-', ' ').split()
+    for path,title in v.titles.items():
+        if path not in v.published and path not in v.scents and path not in editorial:
+            continue
+        fields=[title,path.replace('-', ' ')]
+        if path.startswith('/suppliers/'):
+            supplier=v.shops.get(path.split('/')[-1],{})
+            fields.extend([supplier.get('country',''),supplier.get('aliases',''),*supplier.get('scents',[])])
+        if path in v.scents:
+            fields.append(v.scents[path]['family'])
+        index=' '.join(str(x) for x in fields).casefold()
+        if all(term in index for term in terms):
+            yield path
+
+
 def indexed(v):
     return (live() and v.method in ('GET','HEAD') and v.code==200 and
             not v.env.get('QUERY_STRING') and v.path in getattr(v,'published',set()))
