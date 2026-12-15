@@ -12,10 +12,14 @@ def plan(v):
     return one(v.db,'SELECT * FROM plan_views WHERE mode=? AND shop=?',mode(),v.shop)
 
 def entitled(v):
-    row=plan(v)
-    return bool(enabled() and owner(v) and accepts_quotes(v.shops.get(v.shop)) and row and row['state']=='active'
-        and row['paid_until']>now() and one(v.db,"SELECT 1 FROM payment_log WHERE mode=? AND subscription=? AND result='paid' AND price=? AND paid_until=?",
-        mode(),row['subscription'],env('STRIPE_PRICE'),row['paid_until']))
+    return bool(owner(v) and accepts_quotes(v.shops.get(v.shop)) and paid(v.db,v.shop))
+
+
+def paid(db,shop):
+    row=one(db,'SELECT * FROM plan_views WHERE mode=? AND shop=?',mode(),shop)
+    return bool(enabled() and row and row['state']=='active'
+        and row['paid_until']>now() and one(db,"SELECT 1 FROM payment_log WHERE mode=? AND subscription=? AND result='paid' AND price=? AND paid_until=? AND customer=?",
+        mode(),row['subscription'],env('STRIPE_PRICE'),row['paid_until'],row['customer']))
 
 def billing(v):
     if not enabled():return sub('Plans are disabled pending commercial and payment approval.')
@@ -48,11 +52,12 @@ def activity(v):
     v.headers.append(('Content-Disposition','attachment; filename="supplier-activity.csv"'))
     return 'text/csv',buf.getvalue()
 
-def checkout(v,op):
+def checkout(v,op,consent=False):
     v.need(owner(v) and accepts_quotes(v.shops.get(v.shop)));check(enabled(),'Billing is disabled.')
     row=plan(v)
     base=origin()+'/supplier/billing'
     if op=='checkout':
+        check(consent,'Confirm the plan before continuing.')
         check((not row and not one(v.db,'SELECT 1 FROM bills WHERE shop=?',v.shop)) or (row and row['state']=='cancelled'))
         path='checkout/sessions';payload={'mode':'subscription','line_items[0][price]':env('STRIPE_PRICE'),'line_items[0][quantity]':1,'client_reference_id':v.shop,'success_url':base,'cancel_url':base,'subscription_data[metadata][shop]':v.shop}
         if row:payload['customer']=row['customer']

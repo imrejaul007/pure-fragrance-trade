@@ -65,3 +65,8 @@ CREATE TABLE IF NOT EXISTS plan_views(
  mode TEXT NOT NULL, shop TEXT NOT NULL, customer TEXT NOT NULL, subscription TEXT NOT NULL,
  state TEXT NOT NULL, updated INTEGER NOT NULL, paid_until INTEGER NOT NULL,
  PRIMARY KEY(mode,shop), UNIQUE(mode,customer), UNIQUE(mode,subscription));
+
+CREATE TABLE IF NOT EXISTS routed_quotes(
+ ticket TEXT PRIMARY KEY REFERENCES tickets, shop TEXT NOT NULL, routed INTEGER NOT NULL);
+INSERT OR IGNORE INTO routed_quotes SELECT id,shop,changed FROM tickets
+ WHERE kind='quote' AND shop<>'' AND state IN ('routed','answered','follow-up');

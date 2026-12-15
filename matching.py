@@ -70,7 +70,9 @@ def decide(v,f):
     db.execute("UPDATE match_proposals SET state=? WHERE id=?",('accepted' if accept else 'declined',row['id']))
     db.execute("UPDATE tickets SET state=?,shop=?,changed=? WHERE id=?",('routed' if accept else 'received',key if accept else '',now(),rid))
     log(db,None if f.get('code') else v.uid,'buyer '+f['choice']+' '+key,rid)
-    if accept:tell_team(db,key)
+    if accept:
+        db.execute("INSERT INTO routed_quotes VALUES(?,?,?)",(rid,key,now()))
+        tell_team(db,key)
     return sub('Request routed to the supplier inbox.' if accept else 'Declined. Your request remains with the matching desk.')+a('/contact','Contact support')
 
 def assign(v,f):
