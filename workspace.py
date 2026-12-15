@@ -156,7 +156,12 @@ def admin(v,s):
              v.form('retry','','Retry','inline',ref=r['id']) if r['state']=='failed' else '—']
             for r in db.execute('SELECT o.*,i.message_id FROM outbox o LEFT JOIN mail_ids i ON i.outbox_id=o.id ORDER BY o.id DESC LIMIT 250')))
         return out+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
-    if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
+    if s=='billing':
+        from commerce import ledger,entitlement
+        return table('Business|Account|Subscription|State|Changed|Paid access',(
+            [e(r['shop']),e(r['customer']),e(r['subscription']),e(r['state']),stamp(r['updated']),
+             'Eligible' if entitlement(db,r['shop']) else 'Hold'] for r in db.execute('SELECT * FROM bills')))+ledger(v)+table(
+            'Event|Type|Date',([e(r['id']),e(r['event']),stamp(r['created'])]for r in db.execute('SELECT * FROM billing_events ORDER BY created DESC LIMIT 200')))
     out=''
     if s in ('suppliers','offers'):
         k=q.get('shop','')
@@ -378,7 +383,7 @@ def submit(v,f):
         return sub('Review reference #'+str(rid))+a(p,'Return to workspace')
     if op in ('checkout','billing'):
         from commerce import checkout
-        return checkout(v,op)
+        return checkout(v,op,f.get('consent')=='yes')
     raise Status(400,'Unsupported operation.')
 def tell_team(db,shop):
     for u in allrows(db,'SELECT email FROM users WHERE shop=? AND verified AND active',shop):enqueue(db,u[0],'Supplier inbox update','Review your enquiry at '+origin()+'/supplier/leads')

@@ -52,3 +52,10 @@ CREATE TABLE IF NOT EXISTS matches(
  decision TEXT NOT NULL, proposed INTEGER NOT NULL, decided INTEGER, reviewer INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS routed_quotes(
  ticket TEXT PRIMARY KEY REFERENCES tickets, shop TEXT NOT NULL, routed INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS billing_ledger(
+ event_id TEXT PRIMARY KEY REFERENCES billing_events(id), customer TEXT NOT NULL,
+ subscription TEXT NOT NULL, invoice TEXT NOT NULL, charge TEXT NOT NULL,
+ currency TEXT NOT NULL, amount INTEGER NOT NULL, outcome TEXT NOT NULL,
+ paid_until INTEGER NOT NULL, price TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ledger_customer ON billing_ledger(customer,subscription,invoice);

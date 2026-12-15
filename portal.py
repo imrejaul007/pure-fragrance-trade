@@ -145,9 +145,11 @@ class RequestView:
             update=self.changes['article',p]
             self.desc=update.get('description') or self.desc
             body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body
-        if p=='/suppliers' and env('SPONSORS')=='approved':
+        if p=='/suppliers' and not self.q and env('SPONSORS')=='approved':
+            from commerce import entitlement
             for (t,k),x in self.changes.items():
-                if t=='sponsor'and k in self.shops and x['start']<=str(today())<=x['end']:
+                if (t=='sponsor' and accepts_quotes(self.shops.get(k)) and x['start']<=str(today())<=x['end']
+                        and entitlement(self.db,k)):
                     body=card('/suppliers/'+k,x['title'],self.shops[k]['name'],'Sponsored')+body
         return 'text/html',self.layout(body)
     def handle(self):
