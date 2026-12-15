@@ -49,7 +49,16 @@ def directory(v):
         out=tag('Source date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
         out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
         out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Samples',e(s.get('samples')or 'Unknown')],['Dispatch point',e(s.get('dispatch')or 'Unknown')],['Applications',e(s.get('applications')or 'Ask for product-specific evidence')],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
-        out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+quote_link(k)+v.save(p)+'</div>'
+        evidence=s.get('source_check')
+        if evidence:
+            out+=h('What the source shows')+sub(evidence['note'])+a(evidence['url'],evidence['scope'].capitalize()+' · reviewed '+evidence['date']+' ↗')
+            out+=sub('This dated observation covers only the linked page. Confirm terms, availability and dispatch with the seller.')
+        inquiry=quote_link(k)
+        if not accepts_quotes(s):
+            v.desc=s['name']+'. '+evidence['note']
+            out='<p class="notice" role="status">Direct enquiries paused. '+e(evidence['note'])+'</p>'+out
+            inquiry=a('/request-quote?item=/oils','Ask the directory for alternatives','button')
+        out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+inquiry+v.save(p)+'</div>'
         for (kind,key),doc in v.changes.items():
             if kind in ("document","media") and doc.get("shop")==k and doc.get("expiry","")>=str(today()):out+=a(doc["url"],doc["title"]+" · "+doc["sku"]+" · "+doc["revision"]+" · review by "+doc["expiry"]+" ↗")
         out+=sub("A source check records the date a listing was reviewed. Shipment, ownership and individual products need separate evidence.")
@@ -65,16 +74,18 @@ def directory(v):
     c=c or q.get('country','');family=family or q.get('family','')
     if p=='/suppliers':
         out+=a('/suppliers-in','Browse countries →')+' · '+a('/suppliers/claim','List a business')
-        out+='<form class="filters">'+inp('name','Name or alias','search',q.get('name',''),False)+select('country','Country',['']+v.countries,c)+select('family','Family',['']+v.families,family)+inp('ships','Ships to','text',q.get('ships',''),False)+inp('moq','Minimum or unit','text',q.get('moq',''),False)+select('proof','Record',['','Dated','Undated','Documents','Shipping listed'],q.get('proof'))+inp('since','Dated since','date',q.get('since',''),False)+inp('use','Application','text',q.get('use',''),False)+'<button>Apply filters</button>'+a('/suppliers','Clear')+'</form>'+v.save(p+'?'+urlencode(q))
+        out+='<form class="filters">'+inp('name','Name or alias','search',q.get('name',''),False)+select('country','Country',['']+v.countries,c)+select('family','Family',['']+v.families,family)+inp('ships','Ships to','text',q.get('ships',''),False)+inp('moq','Minimum or unit','text',q.get('moq',''),False)+select('proof','Record',['','Dated','Undated','Documents','Shipping listed','Source linked','Enquiries paused'],q.get('proof'))+inp('since','Dated since','date',q.get('since',''),False)+inp('use','Application','text',q.get('use',''),False)+'<button>Apply filters</button>'+a('/suppliers','Clear')+'</form>'+v.save(p+'?'+urlencode(q))
     results=[]
     v.listing=[]
     for k,s in sorted(v.shops.items(),key=lambda z:z[1]['name'].casefold()):
         if c and destination(s['country'])!=destination(c) or family and family.casefold() not in [x.casefold() for x in s['scents']]:continue
         if not ships_to(s,q.get('ships','')):continue
         if any(q.get(t,'').lower()not in (val or '').lower()for t,val in [('name',s['name']+' '+s.get('aliases','')),('moq',s['min_order_qty']),('use',s.get('applications',''))]):continue
-        if (s['verified_at']or '')<q.get('since','')or not {'Dated':s['verified_at'],'Undated':not s['verified_at'],'Documents':s['certifications'],'Shipping listed':s['ships_to']}.get(q.get('proof'),True):continue
+        if (s['verified_at']or '')<q.get('since','')or not {'Source linked':s.get('source_check'),'Enquiries paused':not accepts_quotes(s),'Dated':s['verified_at'],'Undated':not s['verified_at'],'Documents':s['certifications'],'Shipping listed':s['ships_to']}.get(q.get('proof'),True):continue
         v.listing.append('/suppliers/'+k)
-        results.append(card('/suppliers/'+k,s['name'],'Minimum · '+(s['min_order_qty']or 'Ask supplier')+'  /  '+(s['verified_at']or 'No source date'),s['country']))
+        note='Minimum · '+(s['min_order_qty'] or 'Ask supplier')+'  /  '+(s['verified_at'] or 'Original check undated')
+        if not accepts_quotes(s):note='Enquiries paused · wind-down announced'
+        results.append(card('/suppliers/'+k,s['name'],note,s['country']))
     matches=[v.shops[url.split('/')[-1]] for url in v.listing]
     if p.startswith('/suppliers-in/'):
         count=sum(bool(s['min_order_qty']) for s in matches)
@@ -187,7 +198,7 @@ EXAMPLES=[
 GUIDES=dict(zip([k for k in EDIT if k.startswith('/guides/')],EXAMPLES,strict=True))
 def guide_links(v):
     if v.path in ('/guides/bulk-fragrance-oils','/guides/where-to-buy-fragrance-oils-wholesale','/guides/how-to-choose-fragrance-oil-supplier'):
-        candidates=[(k,x) for k,x in v.shops.items() if x['country']=='India' and x['min_order_qty']]
+        candidates=[(k,x) for k,x in v.shops.items() if accepts_quotes(x) and x['country']=='India' and x['min_order_qty']]
         if not candidates:return ''
         candidates.sort(key=lambda pair:pair[1]['name'])
         return h('Example shortlist from India')+sub('The first three listed businesses alphabetically with published minimums. These records do not confirm export, stock or suitability.')+grid(
@@ -277,7 +288,7 @@ def calculator(v):
 
 POLICIES={
 '/methodology':('How to compare packs','Filter to a single scent and pack size. We separate mass and volume. Rank compares the first available offer per supplier within a single scent and exact pack. Historical, stale and unavailable offers have no rank. Within each group we sort by USD per stated unit rounded to cents, total price, then business name. Different scents are for browsing only. A single listing has no competing bid.','We divide the pack price by its stated quantity. No density is assumed. Freight, duties and local taxes are excluded. Add a written delivery quote before choosing. Sponsorship has no influence. A 16 fl oz bottle is measured by volume. A 16 oz bottle is sold by mass. Without a documented density for that product the prices cannot be converted reliably.'),
-'/verification':('Evidence before purchase','A date on an imported profile records the original source check. It does not establish current stock or ownership. An undated record requires a new check. A claim needs an account, proof and staff review.','Request a dated offer and current product-specific documents. Submit evidence for corrections or reinstatement through the correction form.'),
+'/verification':('Evidence before purchase','A date on an imported profile records the original source check. It does not establish current stock or ownership. The linked source observation covers the specific catalogue entry or business notice only. Original profile dates are recorded separately. A claim needs an account, proof and staff review.','Request a dated offer and current product-specific documents. Submit evidence for corrections or reinstatement through the correction form.'),
 '/editorial-policy':('Review and corrections','Guide examples are written for purchasing decisions. Source fields, calculations and editorial descriptions are separated. Proposed revisions need a second reviewer. Withdrawn revisions leave an internal record.','We hold technical claims pending documentation. Submit the page address, disputed detail and a dated source to request a review.'),
 '/disclosures':('Commercial relationships','A supplier can apply for a profile without buying a plan. Related businesses must identify common ownership during review. Undeclared relationships are unknown.','Paid placements must carry a Sponsored label and an end date. Listings and comparisons use the same criteria regardless of payment.'),
 '/privacy':('Information we keep','Accounts use an email address, password hash and session cookie. We retain requests, responses, preferences and review history on the service database. The selected supplier can see contact details and the request when routed. Do not submit sensitive files.','Notification lists are separate. Use your email link or account to stop updates. Request access or deletion through settings or contact. Retention terms and operator review are pending before public launch.'),

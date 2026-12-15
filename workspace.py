@@ -28,7 +28,10 @@ def forms(v):
     controls=v.address()
     pref=json.loads(v.user['preferences']) if v.uid else {}
     if kind=='quote':
-        controls+=select('shop','Recipient',shop_options(v,'Directory matching desk'),q.get('shop'))+inp('subject','Oil or brief',v=v.titles.get(q.get('item'),''))+inp('application','Intended application')+inp('quantity','Quantity','number','',True,'step="any" min=".001"')+select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],pref.get('unit'))+inp('destination','Destination',v=pref.get('destination',''))+select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'])
+        recipients={'':'Directory matching desk',**{k:s['name'] for k,s in v.shops.items() if accepts_quotes(s)}}
+        if q.get('shop') and q['shop'] not in recipients:
+            return sub('This supplier is unavailable for direct enquiries.')+a('/request-quote','Ask the directory for alternatives')
+        controls+=select('shop','Recipient',recipients,q.get('shop'))+inp('subject','Oil or brief',v=v.titles.get(q.get('item'),''))+inp('application','Intended application')+inp('quantity','Quantity','number','',True,'step="any" min=".001"')+select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],pref.get('unit'))+inp('destination','Destination',v=pref.get('destination',''))+select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'])
     elif kind=='claim':
         controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
     else:controls+=inp('subject','Subject or page',v=q.get('item',''))
@@ -117,7 +120,25 @@ def admin(v,s):
     if s=='history':
         return '<form class="filters">'+''.join(inp(x,x.title(),'date' if x=='since'else 'text',q.get(x,''),False)for x in ('actor','reference','since'))+'<button>Filter</button></form>'+table('Actor|Action|Reference|Date',([e(r[1]),e(r[2]),e(r[3]),stamp(r[4])] for r in allrows(db,"SELECT * FROM actions WHERE (?='' OR actor=?) AND instr(ref,?) AND date(created,'unixepoch')>=? ORDER BY id DESC LIMIT 500",q.get('actor',''),q.get('actor',''),q.get('reference',''),q.get('since',''))))
     if s=='visibility':return sub('Public indexing enabled' if live() else 'Private preview · indexing disabled')+table('Route|Eligibility',([a(k,k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
-    if s=='sources':return table('Status|Packs',([k,sum(x['status']==k for x in v.prices)] for k in ('available','historical','stale','unavailable')))+table('Supplier|Checked|Website',([e(z['name']),e(z['verified_at']or 'Unknown'),a(z['website'],'Source')]for z in v.shops.values()))
+    if s=='sources':
+        from reconciliation import exceptions,RESEARCH
+        from collections import Counter
+        records=list(exceptions(v.cat,v.shops,v.prices))
+        counts=Counter(row['review'] for row in records)
+        out=h('Historical pack review')+sub(RESEARCH['scope'])
+        out+=table('Check|Packs',([e(key),n] for key,n in sorted(counts.items())))
+        out+=action('/admin/pack-review.csv','Download complete exception list')
+        out+='<form class="filters">'+select('shop','Supplier',{'':'All',**{k:v.shops.get(k,{}).get('name',k) for k in sorted({r['supplier'] for r in records})}},q.get('shop'))+select('check','Check',['']+sorted(counts),q.get('check'))+'<button>Filter</button></form>'
+        showing=[r for r in records if (not q.get('shop') or r['supplier']==q['shop']) and (not q.get('check') or r['review']==q['check'])]
+        out+=sub(str(len(showing))+' rows · amounts in USD before freight or tax. A current SKU in the same pack is a separate observation.')
+        out+=table('Supplier|Oil|Pack|History|Candidate page|Amount seen|Check|Current SKUs',(
+            [a('/admin/offers?shop='+r['supplier'],r['supplier']),a(r['scent'],r['scent'][6:]),e(r['pack']),cash(r['history_usd_cents']),
+             a(r['candidate_url'],r['candidate']) if r['candidate_url'] else 'Unknown',
+             cash(r['candidate_usd_cents']) if r['candidate_usd_cents'] else '—',e(r['review']),e(r['current_skus'] or '—')]
+            for r in showing))
+        return out+h('Listing evidence')+table('Supplier|Original check|Source observation',(
+            [a('/suppliers/'+k,z['name']),e(z['verified_at'] or 'Unknown'),a(doc['url'],doc['scope']+' · '+doc['date']) if doc else 'Needs research']
+            for k,z in v.shops.items() for doc in [z.get('source_check')]))
     if s=='messages':return table('ID|Message|Attempts|Status|Action',([r['id'],e(r['subject']),r['attempts'],e(r['state']),v.form('retry','','Retry','inline',ref=r['id'])if r['state']=='failed'else '—']for r in db.execute('SELECT * FROM outbox ORDER BY id DESC LIMIT 250')))+table('List|Topic|State|Count',([e(x)for x in r]for r in db.execute('SELECT kind,item,state,count(*) FROM subscriptions GROUP BY kind,item,state')))
     if s=='billing':return table('Business|Account|Subscription|State|Changed',([e(x)for x in r]for r in db.execute('SELECT * FROM bills')))+table('Event|Type|Date',([e(x)for x in r]for r in db.execute('SELECT * FROM billing_events')))
     out=''
@@ -186,7 +207,7 @@ def submit(v,f):
         subscribe(db,email(f['email']),kind,item,f['pack'] if kind=='alert'else '',cents(val('price'))if kind=='alert'else 0)
         return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
     if op=='preview-quote':
-        k=f.get('shop','');check(not k or k in v.shops)
+        k=f.get('shop','');check(not k or accepts_quotes(v.shops.get(k)),'This supplier is unavailable for direct enquiries.')
         fields=('email','subject','application','quantity','unit','destination','preference','body')
         details=table('Field|Your request',[[e(x.title()),e(f.get(x,''))]for x in fields])
         return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+'<button id="back">Edit request</button>'
@@ -198,6 +219,7 @@ def submit(v,f):
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
         subject=val('subject');body=f.get('body','')[:12000];nonce=val('nonce')
         if kind=='quote':
+            check(not shop or accepts_quotes(v.shops[shop]),'This supplier is unavailable for direct enquiries.')
             qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>0,'Enter a positive quantity.')
             body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
         else:
@@ -256,7 +278,7 @@ def submit(v,f):
             else:
                 check(state in ('review','routed','follow-up','rejected','expired','closed'))
                 if state in ('routed','follow-up'):
-                    check(r['kind']=='quote' and dest and dest==shop and one(db,'SELECT id FROM users WHERE active AND verified AND shop=?',dest),'Route only to the confirmed recipient with an approved account. Obtain a new request before changing recipients.')
+                    check(r['kind']=='quote' and dest and dest==shop and accepts_quotes(v.shops.get(dest)) and one(db,'SELECT id FROM users WHERE active AND verified AND shop=?',dest),'Route only to the confirmed recipient with an approved account. Obtain a new request before changing recipients.')
                     tell_team(db,dest)
                 else:check(dest==shop,'A recipient change requires new consent.')
             shop=dest;log(db,uid,'decision · '+reason,rid)
@@ -315,6 +337,7 @@ def submit(v,f):
         elif kind in ('taxonomy','article'):
             k=val('item');check(k in (v.scents if kind=='taxonomy' else EDIT)and k!='calculator')
             payload=dict(text=val('text',12000),evidence=url(val('evidence')),due=str(date.fromisoformat(val('due'))))
+            check(payload['due']>str(today()),'Set a future review date.')
             if kind=='article':
                 release=str(date.fromisoformat(val('release')))
                 check(payload['due']>release and release>=str(today()),'The review date must follow publication.')

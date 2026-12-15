@@ -88,7 +88,8 @@ class RequestView:
         self.shops,self.prices,self.changes=current(self.db,self.cat)
         self.scents={x['path']:dict(x)for x in self.cat.execute('SELECT * FROM scents ORDER BY name')}
         for k,x in self.scents.items():
-            if ('taxonomy',k) in self.changes:x['description']=self.changes['taxonomy',k]['text']
+            revision=self.changes.get(('taxonomy',k),{})
+            if revision.get('due','')>=str(today()):x['description']=revision['text']
         self.countries=sorted(set(i['country']for i in self.shops.values()))
         self.families=sorted({x for i in self.shops.values() for x in i['scents']} | {i['family'] for i in self.scents.values()})
         self.titles={**CORE,**{k:v[0]for k,v in SCREENS.items()},**{k:v['title']for k,v in EDIT.items()if k!='calculator'},
@@ -96,6 +97,8 @@ class RequestView:
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
         self.title=self.titles.get(self.path,self.title)
         self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
+        for slug_key,shop in self.shops.items():
+            if not accepts_quotes(shop):self.published.discard('/suppliers/'+slug_key)
         for (kind,k),item in self.changes.items():
             if kind=='article' and k.startswith('/guides/') and k in self.titles:
                 if item.get('byline') and item.get('release','')<=str(today())<=item.get('due',''):
@@ -178,6 +181,12 @@ class RequestView:
             return 'application/xml',sitemap(self.published if live() else set())
         if p=='/healthz':return 'application/json',json.dumps(dict(status='ok',scents=one(self.cat,'SELECT count(*) FROM scents')[0],prices=one(self.cat,'SELECT count(*) FROM prices')[0],operations=one(self.db,'PRAGMA user_version')[0]))
         self.catalog()
+        if p=='/admin/pack-review.csv':
+            from workspace import staff
+            from reconciliation import as_csv,exceptions
+            self.need(staff(self,'sources'))
+            self.headers.append(('Content-Disposition','attachment; filename="pack-review.csv"'))
+            return 'text/csv',as_csv(exceptions(self.cat,self.shops,self.prices))
         if p=='/account/export.json':
             self.need()
             out=dict(email=self.user['email'],preferences=json.loads(self.user['preferences']))
@@ -189,9 +198,12 @@ class RequestView:
             self.headers.append(('Content-Disposition','attachment; filename="offers.csv"'))
             return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
         if p=='/api/suppliers.csv':
-            buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0]);w.writerow(fields)
+            buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
+            details=['date','scope','url','note','hold']
+            w.writerow(fields+['source_'+key for key in details])
             for r in self.shops.values():
                 vals=['; '.join(r[k]) if isinstance(r[k],list)else str(r[k]or '')for k in fields]
+                vals.extend(str(r.get("source_check",{}).get(k,"")) for k in details)
                 w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
             return 'text/csv',buf.getvalue()
         if p=='/api' or p.startswith('/api/'):
@@ -221,7 +233,7 @@ class RequestView:
             elif p=='/api':
                 return 'application/json',json.dumps({
                     'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
-                    'endpoints':{'/api/suppliers':'country = listed location. ships = explicit reported destination. Worldwide is separate.',
+                    'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
                     '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',

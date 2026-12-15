@@ -47,7 +47,10 @@ def seed():
     oils = json.loads(FILES['/oils.json'].read_text())
     pages = list(page_rows())
     observations=load('prices')
-    if not all((pages,docs,oils,observations)) or len(slugs)!=len(docs):
+    identities={(x['path'],x['shop'],x['pack'],x['check']) for x in observations}
+    if len(identities)!=len(observations):
+        raise ValueError('Duplicate historical observation')
+    if len(set(slugs.values()))!=len(docs) or not all((pages,docs,oils,observations)) or len(slugs)!=len(docs):
         raise ValueError('Empty or ambiguous catalogue')
     revision=hashlib.sha256(json.dumps([pages,docs,oils,observations],sort_keys=True).encode()).hexdigest()
     with closing(sqlite3.connect(DB, timeout=30)) as db:

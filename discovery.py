@@ -83,6 +83,8 @@ def metadata(v,brand):
         record=v.shops[v.path.split('/')[-1]]
         entity={'@type':'Organization','name':record['name'],'url':record['website'],
                 'address':{'@type':'PostalAddress','addressCountry':record['country']}}
+        if record.get('source_check'):
+            page['citation']=record['source_check']['url']
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}
@@ -95,7 +97,7 @@ def metadata(v,brand):
         page['@type']='CollectionPage'
         entity={'@type':'ItemList','itemListElement':[
             {'@type':'ListItem','position':i,'url':base+k,'name':v.titles[k]}
-            for i,k in enumerate(v.listing,1)]}
+            for i,k in enumerate((path for path in v.listing if path in v.published),1)]}
     if entity:
         entity['@id']=url+'#entry'
         page['mainEntity']={'@id':entity['@id']}

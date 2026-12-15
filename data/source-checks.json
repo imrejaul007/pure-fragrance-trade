@@ -1,0 +1,369 @@
+{
+  "candle-deli": {
+    "date": "2026-12-15",
+    "url": "https://candledeli.co.za/fragrance-oils",
+    "note": "Lists fragrance oils including Black Rose and offers diffuser refills.",
+    "scope": "catalogue"
+  },
+  "catarina-velas": {
+    "date": "2026-12-15",
+    "url": "https://www.catarinavelas.com.br/",
+    "note": "Organizes candle-making supplies with a separate essences category.",
+    "scope": "catalogue"
+  },
+  "cereria-san-giacomo": {
+    "date": "2026-12-15",
+    "url": "https://candele.it/",
+    "note": "Lists fragrance and wax as raw materials separately from finished candles.",
+    "scope": "catalogue"
+  },
+  "cosmetics-tenerife": {
+    "date": "2026-12-15",
+    "url": "https://www.cosmeticstenerife.es/",
+    "note": "Separates fragrance oils and aromatics from its candle and DIY range.",
+    "scope": "catalogue"
+  },
+  "easycandle": {
+    "date": "2026-12-15",
+    "url": "https://easycandle.pl/",
+    "note": "Shows individual fragrance oils including Fireside and Wine & Spices.",
+    "scope": "catalogue"
+  },
+  "glamour-cosmetics": {
+    "date": "2026-12-15",
+    "url": "https://www.glamourcosmetics.it/",
+    "note": "Offers a fragrance catalogue with a separate natural fragrances section.",
+    "scope": "catalogue"
+  },
+  "il-tempio-creativo": {
+    "date": "2026-12-15",
+    "url": "https://www.iltempiocreativo.com/pages/fragranze-per-candele-ufi-free",
+    "note": "Has a dedicated candle fragrance collection alongside finished candles and training.",
+    "scope": "catalogue"
+  },
+  "imperio-das-essencias": {
+    "date": "2026-12-15",
+    "url": "https://www.imperiodasessencias.com.br/tudo-para-velas/essencias-para-velas/",
+    "note": "Lists candle essences in the candle-making section.",
+    "scope": "catalogue"
+  },
+  "kanha-nature-oils": {
+    "date": "2026-12-15",
+    "url": "https://kanhanatureoils.com/",
+    "note": "Separates fragrance oils from essential oils in its catalogue.",
+    "scope": "catalogue"
+  },
+  "kerzenkiste": {
+    "date": "2026-12-15",
+    "url": "https://www.kerzenkiste.de/",
+    "note": "Lists scent oils specifically for candle makers.",
+    "scope": "catalogue"
+  },
+  "la-bottega-delle-creazioni": {
+    "date": "2026-12-15",
+    "url": "https://labottegadellecreazioni.it/",
+    "note": "Groups fragrances by theme, including seasonal and perfume-inspired ranges.",
+    "scope": "catalogue"
+  },
+  "le-petit-grassois": {
+    "date": "2026-12-15",
+    "url": "https://lepetitgrassois.com/",
+    "note": "Separates candle and soap fragrances in its catalogue.",
+    "scope": "catalogue"
+  },
+  "paris-essencias": {
+    "date": "2026-12-15",
+    "url": "https://www.lojaparisessencias.com.br/",
+    "note": "Lists aromatic essences and perfumery raw materials.",
+    "scope": "catalogue"
+  },
+  "refined-naturals": {
+    "date": "2026-12-15",
+    "url": "https://refinednaturals.co.za/",
+    "note": "Offers a fragrance oil category and a separate calculator for makers.",
+    "scope": "catalogue"
+  },
+  "romaqo": {
+    "date": "2026-12-15",
+    "url": "https://www.romaqo.co.za/products/allure-fragrance-oil",
+    "note": "Lists Allure as an individual fragrance oil in the craft range.",
+    "scope": "catalogue"
+  },
+  "sa-candle-supply": {
+    "date": "2026-12-15",
+    "url": "https://sacandlesupply.co.za/fragrances/",
+    "note": "Has a dedicated fragrance selection for candle makers.",
+    "scope": "catalogue"
+  },
+  "sisano": {
+    "date": "2026-12-15",
+    "url": "https://sisano.pl/cp/zapachy/olejki-zapachowe/",
+    "note": "Lists candle fragrance oils in a dedicated scent category.",
+    "scope": "catalogue"
+  },
+  "soapqueen-europe": {
+    "date": "2026-12-15",
+    "url": "https://www.online-zeepwinkel.nl/c-663047/geurolie-voor-cosmetica-gietzeep/",
+    "note": "Groups perfume oils for cosmetics and pourable soap in a dedicated collection.",
+    "scope": "catalogue"
+  },
+  "top-wosk": {
+    "date": "2026-12-15",
+    "url": "https://topwosk.pl/",
+    "note": "Shows Bubblegum Ballon in its candle fragrance range.",
+    "scope": "catalogue"
+  },
+  "aldrome": {
+    "date": "2026-12-15",
+    "url": "https://aldrome.com/",
+    "note": "Lists a 100 ml fragrance oil category. Ask separately about smaller test packs.",
+    "scope": "catalogue"
+  },
+  "aroma-nova": {
+    "date": "2026-12-15",
+    "url": "https://shop.aromanova.de/",
+    "note": "Organizes scents for candle, soap and diffuser projects.",
+    "scope": "catalogue"
+  },
+  "aromantic": {
+    "date": "2026-12-15",
+    "url": "https://www.aromantic.co.uk/",
+    "note": "Separates fragrance ingredients from essential oils in its shop.",
+    "scope": "catalogue"
+  },
+  "aroma-zone": {
+    "date": "2026-12-15",
+    "url": "https://www.aroma-zone.com/products/fragrances-naturelles",
+    "note": "Lists a collection of natural fragrances for cosmetic projects.",
+    "scope": "catalogue"
+  },
+  "aussie-candle-supplies": {
+    "date": "2026-12-15",
+    "url": "https://www.aussiecandlesupplies.com.au/",
+    "note": "Groups fragrances and essential oils in the candle supply catalogue.",
+    "scope": "catalogue"
+  },
+  "aussie-soap-supplies": {
+    "date": "2026-12-15",
+    "url": "https://aussiesoapsupplies.com.au/fragrance-oils/",
+    "note": "Maintains a fragrance oil section for soap and candle making.",
+    "scope": "catalogue"
+  },
+  "behawe": {
+    "date": "2026-12-15",
+    "url": "https://www.behawe.com/index.php?action=DOWNLOAD&cat=catalog_download&lang=2#page=3",
+    "note": "Lists laundry perfume in several bottle sizes in its product catalogue.",
+    "scope": "catalogue"
+  },
+  "bitter-creek": {
+    "date": "2026-12-15",
+    "url": "https://ymlp.com/zsaUxw",
+    "note": "The business announced a wind-down and said it would sell remaining inventory without replenishment. Confirm current operations directly.",
+    "scope": "wind-down notice",
+    "hold": true
+  },
+  "bramble-berry": {
+    "date": "2026-12-15",
+    "url": "https://www.brambleberry.com/",
+    "note": "Shows fragrances alongside soap and candle making supplies.",
+    "scope": "catalogue"
+  },
+  "bulk-apothecary": {
+    "date": "2026-12-15",
+    "url": "https://www.bulkapothecary.com/",
+    "note": "Distinguishes melt-and-pour soap fragrances from cold and hot process ranges.",
+    "scope": "catalogue"
+  },
+  "candlecraft": {
+    "date": "2026-12-15",
+    "url": "https://candlecraft.de/",
+    "note": "Has a separate category for candle scent oils.",
+    "scope": "catalogue"
+  },
+  "candle-creations": {
+    "date": "2026-12-15",
+    "url": "https://www.candlecreations.co.nz/",
+    "note": "Organizes fragrances by scent group, including earthy notes.",
+    "scope": "catalogue"
+  },
+  "candlescience": {
+    "date": "2026-12-15",
+    "url": "https://www.candlescience.com/",
+    "note": "Provides a fragrance catalogue and fragrance sample collections.",
+    "scope": "catalogue"
+  },
+  "candle-supply": {
+    "date": "2026-12-15",
+    "url": "https://www.candlesupply.com.au/",
+    "note": "Lists fragrance oils separately from fragrance packaging.",
+    "scope": "catalogue"
+  },
+  "de-kaarswinkel": {
+    "date": "2026-12-15",
+    "url": "https://www.kaarswinkel.nl/",
+    "note": "Has a scent oil collection alongside candle wax and equipment.",
+    "scope": "catalogue"
+  },
+  "eigenlicht": {
+    "date": "2026-12-15",
+    "url": "https://www.eigenlicht.eu/",
+    "note": "Separates fragrance oil supplies from finished scented candles.",
+    "scope": "catalogue"
+  },
+  "eroma": {
+    "date": "2026-12-15",
+    "url": "https://eroma.com.au/",
+    "note": "Lists individual fragrance oil blends with descriptions of their notes.",
+    "scope": "catalogue"
+  },
+  "frescoco": {
+    "date": "2026-12-15",
+    "url": "https://frescoco.es/",
+    "note": "Organizes aromatic essences within its aromas section.",
+    "scope": "catalogue"
+  },
+  "gran-velada": {
+    "date": "2026-12-15",
+    "url": "https://www.granvelada.com/",
+    "note": "Lists aromatic essences alongside waxes and perfumery supplies.",
+    "scope": "catalogue"
+  },
+  "hekserij": {
+    "date": "2026-12-15",
+    "url": "https://www.hekserij.nl/en/fragrance-ingredients/fragrance-oil/fragrance-oil-may-bells/",
+    "note": "Lists May Bells as an individual fragrance oil with a 10 ml option.",
+    "scope": "catalogue"
+  },
+  "hiya-india": {
+    "date": "2026-12-15",
+    "url": "https://hiyaindia.in/",
+    "note": "Shows rose fragrance oil separately from lavender essential oil.",
+    "scope": "catalogue"
+  },
+  "kaarsenwas": {
+    "date": "2026-12-15",
+    "url": "https://www.kaarsenwas.nl/geurolie/2876072_alle-geuren-collecties",
+    "note": "Publishes a collection of fragrance oils for candles.",
+    "scope": "catalogue"
+  },
+  "lone-star-candle-supply": {
+    "date": "2026-12-15",
+    "url": "https://www.lonestarcandlesupply.com/",
+    "note": "Provides a fragrance oil catalogue with a separate section for new listings.",
+    "scope": "catalogue"
+  },
+  "mystic-moments": {
+    "date": "2026-12-15",
+    "url": "https://www.mysticmomentsuk.com/collections/_fragrance-oils",
+    "note": "Has a collection dedicated to fragrant oils.",
+    "scope": "catalogue"
+  },
+  "natures-garden": {
+    "date": "2026-12-15",
+    "url": "https://www.naturesgardencandles.com/",
+    "note": "Lists soap fragrances in its maker supply range.",
+    "scope": "catalogue"
+  },
+  "new-directions-aromatics": {
+    "date": "2026-12-15",
+    "url": "https://www.newdirectionsaromatics.com/",
+    "note": "Features named fragrance oil collections, including Nocturne Rituals.",
+    "scope": "catalogue"
+  },
+  "new-directions-australia": {
+    "date": "2026-12-15",
+    "url": "https://www.newdirections.com.au/1-LT-Frangipani-Fragrant-Oil",
+    "note": "Lists a Frangipani fragrant oil product. Check the specified weight with the seller.",
+    "scope": "catalogue"
+  },
+  "nz-candle-supplies": {
+    "date": "2026-12-15",
+    "url": "https://nzcandlesupplies.nz/",
+    "note": "Lists fragrance oils alongside candle wax, wicks and jars.",
+    "scope": "catalogue"
+  },
+  "pure-candle-supplies": {
+    "date": "2026-12-15",
+    "url": "https://www.purecandlesupplies.com.au/",
+    "note": "Separates fragrance oils from home fragrance products.",
+    "scope": "catalogue"
+  },
+  "rustic-escentuals": {
+    "date": "2026-12-15",
+    "url": "https://www.wholesalesuppliesplus.com/collections/rustic-escentuals?src=re",
+    "note": "The store links to a Rustic Escentuals collection at Wholesale Supplies Plus. Check the seller of record before comparing quotes.",
+    "scope": "storefront redirect"
+  },
+  "saffire-blue": {
+    "date": "2026-12-15",
+    "url": "https://saffireblue.ca/shop/",
+    "note": "Lists fragrance oils in its shop navigation.",
+    "scope": "catalogue"
+  },
+  "shiva-exports-india": {
+    "date": "2026-12-15",
+    "url": "https://www.shivaexportsindia.com/",
+    "note": "Lists fragrance oils alongside essential oils, absolutes and carrier oils.",
+    "scope": "catalogue"
+  },
+  "smellingood": {
+    "date": "2026-12-15",
+    "url": "https://smellingood.com/",
+    "note": "Offers a fragrance section alongside candle-making materials.",
+    "scope": "catalogue"
+  },
+  "soapy-twist": {
+    "date": "2026-12-15",
+    "url": "https://soapytwist.com/",
+    "note": "Separates cold process fragrance oils from its general fragrance oil catalogue.",
+    "scope": "catalogue"
+  },
+  "flaming-candle": {
+    "date": "2026-12-15",
+    "url": "https://www.theflamingcandle.com/collections/personal-care-fragrances/products/lavender-fragrance-oil?variant=50674614665494",
+    "note": "Lists a lavender fragrance oil in several pack sizes.",
+    "scope": "catalogue"
+  },
+  "the-soap-kitchen": {
+    "date": "2026-12-15",
+    "url": "https://www.thesoapkitchen.co.uk/liquid-soap-ingredients/",
+    "note": "Lists Sweet Orange Fragrance Oil V2 among liquid soap ingredients.",
+    "scope": "catalogue"
+  },
+  "vedaoils": {
+    "date": "2026-12-15",
+    "url": "https://www.vedaoils.com/collections/all/fragrance-oils",
+    "note": "Offers a fragrance oil collection with its own category filter.",
+    "scope": "catalogue"
+  },
+  "voyageur-soap-candle": {
+    "date": "2026-12-15",
+    "url": "https://www.voyageursoapandcandle.com/",
+    "note": "Features new fragrances alongside soap and candle supplies.",
+    "scope": "catalogue"
+  },
+  "wholesale-supplies-plus": {
+    "date": "2026-12-15",
+    "url": "https://www.wholesalesuppliesplus.com/",
+    "note": "Has a dedicated selection of soap fragrances.",
+    "scope": "catalogue"
+  },
+  "wickii": {
+    "date": "2026-12-15",
+    "url": "https://wickii.com.au/collections/gourmand-fragrance-oils",
+    "note": "Organizes gourmand fragrance oils in a separate collection.",
+    "scope": "catalogue"
+  },
+  "youwish": {
+    "date": "2026-12-15",
+    "url": "https://www.youwish.nl/",
+    "note": "Offers fragrance oils in its soap and candle making shop.",
+    "scope": "catalogue"
+  },
+  "zen-aroma": {
+    "date": "2026-12-15",
+    "url": "https://zenaroma.co.nz/",
+    "note": "Lists fragrance oils and a separate best-selling collection.",
+    "scope": "catalogue"
+  }
+}

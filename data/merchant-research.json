@@ -1,0 +1,1194 @@
+{
+  "researched": "2026-12-15",
+  "scope": "Public search extracts from merchant pages. Product candidates only. A URL can select a different default pack. Confirm the product, variant, currency, availability, redistribution rights and effective date before any import.",
+  "rows": [
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/amber",
+      "candidate": "Egyptian Amber Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/fragrance-by-type/products/egyptian-amber-fragrance-oil?variant=50674437030166",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 594,
+        "4 fl oz": 1246,
+        "8 fl oz": 1734,
+        "16 fl oz": 2738,
+        "112 fl oz": 17179,
+        "400 oz": 55505
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/amber",
+      "candidate": "Amber Fragrance Oil - FF# 48 - 11894 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/sale/products/amber-fragrance-oil-ff-48-11894?variant=44600605802530",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 945,
+        "4 fl oz": 1590,
+        "8 fl oz": 2725,
+        "16 fl oz": 4877,
+        "32 fl oz": 9175,
+        "400 oz": 60160
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/amber",
+      "candidate": "Egyptian Amber Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/egyptian-amber-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "80 oz": 13096
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/bergamot",
+      "candidate": "Bergamot Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/bergamot",
+      "product_code": "100840",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/bergamot",
+      "candidate": "Bergamot Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/sale/products/bergamot-fragrance-oil?variant=50674607227158",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 572,
+        "4 fl oz": 998,
+        "8 fl oz": 1441,
+        "16 fl oz": 2372,
+        "112 fl oz": 14875,
+        "400 oz": 48196
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/bergamot",
+      "candidate": "Bergamot Element Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/bergamot-element-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3147,
+        "80 oz": 14161,
+        "400 oz": 63723
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/cherry",
+      "candidate": "Wild Cherry Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/wild-cherry",
+      "product_code": "102485",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/cherry",
+      "candidate": "Black Cherry Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/a-to-z-fragrances-b/products/black-cherry-fragrance-oil",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 610,
+        "4 fl oz": 1046,
+        "8 fl oz": 1467,
+        "16 fl oz": 2486,
+        "112 fl oz": 15599,
+        "400 oz": 50402
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/cherry",
+      "candidate": "Cherry Vanilla Fragrance Oil 188 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/personal-care-fragrance/products/cherry-vanilla-fragrance-oil-188?variant=44599951163426",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 655,
+        "4 fl oz": 1150,
+        "8 fl oz": 1885,
+        "16 fl oz": 3145,
+        "32 fl oz": 6367,
+        "400 oz": 43097
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/cinnamon",
+      "candidate": "Red Hot Cinnamon Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/red-hot-cinnamon",
+      "product_code": "102095",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/cinnamon",
+      "candidate": "Cinnamon Stick Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/non-gmo-products/products/cinnamon-stick-fragrance-oil?variant=51390641766678",
+      "product_code": "",
+      "observed_price_cents": {
+        "400 oz": 47850
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/cinnamon",
+      "candidate": "Cinnamon Fragrance Oil 828 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/cinnamon-fragrance-oil-828",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 645,
+        "4 fl oz": 1315,
+        "8 fl oz": 2200,
+        "16 fl oz": 3775,
+        "32 fl oz": 6961,
+        "400 oz": 46982
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/cinnamon",
+      "candidate": "Red Hot Cinnamon Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/red-hot-cinnamon-fragrance-oil-v1/",
+      "product_code": "",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/coconut",
+      "candidate": "Coconut Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/coconut?yoReviewsPage=5",
+      "product_code": "101150",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/coconut",
+      "candidate": "Lush Palm & Coconut Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/tropical-fragrances/products/lush-palm-coconut-fragrance-oil?variant=51390633214230",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 589,
+        "4 fl oz": 1121,
+        "8 fl oz": 1465,
+        "16 fl oz": 2428,
+        "112 fl oz": 15032,
+        "400 oz": 48045
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/coconut",
+      "candidate": "Coconut Fragrance Oil 94 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/ingredient-feature-coconut/products/coconut-fragrance-oil-94?variant=44600160092194",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 672,
+        "4 fl oz": 994,
+        "8 fl oz": 1799,
+        "16 fl oz": 2965,
+        "32 fl oz": 5887,
+        "400 oz": 40042
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/coconut",
+      "candidate": "Toasted Coconut Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/toasted-coconut-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1104,
+        "16 oz": 2255,
+        "80 oz": 10656,
+        "400 oz": 49937
+      }
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/coffee",
+      "candidate": "Coffee House Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/thanksgiving-fragrances/products/coffee-house-fragrance-oil?variant=50674505187606",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 545,
+        "4 fl oz": 874,
+        "8 fl oz": 1235,
+        "16 fl oz": 2166,
+        "112 fl oz": 13433,
+        "400 oz": 41373
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/coffee",
+      "candidate": "Coffee Fragrance Oil - FF# 34 - 11881 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/all/products/coffee-fragrance-oil-ff-34-11881?variant=44600513757218",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 583,
+        "4 fl oz": 1040,
+        "8 fl oz": 1937,
+        "16 fl oz": 3145,
+        "32 fl oz": 6367,
+        "400 oz": 42835
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/coffee",
+      "candidate": "Fresh Coffee Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/fresh-coffee-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1104,
+        "16 oz": 2467,
+        "80 oz": 11097,
+        "400 oz": 49937
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/cotton-candy",
+      "candidate": "Cotton Candy Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/cotton-candy",
+      "product_code": "101225",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/cotton-candy",
+      "candidate": "Cotton Candy Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/fragrance/products/cotton-candy-fragrance-oil?variant=50674604605718",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 580,
+        "4 fl oz": 1127,
+        "8 fl oz": 1578,
+        "16 fl oz": 2675,
+        "112 fl oz": 16783,
+        "400 oz": 54229
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/cotton-candy",
+      "candidate": "Cotton Candy Fragrance Oil 124 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/summer/products/cotton-candy-fragrance-oil-124?variant=44600007196706",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 542,
+        "4 fl oz": 891,
+        "8 fl oz": 1360,
+        "16 fl oz": 2200,
+        "32 fl oz": 4423,
+        "400 oz": 29290
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/gardenia",
+      "candidate": "Gardenia Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/gardenia",
+      "product_code": "101435",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/gardenia",
+      "candidate": "Gardenia Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/personal-care-fragrances/products/gardenia-fragrance-oil?variant=50674449547542",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 569,
+        "4 fl oz": 1006,
+        "8 fl oz": 1389,
+        "16 fl oz": 2384,
+        "112 fl oz": 14617,
+        "400 oz": 46362
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/gardenia",
+      "candidate": "Gardenia* Fragrance Oil 158 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/gardenia-fragrance-oil-158?size=29057",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 651,
+        "4 fl oz": 1150,
+        "8 fl oz": 2095,
+        "16 fl oz": 3670,
+        "32 fl oz": 6691,
+        "400 oz": 42940
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/honey",
+      "candidate": "Honey Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/honey",
+      "product_code": "101555",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/honey",
+      "candidate": "Honey Fragrance Oil - FF# 35 - 11882 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/honey-fragrance-oil-ff-35-11882?variant=44599958437922",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 945,
+        "4 fl oz": 1590,
+        "8 fl oz": 2725,
+        "16 fl oz": 4720,
+        "32 fl oz": 8905,
+        "400 oz": 59005
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/honey",
+      "candidate": "Honey Element Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/honey-element-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3147,
+        "80 oz": 14161,
+        "400 oz": 63723
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/honeysuckle",
+      "candidate": "Honeysuckle Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/honeysuckle",
+      "product_code": "101565",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/honeysuckle",
+      "candidate": "Honeysuckle Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/all-products-sitewide/products/honeysuckle-fragrance-oil?variant=50674736365846",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 549,
+        "4 fl oz": 1064,
+        "8 fl oz": 1491,
+        "16 fl oz": 2528,
+        "112 fl oz": 16184,
+        "400 oz": 51252
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/honeysuckle",
+      "candidate": "Honeysuckle Fragrance Oil 15660 - Rustic Escentuals",
+      "url": "https://www.wholesalesuppliesplus.com/products/honeysuckle-fragrance-oil-15660",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 fl oz": 316,
+        "2 fl oz": 599,
+        "4 fl oz": 1045,
+        "8 fl oz": 1739,
+        "16 fl oz": 2965,
+        "112 fl oz": 18199,
+        "400 oz": 61940
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/honeysuckle",
+      "candidate": "Wild Honeysuckle Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/wild-honeysuckle-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1187,
+        "16 oz": 2935,
+        "80 oz": 12537,
+        "400 oz": 56417
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/jasmine",
+      "candidate": "Jasmine Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/jasmine",
+      "product_code": "101615",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/jasmine",
+      "candidate": "Jasmine Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/back-in-stock/products/jasmine-fragrance-oil?variant=50674390368534",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 805,
+        "4 fl oz": 1563,
+        "8 fl oz": 2189,
+        "16 fl oz": 3714,
+        "112 fl oz": 23301,
+        "400 oz": 75283
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/jasmine",
+      "candidate": "Jasmine* Fragrance Oil 270 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/womens-fragrance-oils-copy/products/jasmine-fragrance-oil-270?variant=44601683345442",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 906,
+        "4 fl oz": 1605,
+        "8 fl oz": 2912,
+        "16 fl oz": 5191,
+        "32 fl oz": 9867,
+        "400 oz": 63627
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/jasmine",
+      "candidate": "Honeysuckle Jasmine Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/honeysuckle-jasmine-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "80 oz": 13096,
+        "400 oz": 58924
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/lavender",
+      "candidate": "Lavender Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/lavender",
+      "product_code": "101640",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/lavender",
+      "candidate": "Lavender Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/room-scents/products/lavender-fragrance-oil?variant=50674614665494",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 511,
+        "4 fl oz": 941,
+        "8 fl oz": 1230,
+        "16 fl oz": 2037,
+        "112 fl oz": 12612,
+        "400 oz": 40311
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/lavender",
+      "candidate": "Lavender Fragrance Oil 91 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/fragrance-by-season/products/lavender-fragrance-oil-91?variant=44600307515426",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 527,
+        "4 fl oz": 873,
+        "8 fl oz": 1517,
+        "16 fl oz": 2410,
+        "32 fl oz": 4963,
+        "400 oz": 33280
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/lavender",
+      "candidate": "Lavender Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/lavender-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1187,
+        "15 oz": 2752,
+        "80 oz": 12537,
+        "400 oz": 56417
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/leather",
+      "candidate": "Leather Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/leather",
+      "product_code": "101645",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/leather",
+      "candidate": "Genuine Leather Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/current-obsessions/products/genuine-leather-fragrance-oil?variant=50674542838038",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 657,
+        "4 fl oz": 1337,
+        "8 fl oz": 1877,
+        "16 fl oz": 3246,
+        "112 fl oz": 20531,
+        "400 oz": 65622
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/leather",
+      "candidate": "Leather Fragrance Oil 530 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/fragrance-oils/products/leather-fragrance-oil-530?variant=44601512067106",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 817,
+        "4 fl oz": 1425,
+        "8 fl oz": 2725,
+        "16 fl oz": 4667,
+        "32 fl oz": 9175,
+        "400 oz": 60160
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/leather",
+      "candidate": "Leather Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/leather-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "400 oz": 58924
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/love-spell",
+      "candidate": "Love Spell® (type) Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/love-spell-type",
+      "product_code": "101700",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/love-spell",
+      "candidate": "Love Spell (Type) Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/non-gmo-products/products/love-spell-type-fragrance-oil?variant=50674731483414",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 569,
+        "4 fl oz": 983,
+        "8 fl oz": 1403,
+        "16 fl oz": 2324,
+        "112 fl oz": 14385,
+        "400 oz": 44366
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/love-spell",
+      "candidate": "Love Spell* Fragrance Oil 15764 - Rustic Escentuals",
+      "url": "https://www.wholesalesuppliesplus.com/collections/sample-size/products/love-spell-fragrance-oil-15764?variant=44601063112738",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 fl oz": 318,
+        "2 fl oz": 603,
+        "4 fl oz": 1097,
+        "8 fl oz": 1739,
+        "16 fl oz": 2635,
+        "400 oz": 51965
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/love-spell",
+      "candidate": "Love Spell Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/love-spell-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "80 oz": 13096
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/mahogany-teakwood",
+      "candidate": "Mahogany Teakwood® (type) Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/mahogany-teakwood-type",
+      "product_code": "104286",
+      "observed_price_cents": {
+        "1 oz": 359,
+        "4 oz": 999,
+        "16 oz": 2499,
+        "80 oz": 11246,
+        "400 oz": 53104
+      }
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/mahogany-teakwood",
+      "candidate": "Mahogany Teakwood (Type) Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/rich-woods/products/mahogany-teakwood-type-fragrance-oil?variant=50674566594838",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 590,
+        "4 fl oz": 1057,
+        "8 fl oz": 1465,
+        "16 fl oz": 2428,
+        "112 fl oz": 15178,
+        "400 oz": 45753
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/mahogany-teakwood",
+      "candidate": "Mahogany Teakwood* Fragrance Oil 559 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/shop-by-brand/products/mahogany-teakwood-fragrance-oil-559?variant=44600982372386",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 945,
+        "4 fl oz": 1590,
+        "8 fl oz": 2725,
+        "16 fl oz": 4877,
+        "32 fl oz": 9175,
+        "400 oz": 60160
+      }
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/nag-champa",
+      "candidate": "Nag Champa Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/products/nag-champa-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 603,
+        "4 fl oz": 1171,
+        "8 fl oz": 1639,
+        "16 fl oz": 2780,
+        "400 oz": 56357
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/nag-champa",
+      "candidate": "Nag Champa Fragrance Oil 304 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/nag-champa-fragrance-oil-304?variant=44599922032674",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 955,
+        "4 fl oz": 1661,
+        "400 oz": 59403
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/nag-champa",
+      "candidate": "Nag Champa Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/nag-champa-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "80 oz": 13096,
+        "400 oz": 58924
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/patchouli",
+      "candidate": "Patchouli Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/patchouli",
+      "product_code": "101905",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/patchouli",
+      "candidate": "Patchouli Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/all/products/patchouli-fragrance-oil?variant=50674743148822",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 637,
+        "4 fl oz": 1212,
+        "8 fl oz": 1584,
+        "16 fl oz": 2566,
+        "400 oz": 51980
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/patchouli",
+      "candidate": "Patchouli Fragrance Oil 102 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/patchouli-fragrance-oil-102",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 826,
+        "4 fl oz": 1606,
+        "8 fl oz": 2753,
+        "16 fl oz": 4928,
+        "32 fl oz": 9270,
+        "400 oz": 57742
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/patchouli",
+      "candidate": "Patchouli Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/patchouli-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1285,
+        "16 oz": 3586,
+        "80 oz": 15257,
+        "400 oz": 68661
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/pink-sugar",
+      "candidate": "Pink Sugar® (type) Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/pink-sugar",
+      "product_code": "101990",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/pink-sugar",
+      "candidate": "Pink Sugar Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/summer/products/pink-sugar-fragrance-oil?variant=50674327978262",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 598,
+        "4 fl oz": 1246,
+        "8 fl oz": 1734,
+        "16 fl oz": 2749,
+        "112 fl oz": 17244,
+        "400 oz": 55718
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/pink-sugar",
+      "candidate": "Pink Sugar* Fragrance Oil 538 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/all/products/pink-sugar-fragrance-oil-538?variant=44600633688098",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 653,
+        "4 fl oz": 1315,
+        "8 fl oz": 2200,
+        "16 fl oz": 3460,
+        "32 fl oz": 7015,
+        "400 oz": 46930
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/pink-sugar",
+      "candidate": "Pink Sugar Crystals Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/pink-sugar-crystals-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1187,
+        "16 oz": 2935,
+        "80 oz": 12537,
+        "400 oz": 56417
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/rose",
+      "candidate": "Rustic Rose Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/rustic-rose?setCurrencyId=1",
+      "product_code": "104746",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/rose",
+      "candidate": "Rose Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/valentines-day-supplies/products/rose-fragrance-oil?variant=51390644420886",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 569,
+        "4 fl oz": 1072,
+        "8 fl oz": 1473,
+        "16 fl oz": 2357,
+        "112 fl oz": 14733,
+        "400 oz": 43809
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/rose",
+      "candidate": "Rose Fragrance Oil - FF# 17 - 11864 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/ingredient-feature-rose/products/rose-fragrance-oil-ff-17-11864?variant=44601003180066",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 780,
+        "4 fl oz": 1425,
+        "8 fl oz": 2620,
+        "16 fl oz": 4667,
+        "32 fl oz": 8743,
+        "400 oz": 57482
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/rose",
+      "candidate": "Rose and Oud Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/rose-and-oud-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1285,
+        "16 oz": 3713,
+        "80 oz": 15830,
+        "400 oz": 71243
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/sandalwood",
+      "candidate": "Sandalwood Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/sandalwood?yoReviewsPage=4",
+      "product_code": "102140",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/sandalwood",
+      "candidate": "Sandalwood Fragrance Note",
+      "url": "https://www.theflamingcandle.com/products/sandalwood-fragrance-note",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 501,
+        "4 fl oz": 953,
+        "16 fl oz": 2064,
+        "400 oz": 40838
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/sandalwood",
+      "candidate": "Soothing Sandalwood Fragrance Oil 449 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/unisex-fragrance-oils/products/soothing-sandalwood-fragrance-oil-449?variant=44600426201122",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 522,
+        "4 fl oz": 1040,
+        "8 fl oz": 1675,
+        "400 oz": 35117
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/sandalwood",
+      "candidate": "Sandalwood Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/sandalwood-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "15 oz": 2885,
+        "80 oz": 13096
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/strawberry",
+      "candidate": "Strawberry Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/strawberry?yoReviewsPage=4",
+      "product_code": "102235",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/strawberry",
+      "candidate": "Strawberry Fragrance Note",
+      "url": "https://www.theflamingcandle.com/collections/fragrance/products/strawberry-fragrance-note?variant=50688195330326",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 589,
+        "4 fl oz": 1094,
+        "16 fl oz": 2369,
+        "400 oz": 46873
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/strawberry",
+      "candidate": "Strawberry Fragrance Oil 16639 - Rustic Escentuals",
+      "url": "https://www.wholesalesuppliesplus.com/collections/a-to-z-fragrances-s/products/strawberry-fragrance-oil-16639?variant=44601113051170",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 fl oz": 378,
+        "2 fl oz": 716,
+        "4 fl oz": 1307,
+        "8 fl oz": 2066,
+        "16 fl oz": 3130,
+        "112 fl oz": 17162
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/strawberry",
+      "candidate": "Strawberry Cheesecake Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/strawberry-cheesecake-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1104,
+        "16 oz": 2467,
+        "80 oz": 11097
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/vanilla",
+      "candidate": "Creamy Vanilla Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/creamy-vanilla",
+      "product_code": "101265",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "flaming-candle",
+      "scent": "/oils/vanilla",
+      "candidate": "Vanilla Fragrance Oil",
+      "url": "https://www.theflamingcandle.com/collections/vanilla-fragrances/products/vanilla-fragrance-oil?variant=50674781946134",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 562,
+        "4 fl oz": 1059,
+        "8 fl oz": 1485,
+        "16 fl oz": 2518,
+        "112 fl oz": 15796,
+        "400 oz": 51039
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/vanilla",
+      "candidate": "Vanilla Fragrance Oil 121 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/products/vanilla-fragrance-oil-121?variant=44599123673122",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 529,
+        "4 fl oz": 1051,
+        "8 fl oz": 1692,
+        "16 fl oz": 3070,
+        "32 fl oz": 5613,
+        "400 oz": 35411
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/vanilla",
+      "candidate": "Cinnamon and Vanilla Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/cinnamon-and-vanilla-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1187,
+        "16 oz": 2935,
+        "80 oz": 12537,
+        "400 oz": 56417
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/banana",
+      "candidate": "Banana Fragrance Oil 183 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/phthalate-free/products/banana-fragrance-oil-183?variant=44600371806242",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 461,
+        "4 fl oz": 1040,
+        "8 fl oz": 1780,
+        "16 fl oz": 3145,
+        "32 fl oz": 5827,
+        "400 oz": 37165
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/brown-sugar",
+      "candidate": "Brown Sugar Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/brown-sugar",
+      "product_code": "100915",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/brown-sugar",
+      "candidate": "Brown Sugar Fragrance Oil 636 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/walnut-ingredient-spotlight/products/brown-sugar-fragrance-oil-636?variant=44600520540194",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 395,
+        "4 fl oz": 739,
+        "8 fl oz": 1255,
+        "16 fl oz": 2042,
+        "32 fl oz": 3829,
+        "400 oz": 24880
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/cashmere",
+      "candidate": "Cashmere Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/cashmere",
+      "product_code": "101015",
+      "observed_price_cents": {}
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/diva",
+      "candidate": "Diva® (type) Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/diva-type",
+      "product_code": "104361",
+      "observed_price_cents": {
+        "1 oz": 399,
+        "4 oz": 1199,
+        "16 oz": 2999,
+        "80 oz": 13496,
+        "400 oz": 63729
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/diva",
+      "candidate": "Diva* Fragrance Oil 19985 - Just Scent",
+      "url": "https://www.wholesalesuppliesplus.com/collections/personal-care-fragrance/products/diva-fragrance-oil-19985?variant=44601800884258",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 fl oz": 379,
+        "4 fl oz": 1570,
+        "16 fl oz": 2672,
+        "400 oz": 61840
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/marshmallow",
+      "candidate": "Marshmallow Fragrance Oil 566 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/best-sellers/products/marshmallow-fragrance-oil-566?variant=44599299440674",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 780,
+        "4 fl oz": 1439,
+        "8 fl oz": 2646,
+        "16 fl oz": 4449,
+        "32 fl oz": 8722,
+        "400 oz": 57585
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/marshmallow",
+      "candidate": "Campfire Marshmallow Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/campfire-marshmallow-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1187,
+        "16 oz": 2935,
+        "80 oz": 12537
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/palo-santo",
+      "candidate": "Palo Santo - Natural Fragrance Oil 1097 - Crafter's Choice - Natural Fragrance Oils",
+      "url": "https://www.wholesalesuppliesplus.com/collections/a-to-z-fragrances-p/products/palo-santo-natural-fragrance-oil-1097?variant=44599243702306",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 1990,
+        "4 fl oz": 4010,
+        "8 fl oz": 7135,
+        "16 fl oz": 12805,
+        "32 fl oz": 25483,
+        "400 oz": 158387
+      }
+    },
+    {
+      "supplier": "lone-star-candle-supply",
+      "scent": "/oils/vanilla-bean",
+      "candidate": "Vanilla Bean Fragrance Oil",
+      "url": "https://lonestarcandlesupply.com/vanilla-bean",
+      "product_code": "102376",
+      "observed_price_cents": {
+        "1 oz": 329,
+        "4 oz": 899,
+        "16 oz": 2299,
+        "80 oz": 10346,
+        "400 oz": 48854
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/vanilla-bean",
+      "candidate": "Vanilla Bean Fragrance Oil 240 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/in-stock/products/vanilla-bean-fragrance-oil-240?variant=44601238913058",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 738,
+        "4 fl oz": 1509,
+        "8 fl oz": 2664,
+        "16 fl oz": 4109,
+        "32 fl oz": 7773,
+        "400 oz": 56153
+      }
+    },
+    {
+      "supplier": "wholesale-supplies-plus",
+      "scent": "/oils/white-tea",
+      "candidate": "White Tea Fragrance Oil 381 - Crafter's Choice",
+      "url": "https://www.wholesalesuppliesplus.com/collections/spring/products/white-tea-fragrance-oil-381?variant=44601035161634",
+      "product_code": "",
+      "observed_price_cents": {
+        "2 fl oz": 955,
+        "4 fl oz": 1439,
+        "8 fl oz": 2753,
+        "16 fl oz": 4716,
+        "32 fl oz": 9270,
+        "400 oz": 52149
+      }
+    },
+    {
+      "supplier": "candlescience",
+      "scent": "/oils/white-tea",
+      "candidate": "White Tea Fragrance Oil",
+      "url": "https://www.candlescience.com/fragrance/white-tea-fragrance-oil/",
+      "product_code": "",
+      "observed_price_cents": {
+        "1 oz": 349,
+        "4 oz": 1229,
+        "16 oz": 3077,
+        "80 oz": 13096,
+        "400 oz": 58924
+      }
+    }
+  ]
+}

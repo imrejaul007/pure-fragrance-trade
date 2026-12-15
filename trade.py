@@ -9,6 +9,11 @@ from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parent
+SOURCE_CHECKS=json.loads((ROOT/'data'/'source-checks.json').read_text())
+
+def accepts_quotes(shop):
+    return bool(shop) and not shop.get('source_check',{}).get('hold')
+
 def env(k,d=''):return os.getenv('PFT_'+k,d)
 def now():return int(time.time())
 def today():return datetime.now(timezone.utc).date()
@@ -133,6 +138,10 @@ def revision(db,user,kind,subject,payload):
     raw=json.dumps(payload,ensure_ascii=False)
     prior=one(db,"SELECT id FROM revisions WHERE kind=? AND subject=? AND payload=? AND state IN ('pending','published','scheduled')",kind,subject,raw)
     if prior:return prior[0]
+    if user is None and kind=='import':
+        # A scheduled inbox rescan cannot undo a reviewer decision.
+        old=one(db,"SELECT id FROM revisions WHERE kind='import' AND subject=? AND payload=? ORDER BY id DESC",subject,raw)
+        if old:return old[0]
     rid=db.execute("INSERT INTO revisions(kind,subject,payload,state,owner,created) VALUES(?,?,?,'pending',?,?)",(kind,subject,raw,user,now())).lastrowid
     log(db,user,'proposed',str(rid))
     return rid
@@ -165,6 +174,9 @@ def current(db,cat):
             shops[r['subject']].update(json.loads(r['payload']))
         else:changes[r['kind'],r['subject']]=json.loads(r['payload'])
     shops={k:v for k,v in shops.items() if v.get('status')=='active'}
+    for slug,shop in shops.items():
+        if slug in SOURCE_CHECKS:
+            shop['source_check']=SOURCE_CHECKS[slug]
     records=observations(db,cat,shops)
     by_variant={}
     for row in records:
@@ -197,6 +209,8 @@ def observations(db,cat,shops):
     visible=[]
     for x in records:
         if x['supplier'] not in shops:continue
+        if not accepts_quotes(shops[x['supplier']]) and x['status']=='available':
+            x['status']='stale'
         qty,measure=x['pack'].split(' ',1)
         x.update(name=shops[x['supplier']]['name'],currency='USD',quantity=float(qty),
             unit=measure,measurement='volume' if measure=='fl oz' else 'mass',
@@ -264,18 +278,30 @@ def tick(catfile):
                 db.execute("UPDATE revisions SET state='published',published=? WHERE id=?",(now(),row['id']))
                 log(db,row['reviewer'],'scheduled publication',str(row['id']))
                 announce(db,row,row['id'])
-            prices=current(db,cat)[1];alerts(db,prices)
+            shops,prices,_=current(db,cat)
+            alerts(db,prices)
+            seen=set()
             incoming=Path(catfile).parent/'inbox'
             if incoming.is_dir():
                 for file in incoming.glob('*.csv'):
                     shop=file.stem
-                    if file.is_symlink() or not re.fullmatch('[a-z0-9-]+',shop) or not one(cat,"SELECT slug FROM suppliers WHERE slug=? AND status='active'",shop):continue
+                    if file.is_symlink() or not re.fullmatch('[a-z0-9-]+',shop) or not accepts_quotes(shops.get(shop)):continue
+                    seen.add(shop)
                     try:
                         check(file.stat().st_size<140000)
                         payload=validate_import(file.read_text(),shop,{r[0]for r in cat.execute('SELECT path FROM scents')})
                         ref=revision(db,None,'import',shop,payload)
-                        detail='Review #'+str(ref)+(' · overdue' if file.stat().st_mtime<now()-86400 else '')
+                        status=one(db,'SELECT state FROM revisions WHERE id=?',ref)[0]
+                        oldest=min(row[4] for row in payload)
+                        detail=f'#{ref} · {status} · oldest observation {oldest}'
+                        if oldest<str(today()-timedelta(days=7)):detail+=' · stale data'
+                        if file.stat().st_mtime<now()-86400:detail+=' · overdue'
                     except (OSError,ValueError,csv.Error):detail='Invalid feed · current offers retained'
                     db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)",('Feed '+shop,detail,now()))
+            expected={r[0][5:] for r in db.execute("SELECT job FROM jobs WHERE job LIKE 'Feed %'")}
+            expected.update(filter(None, (x.strip() for x in env('EXPECTED_FEEDS').split(','))))
+            for shop in expected-seen:
+                detail='Missing feed · previous observations retained' if accepts_quotes(shops.get(shop)) else 'Review listing or feed configuration'
+                db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)",('Feed '+shop,detail,now()))
             db.execute("INSERT OR REPLACE INTO jobs VALUES('price checks',?,?)",(str(sum(x['status']=='available'for x in prices))+' current offers',now()))
         flush(db)
