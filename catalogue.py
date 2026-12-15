@@ -21,7 +21,12 @@ def oilcard(v,k,pack=''):
     shopcount=len(set(r['supplier'] for r in rows))
     s='Request a current quote'
     if rows:
-        r=rows[0];s=f"{cash(r['price_cents'])} for {r['pack']} · {r['status']} · {r['checked']}"
+        samples=[]
+        for measure in ('oz','fl oz'):
+            r=next((row for row in rows if row['unit']==measure),None)
+            if r:
+                samples.append(f"{cash(r['price_cents'])} for {r['pack']} · {r['status']} · {r['checked']}")
+        s=' / '.join(samples)
     target=k+'?'+urlencode({'size':'16','unit':'oz'}) if pack=='16 oz' else k
     return card(target,x['name'],s,x['family']+'  /  '+str(shopcount)+(' supplier' if shopcount==1 else ' suppliers'))
 def home(v):
@@ -145,18 +150,22 @@ def oils(v):
         return out+action('/compare?'+urlencode(q),'View full comparison')
     out+=v.save(p+'?'+urlencode(q))+prices(v,rows)+quote_link(item=item)
     if rows:
-        opts={str(i):v.scents[r['scent']]['name']+' · '+r['name']+' · '+r['pack']+' · '+cash(r['price_cents'])for i,r in enumerate(rows) if r['status']!='unavailable'}
+        choices={digest(json.dumps([r[k] for k in ('scent','supplier','sku','pack','checked','revision','price_cents')])):r
+                 for r in rows if r['status']!='unavailable'}
+        opts={key:' · '.join(filter(None,(v.scents[r['scent']]['name'],r['name'],r['sku'],r['pack'],cash(r['price_cents']),r['status']))) for key,r in choices.items()}
         if opts:
             out+='<details><summary>Estimate delivered cost for one pack</summary><form class="panel">'+''.join(hid(k,q[k])for k in ('size','oil','unit','state')if k in q)+select('choice','Pack',opts,q.get('choice'))+''.join(inp(k,n+' USD','number',q.get(k,''),True,'step=".01" min="0" max="9999999"')for k,n in [('shipping','Freight'),('tax','Tax and duties')])+'<button>Calculate total</button></form></details>'
+            if q.get('choice') and q['choice'] not in opts:
+                out+=sub('This pack record has changed. Choose a current record before calculating delivery.')
             if q.get('choice') in opts and all(re.fullmatch(r'[0-9]{1,7}(?:[.][0-9]{1,2})?',q.get(k,''))for k in ('shipping','tax')):
-                x=rows[int(q['choice'])]
+                x=choices[q['choice']]
                 total=x['price_cents']+sum(int(Decimal(q[k])*100)for k in ('shipping','tax'))
                 out+=sub(opts[q['choice']]+' · Estimated delivered total '+cash(total)+' · '+cash(unit(total,x['pack']))+' per '+x['pack'].split(' ',1)[1]+'. Confirm order minimums separately.')
     if item in v.scents:
         packs=sorted(set(r['pack'] for r in v.prices if r['scent']==item),key=lambda s:float(s.split()[0]))
         out+=h('Set a price alert')+sub('We check new published offers for the exact pack at or below your total USD budget. '+('Confirm by email.' if configured()else 'Email delivery is offline. Alerts remain pending.'))+v.form('subscribe',v.address()+select('pack','Exact pack',packs)+inp('price','Total pack threshold in USD','number','',True,'step=".01" min=".01"')+agree('Send me price alerts for this selection.'),'Create alert',kind='alert',item=item)
-        history=allrows(v.db,"SELECT supplier,pack,cents,date,status FROM offers JOIN revisions ON revision=id WHERE state='published' AND scent=? ORDER BY date DESC",item)
-        if history:out+=h('Published price history')+table('Supplier|Pack|USD|Date|Status',([e(r[0]),e(r[1]),cash(r[2]),e(r[3]),e(r[4])] for r in history if r[0]in v.shops))
+        history=allrows(v.db,"SELECT supplier,pack,cents,date,status,sku FROM offers JOIN revisions ON revision=id WHERE state='published' AND scent=? ORDER BY date DESC, revision DESC",item)
+        if history:out+=h('Published price history')+table('Supplier|SKU|Pack|USD|Date|Status at observation',([e(r[0]),e(r[5]),e(r[1]),cash(r[2]),e(r[3]),e(r[4])] for r in history if r[0]in v.shops))
         out+=h('Explore this family')+grid(oilcard(v,k)for k,d in v.scents.items() if d['family']==v.scents[item]['family']and k!=item)
     return out
 EXAMPLES=[
@@ -204,6 +213,24 @@ def editorial(v):
         linked=guide_links(v)
         if p=='/guides/fragrance-oil-usage-rates':
             linked+='<h2 id="how-much-fragrance-oil-per-pound-of-wax">How to calculate a quantity per pound of wax</h2>'+sub('Multiply 453.592 g of wax by the specified base percentage divided by 100. Confirm that the rate uses wax weight before applying this calculation.')+usage_reference()
+        related={
+            'what-is-ifra':'ifra-compliant-fragrance-oils',
+            'ifra-compliant-fragrance-oils':'cosmetic-grade-fragrance-oils',
+            'cosmetic-grade-fragrance-oils':'what-is-ifra',
+            'fragrance-oil-usage-rates':'fragrance-oil-per-pound-of-soap',
+            'fragrance-oil-per-pound-of-soap':'best-fragrance-oils-for-soap-making',
+            'best-fragrance-oils-for-soap-making':'how-to-make-fragrance-oil-for-soap',
+            'how-to-make-fragrance-oil-for-soap':'best-fragrance-oils-for-bath-bombs',
+            'best-fragrance-oils-for-bath-bombs':'fragrance-oil-usage-rates',
+            'how-to-choose-fragrance-oil-supplier':'where-to-buy-fragrance-oils-wholesale',
+            'where-to-buy-fragrance-oils-wholesale':'bulk-fragrance-oils',
+            'bulk-fragrance-oils':'how-to-choose-fragrance-oil-supplier',
+            'best-fragrance-oils-for-candles':'best-fragrance-oils-for-wax-melts',
+            'best-fragrance-oils-for-wax-melts':'best-fragrance-oils-for-candles',
+            'best-fragrance-oils-for-reed-diffusers':'fragrance-oils-vs-essential-oils',
+            'fragrance-oils-vs-essential-oils':'best-fragrance-oils-for-reed-diffusers'}
+        following='/guides/'+related.get(p.rsplit('/',1)[-1],'how-to-choose-fragrance-oil-supplier')
+        linked+=h('Related sourcing question')+a(following,v.titles[following])
         label='Buying guide' if p in v.published else 'Buying guide · editorial draft'
         return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
     if 'sellers'in x:

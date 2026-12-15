@@ -12,7 +12,7 @@ def forms(v):
     passwordfield=inp('password','Password · 12 characters minimum','password','',True,'minlength="12" maxlength="256"')
     mailnote=sub('Email delivery is offline. Verification and recovery require a configured sender.') if not configured() else ''
     if p=='/sign-in':
-        return v.form('login',v.address()+passwordfield,'Sign in',next=safe_path(q.get('next','/account')))+a('/register','Create an account')+' · '+a('/recover','Reset password')
+        return v.form('login',v.address()+passwordfield,'Sign in',next=safe_path(q.get('next','/account'),v.titles))+a('/register','Create an account')+' · '+a('/recover','Reset password')
     if p=='/register':return sub('Registration creates a buyer account. Suppliers can apply to claim a listing after verifying their email.')+mailnote+v.form('register',v.address()+passwordfield+agree('Save my account details and send a verification link.'),'Create account')+a('/sign-in','Sign in')
     if p=='/recover':
         if q.get('code'):return v.form('reset',passwordfield,'Set new password',code=q['code'])
@@ -140,13 +140,13 @@ def submit(v,f):
     db=v.db;op=f['op'];p=v.path;uid=v.uid
     def val(k,n=240):
         x=f.get(k,'');check(0<len(x)<=n,'Check '+k+' and try again.');return x
-    def saved():v.redirect(safe_path(p)+'?ok=1' if p in PATHS else '/account?ok=1')
+    def saved():v.redirect(safe_path(p,v.titles)+'?ok=1' if p in v.titles else '/account?ok=1')
     def metric(kind,route):
         if v.cookies.get('pft_metrics')=='yes':event(db,kind,route)
     if op=='metrics':
         check(f['choice'] in ('yes','no'));v.cookie('pft_metrics',f['choice'],31536000);saved()
     if op=='event':
-        if f.get('route')in PATHS and f.get('event')in ('supplier click','filters','compare','quote start','download','pack change','invalid form'):metric(f['event'],f['route'])
+        if f.get('route')in v.titles and f.get('event')in ('supplier click','filters','compare','quote start','download','pack change','invalid form'):metric(f['event'],f['route'])
         return ''
     if op in ('login','register','recover'):
         address=email(f['email']);u=one(db,'SELECT * FROM users WHERE email=? AND active=1',address)
@@ -154,7 +154,7 @@ def submit(v,f):
             hashed=password(f['password'],u['password'].split(':')[0] if u else None)
             check(u and hmac.compare_digest(hashed,u['password']),'Check your email and password.')
             sid=token();db.execute('DELETE FROM sessions WHERE digest=?',(digest(v.sid),))
-            db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(sid),u['id'],now()+604800));v.cookie('pft_session',sid,604800);v.cookie('pft_csrf',token(),604800);v.redirect(safe_path(f.get('next','/account')))
+            db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(sid),u['id'],now()+604800));v.cookie('pft_session',sid,604800);v.cookie('pft_csrf',token(),604800);v.redirect(safe_path(f.get('next','/account'),v.titles))
         if op=='register':
             check(f.get('consent')=='yes')
             hashed=password(f['password'])
@@ -229,7 +229,7 @@ def submit(v,f):
     if op=='verify':
         check(not v.user['verified']);confirmation(db,v.user['email'],'verify',uid);saved()
     if op=='save':
-        item=val('item',1500);check(safe_path(item)==item and item.split('?')[0] not in ('/confirm','/recover','/unsubscribe'))
+        item=val('item',1500);check(safe_path(item,v.titles)==item and item.split('?')[0] not in ('/confirm','/recover','/unsubscribe'))
         if not db.execute('DELETE FROM saved WHERE user=? AND item=?',(uid,item)).rowcount:db.execute('INSERT INTO saved VALUES(?,?)',(uid,item))
         v.redirect(item if p!='/account/saved' else p)
     if op=='settings':

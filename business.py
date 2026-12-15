@@ -61,13 +61,13 @@ def stats(v,shop):
 def anomalies(v,payload):
     flags=[]
     for scent,shop,pack,price,checked,sku,link,state in payload:
-        previous=next((x for x in v.prices if (x['scent'],x['supplier'],x['pack'])==(scent,shop,pack)),None)
+        same_pack=[x for x in v.prices if (x['scent'],x['supplier'],x['pack'])==(scent,shop,pack)]
+        previous=next((x for x in same_pack if x['sku']==sku),None)
         reason=[]
-        if not previous:reason.append('new pack or unit')
+        if not previous:reason.append('new SKU' if same_pack else 'new pack or unit')
         else:
             if abs(price-previous['price_cents'])*4>=previous['price_cents']:reason.append('price change of 25% or more')
             if previous['checked']>checked:reason.append('older than published row')
-            if previous['sku'] and previous['sku']!=sku:reason.append('SKU change')
         if state!='available':reason.append('stock unavailable')
         if checked<str(today()-timedelta(days=7)):reason.append('stale date')
         if reason:flags.append([e(sku),e(pack),e(', '.join(reason))])

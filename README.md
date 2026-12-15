@@ -1,5 +1,7 @@
 # Pure Fragrance Trade
 
+[Audit fixes, verification and launch controls](AUDIT-FIXES.md)
+
 A server-rendered fragrance directory for buyers, suppliers and reviewers. The service uses Python and two dedicated SQLite files. The brand mark and photography are local. The public deployment default is a private loopback preview.
 
 [Release coverage and outstanding decisions](RELEASE.md) · [Original task list and acceptance criteria](PLAN.md) · [New logo](web/assets/mark.png)

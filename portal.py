@@ -40,8 +40,8 @@ def agree(s):return '<label class="check"><input type="checkbox" required name="
 def stamp(n):return datetime.fromtimestamp(n,timezone.utc).strftime('%d %b %Y') if n else 'Undated'
 def parse(q):return {k:v[-1].strip() for k,v in parse_qs(q,max_num_fields=60).items()}
 def cash(n):return f'${n/100:,.2f}'
-def safe_path(v):
-    return v if urlsplit(v).path in PATHS and v.startswith('/') and not v.startswith('//') and not re.search(r'[\\\r\n]',v) else '/'
+def safe_path(v,titles=None):
+    return v if (urlsplit(v).path in PATHS or urlsplit(v).path in (titles or {})) and v.startswith('/') and not v.startswith('//') and not re.search(r'[\\\r\n]',v) else '/'
 def indexable(path):
     return path in PATHS and discovery.allowed(path,SCREENS,HOLD)
 
@@ -90,7 +90,7 @@ class RequestView:
         for k,x in self.scents.items():
             if ('taxonomy',k) in self.changes:x['description']=self.changes['taxonomy',k]['text']
         self.countries=sorted(set(i['country']for i in self.shops.values()))
-        self.families=sorted(set(x for i in self.shops.values()for x in i['scents']))
+        self.families=sorted({x for i in self.shops.values() for x in i['scents']} | {i['family'] for i in self.scents.values()})
         self.titles={**CORE,**{k:v[0]for k,v in SCREENS.items()},**{k:v['title']for k,v in EDIT.items()if k!='calculator'},
             **{'/suppliers/'+k:v['name']for k,v in self.shops.items()},**{k:v['name']+' fragrance oil'for k,v in self.scents.items()},
             **{'/scents/'+slug(x):x+' fragrance oils'for x in self.families},**{'/suppliers-in/'+slug(x):'Suppliers in '+x for x in self.countries}}
@@ -235,7 +235,16 @@ class RequestView:
             elif p=='/api/scents':out=list(self.scents.values())
             elif p=='/api/countries':out=self.countries
             elif p=='/api/families':out=self.families
-            elif p in ('/api/recipes','/api/guides'):out=[dict(path=k,**v)for k,v in EDIT.items() if k.startswith(p[4:]+'/')]
+            elif p in ('/api/recipes','/api/guides'):
+                out=[]
+                for key,item in EDIT.items():
+                    if not key.startswith(p[4:]+'/'):continue
+                    data=dict(path=key,**item)
+                    update=self.changes.get(('article',key),{})
+                    if update.get('due','')>=str(today()):
+                        data['editorial_update']=update
+                    data['search_eligible']=live() and key in self.published
+                    out.append(data)
             elif p=='/api/search':out=[{'url':k,'label':v}for k,v in self.titles.items() if (k in self.published or k in self.scents or k in EDIT) and q.get('q','').lower()in v.lower()]
             else:raise Status(404,'Unknown data source.')
             size=min(500,max(1,int(q.get('limit',500))));start=max(0,int(q.get('page',1))-1)*size

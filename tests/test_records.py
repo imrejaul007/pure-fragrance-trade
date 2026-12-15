@@ -99,3 +99,15 @@ class RecordTests(unittest.TestCase):
         client.post('/cookies','metrics',303,choice='yes')
         client.post('/events','event',route='/oils/amber',event='pack change')
         self.assertEqual(db.execute("SELECT count FROM events WHERE event='pack change'").fetchone()[0],1)
+
+    def test_delivered_cost_uses_stable_record(self):
+        import re
+        client=Client(self)
+        path='/oils/amber?size=16&unit=oz'
+        body=client.call(path).decode()
+        key=re.search(r'name="choice"><option value="([a-f0-9]+)"',body)[1]
+        result=client.call(path+'&choice='+key+'&shipping=1&tax=2')
+        self.assertIn(b'Estimated delivered total $34.47',result)
+        missing=client.call(path+'&choice=old&shipping=1&tax=2')
+        self.assertNotIn(b'Estimated delivered total',missing)
+        self.assertIn(b'record has changed',missing)

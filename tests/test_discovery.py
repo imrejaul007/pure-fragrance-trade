@@ -102,3 +102,23 @@ class DiscoveryTests(unittest.TestCase):
         cached,body=get(result['headers']['ETag'])
         self.assertTrue(cached['status'].startswith('304'))
         self.assertFalse(body)
+
+    def test_new_listing_enters_directory_without_static_page(self):
+        c=self.client
+        db=trade.connect(self.path)
+        self.addCleanup(db.close)
+        record=dict(slug='test-listing',status='active',name='Fixture Listing',city='Sample',
+                    country='Denmark',verified_at='',website='https://example.org',
+                    min_order_qty='',ships_to=[],scents=['Floral'],certifications=[],delist_reason='')
+        with db:
+            ref=trade.revision(db,None,'profile',record['slug'],record)
+            trade.review(db,ref,2,'published','fixture')
+        try:
+            for path in ('/suppliers/test-listing','/suppliers-in/denmark'):
+                self.assertIn(path.encode(),c.call('/sitemap.xml'))
+                self.assertIn(b'Fixture Listing',c.call(path))
+                self.assertNotIn('X-Robots-Tag',c.headers)
+            self.assertIn(b'Fixture Listing',c.call('/api/suppliers.csv'))
+        finally:
+            with db:trade.review(db,ref,2,'withdrawn','fixture')
+        self.assertNotIn(b'/suppliers/test-listing',c.call('/sitemap.xml'))
