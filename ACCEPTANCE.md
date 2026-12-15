@@ -31,7 +31,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 07 | Backend | Keep the dedicated SQLite catalogue for the initial read workload | Tested | [tests/test_workflows.py](tests/test_workflows.py) · Concurrency, reseeding and restored activity are exercised with synthetic users. |
 | 08 | Operations | Create isolated staging and production services, restricted database accounts, secret injection, access logging and environment-specific configuration | External | [deploy/install.sh](deploy/install.sh) · Run the isolated build on the chosen host and confirm environment separation. |
 | 09 | Engineering | Add continuous integration for schema tests, seed validation, link checks, route coverage and browser smoke tests | Tested | [deploy/check.sh](deploy/check.sh) · Build, unit checks, recovery and browser journeys run in GitHub Actions. |
-| 10 | Operations | Set up off-host encrypted backups and restore drills | External | [offsite.py](offsite.py) · Remote transport is simulated in CI. Configure an independent encrypted repository and conduct a timed restore. |
+| 10 | Operations | Set up off-host encrypted backups and restore drills | External | [offsite.py](offsite.py) · CI tests decryption with a disposable key when GnuPG is available and simulates remote transport. Configure an independent encrypted repository and conduct a timed restore. |
 | 11 | Backend | Define stable read APIs for suppliers, scents, offers and versioned datasets | Tested | [portal.py](portal.py) · JSON, CSV, scoped filters, date ranges and paginated results are covered by fixtures. |
 
 ## 2 · Unify the design and page templates
@@ -68,7 +68,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 29 | Pricing | Publish the ranking formula, tie-breaks, handling of missing taxes and shipping, and separation of sponsored slots | Tested | [tests/test_completion.py](tests/test_completion.py) · The delivered estimate binds to its source. Sponsor display leaves the price response unchanged. |
 | 30 | Backend | Schedule approved sources, with proposed daily checks for automated feeds and weekly manual review | External | [trade.py](trade.py) · Feed replays, failures and missing files are tested. Supply authorized production feeds. |
 | 31 | Editor | Describe each scent and where variants differ | Review | [editorial_review.py](editorial_review.py) · Eight held pages have distinct buying questions and individual release decisions. Require independent evidence. |
-| 32 | QA | Reconcile the homepage, search cards, product rankings, data API and CSV after a test import | Tested | [tests/test_records.py](tests/test_records.py) · Observed prices, revision replacement, withdrawal and history are tested separately. |
+| 32 | QA | Reconcile the homepage, search cards, product rankings, data API and CSV after a test import | Tested | [tests/test_records.py](tests/test_records.py) · Observed prices, revision replacement, withdrawal and history are tested separately. [Versioned exports](tests/test_release_guard.py) also compare cents and units with JSON. |
 
 ## 5 · Publish original guides, formulas and tools
 
@@ -133,7 +133,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 |---|---|---|---|---|
 | 65 | Product | Choose free and paid entitlements, currency, invoice issuer, taxes, trial, cancellation and refund rules | Decision | [commerce.py](commerce.py) · Confirm rate card, billing entity, currency, taxes, trial and cancellation terms. Charging stays disabled by default. |
 | 66 | Backend | Implement plan selection, hosted payment, verified payment events, renewal, failed-payment handling, downgrade, cancellation, refunds and downloadable invoices | External | [commerce.py](commerce.py) · Owner-only plan management, invoice access and payment reconciliation use simulated signed events. Test the provider sandbox. |
-| 67 | Frontend | Add clearly identified sponsor placement, reporting and campaign dates | Tested | [tests/test_completion.py](tests/test_completion.py) · Sponsored placement has distinct dates, a visible label and consented impression counts. Organic results remain independent. |
+| 67 | Frontend | Add clearly identified sponsor placement, reporting and campaign dates | Tested | [tests/test_completion.py](tests/test_completion.py) · Sponsored placement has distinct dates, a visible label and consented impression counts. [Paid eligibility checks](tests/test_billing.py) cover renewal failure, replay and refund holds. Organic results remain independent. |
 | 68 | Operations | Reconcile provider events with invoices and run a customer-support exercise for cancellation and refund | External | [commerce.py](commerce.py) · Compare actual invoices, refunds and cancellations to the provider ledger. Refund processing remains with the provider. |
 
 ## 11 · Optional market and commerce pilots
@@ -141,6 +141,6 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 69 | Data | Evaluate a UAE supplier-origin pilot alongside the source’s 14 countries | Review | [market.py](market.py) · Three public merchant observations inform the UAE study. Confirm pack, stock, terms and dispatch before a listing or rank. |
-| 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [market.py](market.py) · Four Arabic routes include 30 scent labels and 14 country labels. Obtain native review before public search release. |
+| 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [market.py](market.py) · 121 Arabic routes include 61 supplier, 14 country, 10 family and 30 oil detail pages plus six entry points. Obtain native review before public search release. |
 | 71 | Product | Use waitlist evidence to decide whether any of the eight concepts should become sellable SKUs | Decision | [workspace.py](workspace.py) · Use confirmed waitlist counts in staff reports. Product ownership, costing and retail eligibility remain undecided. |
 | 72 | Engineering | If retail is approved, estimate a separate release for stock, cart, checkout, payment, dispatch, tracking, cancellations, refunds and support | Decision | [RELEASE.md](RELEASE.md) · Retail is conditional on approval. No live cart or order acceptance is enabled. |

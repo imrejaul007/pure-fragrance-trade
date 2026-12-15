@@ -17,7 +17,7 @@
 | 8 · Discovery | Origin-gated indexing, canonical URLs, schema, XML, noindex controls, dated policy releases, review queues, trust pages and optional aggregate counts | Production crawl, individual decisions on eight held oils, policy approval, Search Console and real market reports. No external pixels activated |
 | 9 · Release | Test suite, release identifier, loopback checks, service definitions and recovery scripts | DNS, TLS, external uptime checks, monitored rollback, five consenting buyers and three supplier participants, 24-hour, seven-day and 30-day reviews |
 | 10 · Supplier plans | Owner-only hosted billing, invoice access, paid export controls, event reconciliation, sponsor dates and consented impressions | Commercial terms and provider configuration, invoice, entitlement, payment, refund, downgrade, tax and reconciliation exercises. Live charging disabled |
-| 11 · Market pilots | English directory, four Arabic RTL pilot routes, three UAE merchant observations and confirmed interest reporting | Native Arabic review, full translation, verified UAE sellers, AED packs, dispatch evidence and demand review. No purchase, fulfilment or returns system is enabled |
+| 11 · Market pilots | English directory, 121 Arabic RTL pilot routes, three UAE merchant observations and confirmed interest reporting | Native Arabic review, full translation, verified UAE sellers, AED packs, dispatch evidence and demand review. No purchase, fulfilment or returns system is enabled |
 
 ## Verification
 
