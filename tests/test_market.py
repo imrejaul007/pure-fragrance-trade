@@ -72,3 +72,20 @@ class Market(unittest.TestCase):
         self.assertIn(b'/oils/amber?unit=oz&amp;size=16',body)
         self.assertIn(b'/ar/oils/amber?unit=oz&amp;size=16',self.client.call('/oils/amber?unit=oz&size=16'))
         self.assertIn(b'/suppliers?ships=UAE&amp;proof=Dated',self.client.call('/ar/suppliers?ships=UAE&proof=Dated'))
+
+    def test_local_guidance_and_record_links(self):
+        import arabic_buying
+        import trade
+        from html import escape
+        self.assertEqual(set(market.NAMES),set(arabic_buying.OILS))
+        self.assertEqual(len(set(arabic_buying.OILS.values())),30)
+        self.assertEqual(set(market.FAMILIES),set(arabic_buying.FAMILIES))
+        for key,brief in arabic_buying.OILS.items():
+            body=self.client.call('/ar/oils/'+key).decode()
+            self.assertIn(brief,body)
+            self.assertIn('href="/ar/scents/',body)
+            self.assertIn('عدد العروض الحالية 0',body)
+        for family,brief in arabic_buying.FAMILIES.items():
+            self.assertIn(brief,self.client.call('/ar/scents/'+family.lower()).decode())
+        for key,source in trade.SOURCE_CHECKS.items():
+            self.assertIn(escape(source['url']),self.client.call('/ar/suppliers/'+key).decode())
