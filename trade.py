@@ -196,7 +196,9 @@ def current(db,cat):
             shops.setdefault(key,{}).update(payload)
         else:changes[r['kind'],r['subject']]=json.loads(r['payload'])
     shops={k:v for k,v in shops.items() if v.get('status')=='active'}
+    from supplier_terms import minimum
     for slug,shop in shops.items():
+        shop.update(minimum(shop.get('min_order_qty')))
         if slug in SOURCE_CHECKS:
             shop['source_check']=SOURCE_CHECKS[slug]
     records=observations(db,cat,shops)
@@ -385,6 +387,7 @@ def tick(catfile):
 
 def filtered_shops(shops,filters):
     filters={k:v.strip() for k,v in filters.items() if v}
+    from supplier_terms import matches
     cutoff=filters.get('since','')
     if cutoff:cutoff=date.fromisoformat(cutoff).isoformat()
     proof=filters.get('proof','')
@@ -393,7 +396,8 @@ def filtered_shops(shops,filters):
         if filters.get('country') and destination(s['country'])!=destination(filters['country']):continue
         if filters.get('family') and filters['family'].casefold() not in [f.casefold() for f in s['scents']]:continue
         if not ships_to(s,filters.get('ships','')):continue
-        text={'name':s['name']+' '+(s.get('legal_name') or '')+' '+(s.get('aliases') or ''),'moq':s['min_order_qty'],'use':s.get('applications')}
+        if filters.get('moq') and not matches(s,filters['moq']):continue
+        text={'name':s['name']+' '+(s.get('legal_name') or '')+' '+(s.get('aliases') or ''),'use':s.get('applications')}
         if any(filters.get(field,'').casefold() not in (value or '').casefold() for field,value in text.items()):continue
         if (s.get('verified_at') or '')<cutoff:continue
         if proof and not {'Source linked':s.get('source_check'),'Enquiries paused':not accepts_quotes(s),

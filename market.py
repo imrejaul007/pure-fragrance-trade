@@ -161,6 +161,14 @@ def render(v):
             ['وجهات الشحن المعلنة',e('، '.join(COUNTRIES.get(c,'حول العالم' if c=='Worldwide' else c) for c in s['ships_to']) or 'غير محددة')],
             ['آخر مراجعة للسجّل',e(s['verified_at'] or 'لم يسجل تاريخ')],
             ['العائلات العطرية',e('، '.join(FAMILIES.get(f,f) for f in s['scents']) or 'غير محددة')]])
+        from supplier_terms import brief
+        out+=sub(brief(s,ar=True))
+        if s.get('dispatch'):out+=sub('مكان الإرسال · '+s['dispatch'])
+        if s.get('samples'):out+=sub('العينات · '+s['samples'])
+        if s.get('applications'):out+=sub('الاستخدامات · '+s['applications'])
+        if s.get('source_check'):
+            source=s['source_check']
+            out+=a(source['url'],'مصدر المراجعة · '+source['date'])
         out+=sub('بلد المورد لا يحدد وجهة التوصيل. تواصل معه للتأكد من الشحن إلى مدينتك.')
         if not accepts_quotes(s):return out+tag('طلبات التواصل متوقفة مؤقتاً')
         return out+a(s['website'],'زيارة موقع المورد')+' · '+a('/ar/request-quote?shop='+key,'طلب عرض سعر')

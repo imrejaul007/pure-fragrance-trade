@@ -59,3 +59,27 @@ class GuideEvidence(unittest.TestCase):
             self.assertEqual(html.count('data-share='),len(row['parts']))
         for parts in (['A 50%','B 49%'],['A 30g','B 70%']):
             with self.assertRaises(ValueError):studies.review('/recipes/rose-oud-perfume',parts)
+
+    def test_minimum_scope_and_translated_evidence(self):
+        from supplier_terms import minimum,matches
+        import io,csv
+        self.assertEqual(minimum('1 kg'),minimum('1000g'))
+        self.assertEqual(minimum('0.1 L'),minimum('100 ml'))
+        self.assertNotEqual(minimum('10ml'),minimum('10g'))
+        self.assertFalse(matches({'min_order_qty':'110ml'},'10ml'))
+        for raw in ('','0g','1 oz','No minimum order value','10ml sample, 100ml standard','5–25 kg'):
+            self.assertIsNone(minimum(raw)['minimum_quantity'])
+        shops=json.loads(self.client.call('/api/suppliers'))
+        rows={s['slug']:s for s in csv.DictReader(io.StringIO(self.client.call('/api/suppliers.csv').decode()))}
+        self.assertEqual(len(shops),61)
+        for shop in shops:
+            record=rows[shop['slug']]
+            for field in ('min_order_qty','minimum_type','minimum_unit','minimum_quantity'):
+                self.assertEqual(record[field],shop[field] or '')
+            for prefix in ('','/ar'):
+                html=unescape(self.client.call(prefix+'/suppliers/'+shop['slug']).decode())
+                self.assertIn(shop['source_check']['url'],html)
+                self.assertIn(shop['min_order_qty'],html)
+        kg=json.loads(self.client.call('/api/suppliers?moq=1000+g'))
+        self.assertTrue(kg)
+        self.assertTrue(all(x['min_order_qty']=='1 kg' for x in kg))

@@ -47,7 +47,16 @@ def directory(v):
         offers=[x for x in v.prices if x['supplier']==k]
         where=', '.join(filter(None,[s['city'],s['country']]))
         v.desc=f"{s['name']} in {where}. Minimum — {minimum}. Profile date — {s['verified_at'] or 'unknown'}. Confirm dispatch before ordering."
-        out=tag('Profile date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
+        from supplier_terms import brief
+        out=tag('Profile date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])
+        out+=sub('Listed scent families · '+(', '.join(s['scents']) or 'Unknown'))
+        out+=sub('Published minimum · '+minimum)+sub(brief(s))
+        if s['minimum_unit']:
+            out+=sub('Comparable quantity · '+s['minimum_quantity']+' '+s['minimum_unit']+'. Confirm whether this is a sample or trade pack.')
+        if offers:
+            out+=sub(f"{len(offers)} pack records across {len({o['scent'] for o in offers})} scents. Current offers · {sum(o['current'] for o in offers)}.")
+        else:
+            out+=sub('No comparable pack is recorded. Ask for the quantity, currency and delivery terms together.')
         out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
         out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Samples',e(s.get('samples')or 'Unknown')],['Dispatch point',e(s.get('dispatch')or 'Unknown')],['Applications',e(s.get('applications')or 'Ask for product-specific evidence')],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
         if s.get('legal_name'):out+=sub('Legal name · '+s['legal_name'])
