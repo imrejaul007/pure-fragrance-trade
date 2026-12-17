@@ -93,7 +93,7 @@ def metadata(v,brand):
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}
-        approval=v.changes.get(('article',v.path),{})
+        approval=v.articles.get(v.path,{})
         if approval.get('byline') and approval.get('release'):
             entity['author']={'@type':'Person','name':approval['byline']}
             entity['dateModified']=approval['release']

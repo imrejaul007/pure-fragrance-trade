@@ -345,7 +345,15 @@ def tick(catfile):
             db.execute("UPDATE outbox SET state='expired',body='' WHERE subject='Review a proposed supplier' AND state IN ('queued','failed','held') AND created<=?",(now()-86400,))
             db.execute('DELETE FROM sessions WHERE expires<=?',(now(),))
             db.execute('DELETE FROM limits WHERE window<?',(now()//600-2,))
-            for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled'",str(today())):
+            for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled' ORDER BY release_on,id",str(today())):
+                article=json.loads(row['payload'])
+                if article['release']>str(today()):continue
+                if article['due']<str(today()) or one(db,'''SELECT 1 FROM revisions WHERE kind='article'
+                        AND subject=? AND state='published' AND id>?''',row['subject'],row['id']):
+                    db.execute("UPDATE revisions SET state='withdrawn',reason=? WHERE id=?",
+                               ('Scheduled review expired or was superseded before release',row['id']))
+                    log(db,row['reviewer'],'skipped scheduled publication',str(row['id']))
+                    continue
                 db.execute("UPDATE revisions SET state='published',published=? WHERE id=?",(now(),row['id']))
                 log(db,row['reviewer'],'scheduled publication',str(row['id']))
                 announce(db,row,row['id'])

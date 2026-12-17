@@ -11,7 +11,7 @@ BRAND='Pure Fragrance Trade'
 def load(k):return json.loads((ROOT/'data'/(k+'.json')).read_text())
 EDIT=load('editorial')
 SCREENS=load('screens')
-CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
+CORE={'/faq':'Fragrance oil buying FAQ','/research':'Fragrance oil sourcing research','/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
 PATHS.add('/ar/request-quote')
 PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
@@ -105,15 +105,18 @@ class RequestView:
         self.published={k for k in self.titles if discovery.allowed(k,SCREENS,HOLD)}
         for slug_key,shop in self.shops.items():
             if not accepts_quotes(shop):self.published.discard('/suppliers/'+slug_key)
+        self.articles={}
         for (kind,k),item in self.changes.items():
             if kind=='release' and k in editorial_review.TARGETS:
                 if editorial_review.active(item):self.published.add(k)
                 else:self.published.discard(k)
-            if kind=='article' and k.startswith('/guides/') and k in self.titles:
-                if item.get('byline') and item.get('release','')<=str(today())<=item.get('due',''):
-                    self.published.add(k)
-                else:
-                    self.published.discard(k)
+            if kind=='article' and k in EDIT:
+                valid=(item.get('byline') and item.get('evidence') and item.get('release')
+                       and item['release']<=str(today())<=item.get('due',''))
+                if valid:self.articles[k]=item
+                if k.startswith('/guides/'):
+                    if valid:self.published.add(k)
+                    else:self.published.discard(k)
         self.listing={
             '/scents':['/scents/'+slug(x) for x in self.families],
             '/suppliers-in':['/suppliers-in/'+slug(x) for x in self.countries],
@@ -124,6 +127,13 @@ class RequestView:
         for path,title in self.titles.items():
             if path not in self.published and path not in self.scents and path not in EDIT:continue
             terms=[title,path.replace('-',' '),path]
+            if path=='/faq':
+                from research import QUESTIONS
+                terms.extend(q+' '+answer for _,q,answer,_ in QUESTIONS)
+            if path.startswith('/guides/'):
+                from catalogue import GUIDES
+                terms.extend([EDIT[path]['summary'],*GUIDES[path]])
+                if path in self.articles:terms.append(self.articles[path]['text'])
             if path in self.scents:terms.append(self.scents[path]['family'])
             if path.startswith('/suppliers/'):
                 shop=self.shops.get(path.split('/')[-1])
@@ -140,7 +150,7 @@ class RequestView:
         nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
         links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
         top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
-        foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
+        foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/research','/faq','/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
         desc=discovery.description(self)
         meta=discovery.metadata(self,BRAND)
@@ -170,8 +180,8 @@ class RequestView:
             body=workspace(self)
         else:body=public_page(self)
         if body is None:raise Status(404,'The page was not found. Search the directory or return home.')
-        if ('article',p)in self.changes and self.changes['article',p].get('due','')>=str(today()):
-            update=self.changes['article',p]
+        if p in self.articles:
+            update=self.articles[p]
             self.desc=update.get('description') or self.desc
             body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body
         decision=self.changes.get(('release',p),{})
@@ -296,9 +306,14 @@ class RequestView:
                 for key,item in EDIT.items():
                     if not key.startswith(p[4:]+'/'):continue
                     data=dict(path=key,**item)
-                    update=self.changes.get(('article',key),{})
-                    if update.get('due','')>=str(today()):
-                        data['editorial_update']=update
+                    if key in self.articles:
+                        data['editorial_update']=self.articles[key]
+                    if key.startswith('/guides/'):
+                        from catalogue import GUIDES
+                        example,question,answer=GUIDES[key]
+                        data.update(example=example,question=question,answer=answer,
+                                    review_state='reviewed' if key in self.articles else
+                                    'approved' if key in self.published else 'held')
                     data['search_eligible']=live() and key in self.published
                     out.append(data)
             elif p=='/api/search':out=[{'url':k,'label':self.titles[k]} for k in self.matches(q.get('q',''))]

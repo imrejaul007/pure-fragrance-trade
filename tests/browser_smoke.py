@@ -11,7 +11,7 @@ with sync_playwright() as t:
     page=b.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
-    for p in ['/','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
+    for p in ['/','/research','/faq','/guides/bulk-fragrance-oils','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
         print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):
@@ -31,6 +31,14 @@ with sync_playwright() as t:
             assert page.locator('tbody tr').count()==22
             assert page.locator('.scroll').first.get_attribute('tabindex')=='0'
             assert page.locator('.tools a').first.get_attribute('href')=='/oils/lavender'
+        if p=='/faq':
+            page.fill('main input[name=q]','16 fl oz')
+            page.get_by_role('button',name='Find answers').click()
+            assert page.locator('main section').count()==1
+            page.locator('main .tabs a').first.click()
+            assert page.url.endswith('#units')
+        if p=='/research':
+            assert page.locator('main tbody tr').count()==14
         if p=='/suppliers/bitter-creek':
             assert 'Direct enquiries paused' in page.inner_text('main')
             assert not page.locator('a[href*="request-quote?shop=bitter-creek"]').count()

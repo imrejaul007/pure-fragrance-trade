@@ -148,8 +148,9 @@ class Workflows(unittest.TestCase):
         c.post('/admin/content','review',422,ref=ref,decision='published',reason='Self')
         a.post('/admin/content','review',303,ref=ref,decision='published',reason='test')
         self.assertNotIn(b'Test editorial change',c.call(guide))
-        self.db.execute('UPDATE publication SET release_on=? WHERE revision=?',(str(today()),ref));self.db.commit()
-        tick(app.DB)
-        self.assertIn(b'Test editorial change',c.call(guide))
+        tomorrow=today()+timedelta(days=1)
+        with patch('trade.today',return_value=tomorrow),patch('portal.today',return_value=tomorrow):
+            tick(app.DB)
+            self.assertIn(b'Test editorial change',c.call(guide))
         a.post('/admin/content','review',303,ref=ref,decision='withdrawn',reason='test')
         self.assertNotIn(b'Test editorial change',c.call(guide))

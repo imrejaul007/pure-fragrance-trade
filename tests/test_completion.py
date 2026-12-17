@@ -250,3 +250,47 @@ class Completion(unittest.TestCase):
         for raw in ('secret','PrivateBuyer','unknowncity'):
             self.assertNotIn(raw,str(records))
             self.assertFalse(one(self.db,"SELECT 1 FROM events WHERE route LIKE ? OR event LIKE ?",'%'+raw+'%','%'+raw+'%'))
+
+    def test_public_answers_follow_editorial_decisions(self):
+        import trade
+        from catalogue import GUIDES
+        guide='/guides/bulk-fragrance-oils'
+        example,question,answer=GUIDES[guide]
+        self.assertIn('drum',example)
+        self.assertNotIn(question.encode(),self.guest.call('/faq'))
+        self.assertIn(b'No current pack offers',self.guest.call('/research'))
+        self.assertIn(b'61 listed suppliers across 14 countries',self.guest.call('/research'))
+        self.assertIn(b'1 result',self.guest.call('/faq?q=16+fl+oz'))
+        self.assertIn('noindex',self.guest.headers['X-Robots-Tag'])
+        self.assertNotIn(b'<script>alert',self.guest.call('/faq?q=%3Cscript%3Ealert'))
+        data=dict(text='Evaluate landed cost after packaging',byline='Test editor',
+                  evidence='https://example.org/terms',release=str(today()),due=str(today()+timedelta(days=1)))
+        with self.db:
+            ref=trade.revision(self.db,1,'article',guide,data)
+            trade.review(self.db,ref,2,'published','Test')
+        def record():
+            return next(r for r in json.loads(self.guest.call('/api/guides')) if r['path']==guide)
+        self.assertEqual(record()['editorial_update'],data)
+        self.assertEqual(record()['answer'],answer)
+        self.assertIn(question.encode(),self.guest.call('/faq'))
+        self.assertIn(guide.encode(),self.guest.call('/api/search?q=landed+cost+after+packaging'))
+        with patch('portal.today',return_value=today()+timedelta(days=2)):
+            self.assertNotIn(question.encode(),self.guest.call('/faq'))
+            self.assertNotIn('editorial_update',record())
+            self.assertNotIn(guide.encode(),self.guest.call('/sitemap.xml'))
+            self.assertNotIn(data['text'].encode(),self.guest.call(guide))
+        with self.db:trade.review(self.db,ref,2,'withdrawn','Fixture')
+        self.assertEqual(record()['review_state'],'held')
+
+    def test_missed_publication_window_does_not_notify(self):
+        import trade
+        guide='/guides/bulk-fragrance-oils'
+        data=dict(text='Delayed article',byline='Fixture',evidence='https://example.org/ref',
+                  release=str(today()+timedelta(days=1)),due=str(today()+timedelta(days=2)))
+        with self.db:
+            ref=trade.revision(self.db,1,'article',guide,data)
+            trade.review(self.db,ref,2,'published','Test')
+        with patch('trade.today',return_value=today()+timedelta(days=3)),patch('trade.announce') as notify:
+            trade.tick(directory.DB)
+            notify.assert_not_called()
+        self.assertEqual(one(self.db,'SELECT state FROM revisions WHERE id=?',ref)[0],'withdrawn')

@@ -200,23 +200,26 @@ def oils(v):
         if history:out+=h('Published price history')+table('Supplier|SKU|Pack|USD|Date|Status at observation',([e(r[0]),e(r[5]),e(r[1]),cash(r[2]),e(r[3]),e(r[4])] for r in history if r[0]in v.shops))
         out+=h('Explore this family')+grid(oilcard(v,k)for k,d in v.scents.items() if d['family']==v.scents[item]['family']and k!=item)
     return out
-EXAMPLES=[
-('A quote says R-07B but the certificate covers R-07A. Hold the order and ask for the matching revision.','Does the name identify the formula?','No. Match both the code and revision.'),
-('A pound of oils is about 453.6 g. A hypothetical 9 g fragrance addition is 1.98% of that oil weight. The finished bar has a different denominator.','Can I use the mould volume?','Weigh the actual ingredients for the basis stated on the reference.'),
-('A $332.80 drum of 400 oz costs $0.83 per oz rounded. A $20.37 bottle of 16 oz costs $1.27 per oz. For a 12 oz trial the bottle saves $312.43 up front.','Is the drum always cheaper?','Include freight, storage, shelf life and expected waste before choosing a tier.'),
-('A supplier offers a body wash grade. Your brief says leave-on cream. Ask for the second application explicitly and keep the decision pending.','Does a cosmetic label cover every product?','Request evidence against your exact intended use.'),
-('Two 1 kg quotes cost $80 and $90. Freight is $23 and $5 respectively. Before taxes the second order costs $8 less.','Can a low minimum hide a higher spend?','Check the total basket minimum as well as the minimum per SKU.'),
-('Record trial A against its unscented control. If only the scented bar changes colour, repeat with the same base and a second lot before committing.','What makes a comparison useful?','Change one variable and record the base, lot, dates and observed result.'),
-('An older certificate has the correct code. Ask the maker to confirm that it covers the current shipment and file the response with the order.','What if the use row is missing?','Keep the request open until the manufacturer resolves it.'),
-('Two diffuser samples have similar opening notes. Compare dated observations with the same vessel and reed specification before choosing.','Can I rely on a candle review?','Request a test in the chosen diffuser system.'),
-('Compare two supplier samples against an unscented control. Record changes to dry appearance and packaging after storage.','Does a strong bottle scent predict the result?','Request observations for the intended bath product.'),
-('A blend performs well on day one but fades earlier than a second sample. Include the number of sessions in the buying brief.','Which supplier should I shortlist?','Prioritize repeatable results for the selected wax and warmer.'),
-('Log fragrance code and cure date on two trial bars. Compare the same age at review so fresh and mature samples are not confused.','What if the supplier reports discolouration?','Ask for photos and the base specification before setting a colour target.'),
-('A supplier reports strong performance in paraffin. A soy candle brief needs its own records for wax, vessel and wick.','Can I compare different jars directly?','Standardize the vessel and ask for a documented test report.'),
-('Supplier A offers a smaller sample. Supplier B can repeat the batch and documents changes. Score repeatability separately from sample cost.','What should I keep on file?','Save the dated quote, SKU, delivery terms, test outcome and document revision.'),
-('At a hypothetical 8%, 500 g of starting wax takes 40 g of oil. A 500 g finished total at 8% contains 460 g of base and 40 g of oil.','Which percentage belongs in my sheet?','Write the denominator beside every figure before comparing.'),
-('A buyer wants a named botanical origin but receives a jasmine-style accord quote. Request identity, extraction and lot evidence before treating it as an extract.','Can I substitute by scent name?','Treat a change of material as a new sourcing and assessment decision.')]
-GUIDES=dict(zip([k for k in EDIT if k.startswith('/guides/')],EXAMPLES,strict=True))
+GUIDES={
+    '/guides/what-is-ifra': ('A quote says R-07B but the certificate covers R-07A. Hold the order and ask for the matching revision.','Does the name identify the formula?','No. Match both the code and revision.'),
+    '/guides/fragrance-oil-per-pound-of-soap': ('A pound of oils is about 453.6 g. A hypothetical 9 g fragrance addition is 1.98% of that oil weight. The finished bar has a different denominator.','Can I use the mould volume?','Weigh the actual ingredients for the basis stated on the reference.'),
+    '/guides/bulk-fragrance-oils': ('A $332.80 drum of 400 oz costs $0.83 per oz rounded. A $20.37 bottle of 16 oz costs $1.27 per oz. For a 12 oz trial the bottle saves $312.43 up front.','Is the drum always cheaper?','Include freight, storage, shelf life and expected waste before choosing a tier.'),
+    '/guides/cosmetic-grade-fragrance-oils': ('A supplier offers a body wash grade. Your brief says leave-on cream. Ask for the second application explicitly and keep the decision pending.','Does a cosmetic label cover every product?','Request evidence against your exact intended use.'),
+    '/guides/where-to-buy-fragrance-oils-wholesale': ('Two 1 kg quotes cost $80 and $90. Freight is $23 and $5 respectively. Before taxes the second order costs $8 less.','Can a low minimum hide a higher spend?','Check the total basket minimum as well as the minimum per SKU.'),
+    '/guides/how-to-make-fragrance-oil-for-soap': ('Record trial A against its unscented control. If only the scented bar changes colour, repeat with the same base and a second lot before committing.','What makes a comparison useful?','Change one variable and record the base, lot, dates and observed result.'),
+    '/guides/ifra-compliant-fragrance-oils': ('An older certificate has the correct code. Ask the maker to confirm that it covers the current shipment and file the response with the order.','What if the use row is missing?','Keep the request open until the manufacturer resolves it.'),
+    '/guides/best-fragrance-oils-for-reed-diffusers': ('Two diffuser samples have similar opening notes. Compare dated observations with the same vessel and reed specification before choosing.','Can I rely on a candle review?','Request a test in the chosen diffuser system.'),
+    '/guides/best-fragrance-oils-for-bath-bombs': ('Compare two supplier samples against an unscented control. Record changes to dry appearance and packaging after storage.','Does a strong bottle scent predict the result?','Request observations for the intended bath product.'),
+    '/guides/best-fragrance-oils-for-wax-melts': ('A blend performs well on day one but fades earlier than a second sample. Include the number of sessions in the buying brief.','Which supplier should I shortlist?','Prioritize repeatable results for the selected wax and warmer.'),
+    '/guides/best-fragrance-oils-for-soap-making': ('Log fragrance code and cure date on two trial bars. Compare the same age at review so fresh and mature samples are not confused.','What if the supplier reports discolouration?','Ask for photos and the base specification before setting a colour target.'),
+    '/guides/best-fragrance-oils-for-candles': ('A supplier reports strong performance in paraffin. A soy candle brief needs its own records for wax, vessel and wick.','Can I compare different jars directly?','Standardize the vessel and ask for a documented test report.'),
+    '/guides/how-to-choose-fragrance-oil-supplier': ('Supplier A offers a smaller sample. Supplier B can repeat the batch and documents changes. Score repeatability separately from sample cost.','What should I keep on file?','Save the dated quote, SKU, delivery terms, test outcome and document revision.'),
+    '/guides/fragrance-oil-usage-rates': ('At a hypothetical 8%, 500 g of starting wax takes 40 g of oil. A 500 g finished total at 8% contains 460 g of base and 40 g of oil.','Which percentage belongs in my sheet?','Write the denominator beside every figure before comparing.'),
+    '/guides/fragrance-oils-vs-essential-oils': ('A buyer wants a named botanical origin but receives a jasmine-style accord quote. Request identity, extraction and lot evidence before treating it as an extract.','Can I substitute by scent name?','Treat a change of material as a new sourcing and assessment decision.'),
+}
+if set(GUIDES)!={k for k in EDIT if k.startswith('/guides/')}:
+    raise ValueError('Every guide needs its own example and question')
+
 def guide_links(v):
     if v.path in ('/guides/bulk-fragrance-oils','/guides/where-to-buy-fragrance-oils-wholesale','/guides/how-to-choose-fragrance-oil-supplier'):
         candidates=[(k,x) for k,x in v.shops.items() if accepts_quotes(x) and x['country']=='India' and x['min_order_qty']]
@@ -238,6 +241,7 @@ def editorial(v):
     p=v.path
     if p in ('/guides','/recipes','/shop'):
         out=sub({'/guides':'Practical answers for sourcing, sampling and buying fragrance oils.','/recipes':'Ten concentrate studies by weight. These are exploratory scent profiles with no finished-use approval.','/shop':'Eight proposed products and a separate seller comparison. Interest lists do not place orders.'}[p])
+        if p=='/guides':out+=a('/faq','Search buyer questions')+' · '+a('/research','Check the evidence by country')
         return out+grid('<div>'+card(k,x['title'],x.get('summary')or ' · '.join(x.get('spec',x.get('parts',[]))[:3])or 'Seven seller records',{'/recipes':'Concentrate','/shop':'Research','/guides':'Buying guide'}[p])+'</div>'for k,x in EDIT.items()if k.startswith(p+'/'))
     x=EDIT[p]
     if p in GUIDES:
@@ -267,7 +271,7 @@ def editorial(v):
         if approval and approval.get('due','')<str(today()):
             linked+=sub('The review date has passed. This page is awaiting another editorial check.')
         label='Buying guide' if p in v.published else 'Buying guide · editorial draft'
-        return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
+        return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+a('/faq','More buying questions')+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
     if 'sellers'in x:
         return sub('Historical seller descriptions and USD per ml, before delivery. Check the latest ingredients, price and shipping directly.')+table('Seller|Product|Size|Price|USD/ml|Format|US delivery',([e(z['name']),a(z['url'],z['product']),e(z['fields'].get('Size','')),e(z['fields'].get('Price','')),e(z['unit']),e(z['fields'].get('Format','')),e(z['fields'].get('US shipping',''))]for z in x['sellers']))
     if 'spec'in x:
@@ -325,6 +329,9 @@ POLICIES={
 def public_page(v):
     p=v.path;q=v.q
     if p=='/':return home(v)
+    if p in ('/research','/faq'):
+        from research import research,faq
+        return research(v) if p=='/research' else faq(v)
     if p in POLICIES:
         x,y,z=POLICIES[p]
         decision=v.changes.get(('release',p),{})
