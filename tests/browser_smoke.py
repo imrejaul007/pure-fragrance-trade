@@ -84,6 +84,29 @@ with sync_playwright() as t:
  assert page.evaluate("document.activeElement.getAttribute('href')")== '#main'
  page.keyboard.press('Enter')
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ # Test the accessibility tree and reduced CSS viewport at 200% and 400% equivalents.
+ ax=page.context.new_cdp_session(page)
+ ax.send('Accessibility.enable')
+ for scale in (2,4):
+    page.set_viewport_size(dict(width=1280//scale,height=1000//scale))
+    for path in ('/request-quote','/ar/request-quote','/research','/ar/research','/oils/amber?size=16&unit=oz'):
+        go(path)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(path,scale)
+        nodes=ax.send('Accessibility.getFullAXTree')['nodes']
+        roles=[(n['role']['value'],n.get('name',{}).get('value','')) for n in nodes if not n.get('ignored')]
+        assert sum(role=='main' for role,_ in roles)==1,path
+        assert any(role=='heading' and label for role,label in roles),path
+        if 'request-quote' in path:
+            for role in ('textbox','spinbutton','combobox','checkbox','button'):
+                names=[label for kind,label in roles if kind==role]
+                assert names and all(names),(path,role,names)
+            page.keyboard.press('Tab')
+            assert page.evaluate("document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle!=='none'")
+        else:
+            regions=[label for role,label in roles if role=='region']
+            assert regions and all(regions),(path,regions)
+ ax.detach()
+ print('Named controls, focus and narrow reflow checks passed')
  context=b.new_context(java_script_enabled=False,viewport={'width':390,'height':844})
  plain=context.new_page()
  plain.goto("http://127.0.0.1:8133/suppliers?country=India&family=Floral")

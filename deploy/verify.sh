@@ -30,7 +30,7 @@ def get(path):
         assert response.status==200
         return response.read()
 health=json.loads(get('/healthz'))
-assert health['operations']>=6 and health['prices']>=499 and health['scents']>=30
+assert health['operations']>=7 and health['prices']>=499 and health['scents']>=30
 assert 'طلب عرض سعر' in get('/ar/request-quote').decode()
 assert 'تعديل الطلب' not in get('/ar/request-quote').decode()
 assert get('/ar/suppliers').decode().find('dir="rtl"')>=0

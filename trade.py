@@ -61,8 +61,8 @@ def init(cat):
                 db.execute('CREATE TABLE offers('+statement)
                 db.execute('INSERT INTO offers SELECT * FROM offers_v1')
                 db.execute('DROP TABLE offers_v1')
-            if db.execute('PRAGMA user_version').fetchone()[0]<6:
-                db.execute('PRAGMA user_version=6')
+            if db.execute('PRAGMA user_version').fetchone()[0]<7:
+                db.execute('PRAGMA user_version=7')
     file.chmod(0o600)
 def one(db,q,*args):return db.execute(q,args).fetchone()
 def allrows(db,q,*args):return db.execute(q,args).fetchall()
@@ -168,6 +168,9 @@ def review(db,rid,actor,decision,reason):
     if decision=='published':
         check(r['owner']!=actor,'A different reviewer must approve this change.')
         if r['kind']=='article':
+            if one(db,'SELECT 1 FROM editorial_work WHERE revision=?',rid):
+                from editorial_desk import signed
+                check(signed(db,r),'A technical check is missing or expired.')
             release=json.loads(r['payload']).get('release','')
             if release>str(today()):
                 db.execute('INSERT INTO publication VALUES(?,?)',(rid,release))
@@ -345,10 +348,13 @@ def tick(catfile):
             for row in allrows(db,"SELECT * FROM publication JOIN revisions ON id=revision WHERE release_on<=? AND state='scheduled' ORDER BY release_on,id",str(today())):
                 article=json.loads(row['payload'])
                 if article['release']>str(today()):continue
-                if article['due']<str(today()) or one(db,'''SELECT 1 FROM revisions WHERE kind='article'
+                from editorial_desk import signed
+                invalid=one(db,'SELECT 1 FROM editorial_work WHERE revision=?',row['id']) and (
+                    not signed(db,row) or not one(db,"SELECT 1 FROM users WHERE active AND verified AND role IN ('reviewer','admin') AND id=?",row['reviewer']))
+                if invalid or article['due']<str(today()) or one(db,'''SELECT 1 FROM revisions WHERE kind='article'
                         AND subject=? AND state='published' AND id>?''',row['subject'],row['id']):
                     db.execute("UPDATE revisions SET state='withdrawn',reason=? WHERE id=?",
-                               ('Scheduled review expired or was superseded before release',row['id']))
+                               ('Review access changed before release' if invalid else 'Scheduled review expired or was superseded before release',row['id']))
                     log(db,row['reviewer'],'skipped scheduled publication',str(row['id']))
                     continue
                 db.execute("UPDATE revisions SET state='published',published=? WHERE id=?",(now(),row['id']))

@@ -67,6 +67,9 @@ fi
 runuser -u "$service" -- env -i PATH="$release/venv/bin:$PATH" bash deploy/rehearse.sh "$source_dir"
 old=''
 if [[ -L "$root/current" ]]; then old=$(readlink -e "$root/current"); fi
+if [[ -n $old && -f $old/operations.sql ]]; then
+  runuser -u "$service" -- env -i PATH="$release/venv/bin:$PATH" bash deploy/rollback-drill.sh "$old"
+fi
 backup=$(mktemp -d "$root/backups/release.XXXXXXXX")
 # Keep the installed unit files, including any local edits. Never copy secrets.
 for name in "$service.service" "$service"-{jobs,backup}.{timer,service}; do

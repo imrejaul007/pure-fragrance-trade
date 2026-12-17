@@ -116,3 +116,13 @@ On a trusted, separate recovery host retrieve an approved archive, decrypt to a 
 - Use /faq and /ar/faq to search buying questions. The English answers link to guides and oils eligible for publication. Each held article or oil still needs its own decision. The FAQ API accepts q and lang at /api/faq?lang=en&q=sample.
 - Pricing staff and administrators can review the weekly workload at /admin/sources and download /admin/weekly-review.csv. Each exact product code is due seven days after its observation. The worker recalculates the count on every run. A review does not alter a price. Submit a fresh observation through the existing import and independent approval process.
 - The private release check reads the currently listed supplier and country routes. It verifies successful responses, crawler restrictions, both job timestamps and the latest paired snapshot. A sample price is part of new backup manifests. Older manifests remain supported.
+
+## Editorial and supplier review
+
+The operations migration to version 7 adds a private editorial record linked to each new draft or proposal. At /admin/content save a private draft, check the preview and reopen the latest version to submit it. The byline, update, review window and public source can appear on the site after publication. Briefs and technical notes stay in staff views. Another qualified staff member checks the exact revision before the editorial decision. A change to the text requires a new check. Scheduled releases check reviewer access again. Withdraw an update to restore the previous applicable revision.
+
+A supplier can track reviewed links under /supplier/documents. Only submit permanent public HTTPS URLs without credentials, query parameters or fragments. Before approving a link in /admin/media, inspect its contents, publication rights, product code and expiry. A link disappears when there is no matching published SKU, its review date passes or the listing is held.
+
+## Upgrade rehearsal
+
+Run `bash deploy/rollback-drill.sh /path/to/previous-release` from a trusted candidate checkout. This exercises the prior code, the candidate, a code rollback and a return to the candidate. The drill uses a temporary catalogue and operations database with fictional enquiries. It checks receipt counts, preserves both requests and restores a backup. The installer runs this drill before stopping an existing two-store release. CI runs both sides with the current checkout. An actual server rollback still requires an operator decision and review of writes since installation.

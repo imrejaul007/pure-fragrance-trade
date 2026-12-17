@@ -6,6 +6,7 @@ ARABIC={'/research':'/ar/research','/faq':'/ar/faq','/request-quote':'/ar/reques
 ENGLISH={v:k for k,v in ARABIC.items()}
 LABELS={'/ar/research':'مركز أبحاث التوريد','/ar/faq':'الأسئلة الشائعة','/ar':'دليل زيوت العطور','/ar/suppliers':'مورّدو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت','/ar/uae':'التوريد من الإمارات'}
 from destinations import COUNTRIES
+import arabic_buying
 NAMES={'amber':'العنبر','banana':'الموز','bergamot':'البرغموت','brown-sugar':'السكر البني','cashmere':'الكشمير',
        'cherry':'الكرز','cinnamon':'القرفة','coconut':'جوز الهند','coffee':'القهوة','cotton-candy':'غزل البنات',
        'diva':'ديفا','gardenia':'الغاردينيا','honey':'العسل','honeysuckle':'زهر العسل','jasmine':'الياسمين','lavender':'الخزامى',
@@ -131,6 +132,9 @@ def render(v):
     if path in ('/scents','/suppliers-in'):
         return out+grid(card(ARABIC.get(k,'/ar'+k),t) for k,t in v.translations.items() if k.startswith(path+'/'))
     if path.startswith('/scents/'):
+        family=next((f for f in v.families if '/scents/'+slug(f)==path),'')
+        out+=sub(arabic_buying.FAMILIES.get(family,'اطلب وصفاً للرائحة قبل اختيار العيّنة.'))
+        out+=a('/ar/suppliers?'+urlencode({'family':family}),'مورّدو هذه العائلة')
         term=v.q.get('q','').casefold()
         out+='<form class="filters">'+inp('q','اسم الرائحة بالعربية أو الإنجليزية','search',term,False)+'<button>بحث</button></form>'
         keys=[k for k,x in v.scents.items() if path=='/scents/'+slug(x['family'])
@@ -142,6 +146,11 @@ def render(v):
     if path in v.scents:
         from catalogue import pack_matches
         rows=[r for r in v.prices if pack_matches(r,path,v.q)]
+        family=v.scents[path]['family']
+        out+=a('/ar/scents/'+slug(family),FAMILIES.get(family,family))
+        out+=h('اختيار عيّنة '+v.title)+sub(arabic_buying.OILS.get(path[6:],'اطلب رمز العيّنة وتاريخ العرض.'))
+        out+=a('/ar/faq','أسئلة المشترين')+' · '+a('/ar/research','بيانات السوق')
+        out+=sub(f"عدد العبوات المطابقة {len(rows)}. عدد العروض الحالية {sum(r['current'] for r in rows)}.")
         out+='<form class="filters">'+select('size','حجم العبوة',{'':'كل الأحجام','small':'حتى ٤','mid':'أكثر من ٤ وأقل من ١٦','16':'١٦ بالضبط','large':'أكثر من ١٦'},v.q.get('size'))+select('unit','الوحدة',{'':'كل الوحدات','oz':'أونصة وزنية','fl oz':'أونصة سائلة'},v.q.get('unit'))+select('state','الحالة',{'':'كل الحالات',**STATES},v.q.get('state'))+'<button>مقارنة</button>'+a(v.path,'مسح الفلاتر')+'</form>'
         if not rows:out+=sub('لا توجد عبوات مطابقة. جرّب تغيير الفلاتر.')
         out+=h(v.scents[path]['name'])+sub('قارن العبوات من الحجم والوحدة نفسيهما. الأونصة السائلة تقيس الحجم، والأونصة تقيس الوزن.')
@@ -149,8 +158,8 @@ def render(v):
             group=[r for r in rows if r['unit']==unit]
             if not group:continue
             out+=h(label)+table('المورد|العبوة|سعر العبوة بالدولار|التاريخ|الحالة',(
-                [a('/ar/suppliers/'+r['supplier'],r['name']),e(r['pack']),
-                 format(r['price_cents']/100,'.2f'),e(r['checked']),STATES[r['status']]] for r in group))
+                [a('/ar/suppliers/'+r['supplier'],r['name']),f"{r['quantity']:g} "+label,
+                 format(r['price_cents']/100,'.2f'),a(r['source_url'],'/'.join(reversed(r['checked'].split('-')))),STATES[r['status']]] for r in group))
         return out+action('/ar/request-quote?'+urlencode({'item':path}),'طلب عرض سعر')
     if path.startswith('/suppliers/'):
         key=path.split('/')[-1]
@@ -166,9 +175,14 @@ def render(v):
         if s.get('dispatch'):out+=sub('مكان الإرسال · '+s['dispatch'])
         if s.get('samples'):out+=sub('العينات · '+s['samples'])
         if s.get('applications'):out+=sub('الاستخدامات · '+s['applications'])
-        if s.get('source_check'):
-            source=s['source_check']
-            out+=a(source['url'],'مصدر المراجعة · '+source['date'])
+        evidence=s.get('source_check')
+        if evidence:
+            out+=a(evidence['url'],'مصدر المورّد · '+ '/'.join(reversed(evidence['date'].split('-'))))
+            out+=sub('يتعلّق هذا التاريخ بمراجعة الصفحة المرتبطة فقط. تحقّق من شروط العيّنة ورمز المنتج والمخزون مباشرة مع المورّد.')
+        from business import evidence_for
+        for doc in evidence_for(v,key):
+            out+=a(doc['url'],doc['title']+' · '+doc['sku']+' · '+doc['revision']+' · تاريخ المراجعة '+doc['expiry'])
+
         out+=sub('بلد المورد لا يحدد وجهة التوصيل. تواصل معه للتأكد من الشحن إلى مدينتك.')
         if not accepts_quotes(s):return out+tag('طلبات التواصل متوقفة مؤقتاً')
         return out+a(s['website'],'زيارة موقع المورد')+' · '+a('/ar/request-quote?shop='+key,'طلب عرض سعر')
