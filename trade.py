@@ -215,6 +215,13 @@ def current(db,cat):
     prices=[v for k,v in by_variant.items() if k[3] or k[:3] not in matched]
     prices.sort(key=lambda x: (x['status']!='available',x['status']=='unavailable',
                 x['unit_cents'],x['price_cents'],x['name'],x['sku']))
+    from supplier_terms import sourcing_summary
+    grouped={}
+    for record in prices:grouped.setdefault(record['supplier'],[]).append(record)
+    for key,shop in shops.items():
+        packs=grouped.get(key,[])
+        shop['buyer_summary']=sourcing_summary(shop,packs)
+        shop['buyer_summary_ar']=sourcing_summary(shop,packs,True)
     return shops,prices,changes
 
 

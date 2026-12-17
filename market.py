@@ -171,7 +171,14 @@ def render(v):
             ['آخر مراجعة للسجّل',e(s['verified_at'] or 'لم يسجل تاريخ')],
             ['العائلات العطرية',e('، '.join(FAMILIES.get(f,f) for f in s['scents']) or 'غير محددة')]])
         from supplier_terms import brief
-        out+=sub(brief(s,ar=True))
+        out+=sub(s['buyer_summary_ar'])
+        if accepts_quotes(s):out+=sub(brief(s,ar=True))
+        country_path='/suppliers-in/'+slug(s['country'])
+        if country_path in v.translations:
+            out+=a('/ar'+country_path,'قارن المورّدين في '+COUNTRIES.get(s['country'],s['country']))
+        out+='<div class="tabs">'+''.join(a('/ar/scents/'+slug(f),FAMILIES.get(f,f)) for f in s['scents'] if '/scents/'+slug(f) in v.translations)+'</div>'
+        if s.get('certifications'):out+=sub('المعلومات المعلنة عن الوثائق · '+'، '.join(s['certifications']))
+        if s.get('affiliation'):out+=sub('العلاقة التجارية المعلنة · '+s['affiliation'])
         if s.get('dispatch'):out+=sub('مكان الإرسال · '+s['dispatch'])
         if s.get('samples'):out+=sub('العينات · '+s['samples'])
         if s.get('applications'):out+=sub('الاستخدامات · '+s['applications'])
@@ -184,6 +191,7 @@ def render(v):
             out+=a(doc['url'],doc['title']+' · '+doc['sku']+' · '+doc['revision']+' · تاريخ المراجعة '+doc['expiry'])
 
         out+=sub('بلد المورد لا يحدد وجهة التوصيل. تواصل معه للتأكد من الشحن إلى مدينتك.')
+        out+=a('/report-correction?item='+path,'اقتراح تصحيح باللغة الإنجليزية')
         if not accepts_quotes(s):return out+tag('طلبات التواصل متوقفة مؤقتاً')
         return out+a(s['website'],'زيارة موقع المورد')+' · '+a('/ar/request-quote?shop='+key,'طلب عرض سعر')
     country=next((c for c in v.countries if path=='/suppliers-in/'+slug(c)),None)

@@ -6,8 +6,8 @@
 
 | Status | Tasks | How to read this register |
 |---|---:|---|
-| Tested | 39 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
-| Review | 14 | Code or content is available. People must still check evidence, usability or claims. |
+| Tested | 40 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
+| Review | 13 | Code or content is available. People must still check evidence, usability or claims. |
 | External | 13 | Acceptance depends on the host, provider, production data or real participants. |
 | Decision | 6 | The operator must choose or approve commercial, policy or launch details. |
 
@@ -42,7 +42,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 13 | Frontend | Build a shared header, mobile menu, global search, country shortcut, footer, breadcrumbs and account navigation | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · Keyboard menu, theme and four viewport widths run in Chrome. |
 | 14 | Frontend | Replace repeated HTML with data-driven templates for directories, profiles, country, family, price table, article, recipe, product, form and dashboard views | Tested | [catalogue.py](catalogue.py) · Shared templates consume approved records. Filtered CSV and JSON use the same matching logic. |
 | 15 | Design | Replace externally hosted source imagery with owned or licensed files | Review | [web/assets/studio.webp](web/assets/studio.webp) · The hero has local dimensions and CSS cropping. Check transfer size and visual quality on slow connections. |
-| 16 | Frontend | Implement waiting, no match, error, stale, unavailable, permission denied and success states | Review | [tests/test_pilot.py](tests/test_pilot.py) · The English and Arabic forms retain the quote after validation errors and allow editing without scripts. Complete human accessibility checks on the other workflows. |
+| 16 | Frontend | Implement waiting, no match, error, stale, unavailable, permission denied and success states | Tested | [Recovery tests](tests/test_recovery_duty.py) and [quote tests](tests/test_pilot.py) cover contact, correction, claim, dispute and bilingual quote validation. Errors identify the field, preserve editable text and require renewed consent. Network loss is outside response-based recovery. Human assistive technology checks remain under task 60. |
 | 17 | Frontend | Rebuild the homepage around a scent search, comparable pack selection, dated examples, family navigation, supplier lookup, guides and calculator | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · Home, directory, price detail, calculator and request flow are exercised. |
 
 ## 3 · Complete supplier discovery
@@ -51,7 +51,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 |---|---|---|---|---|
 | 18 | Data | Normalize aliases, legal and trading names, country, city, dispatch site, product range, pack units, minimums, destinations and evidence status | Tested | [Supplier terms](supplier_terms.py) · [Tests](tests/test_guide_evidence.py) compare minimums in CSV and JSON for 61 profiles. Explicit quantities convert only within the same dimension. Ambiguous units, sample tiers and missing quantities retain their meaning. Seller identity and dispatch evidence require separate review. |
 | 19 | Data | Prioritize the 19 records without verification dates | Review | [data/source-checks.json](data/source-checks.json) · Dated observations cover 61 listings. The 19 previously undated catalogue sources were revisited on 17 December. Their original profile dates remain unknown. Confirm business terms separately. |
-| 20 | Editor | Write a distinct buyer summary for each supplier, including sampling, commercial fit, supported applications and exact published limitations | Review | [Buyer summaries](catalogue.py) · Both languages show seller terms and dated source links. Prompts flag missing sample, application and dispatch details. Confirm commercial fit and any unsupported statement for each seller. |
+| 20 | Editor | Write a distinct buyer summary for each supplier, including sampling, commercial fit, supported applications and exact published limitations | Review | [Profile summaries](supplier_terms.py) · [Tests](tests/test_guide_evidence.py) compare 61 distinct English and 61 Arabic summaries across pages, JSON and CSV. Reviewed pack changes and withdrawals update the copy. Check commercial fit and intended applications with each seller. |
 | 21 | Frontend | Build search by business, country, family and alias | Tested | [tests/test_completion.py](tests/test_completion.py) · Location, family, evidence, alias and minimum filters share one server implementation. |
 | 22 | Data | Generate country pages from verified locations | Tested | [Country reconciliation](tests/test_pilot.py) · The 14 country pages reconcile to 61 listings and 499 historical packs. English and Arabic pages separate listed location from named delivery destinations. Confirm actual fulfilment directly. |
 | 23 | Editor | Create family reference pages covering note examples, subfamilies, related scents, available prices, suppliers and applicable guides | Tested | [tests/test_crawl.py](tests/test_crawl.py) · Family links, related oils, active suppliers and route metadata are checked by the crawl. |
@@ -80,7 +80,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 36 | Frontend | Keep the calculator’s nine starting presets and reconcile them to 15 usage-reference rows | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · The browser exercises all fifteen presets, both percentage bases and density conversion. |
 | 37 | Editor | Publish eight product concept pages with format, pack target, linked blend, research status and opt-in interest form | Tested | [catalogue.py](catalogue.py) · Eight interest-only concepts and the separate seller comparison retain their distinct purpose. |
 | 38 | Data | Maintain versioned supplier and usage-rate CSV and JSON, field definitions, attribution, missing-value rules, archive links and a corrections form | Tested | [catalogue.py](catalogue.py) · The [snapshot manifest](datasets.py) checks all CSV and JSON values, file hashes, field definitions and counts. Original records have separate links. Public price CSV requires distribution approval. |
-| 39 | Editor | Prepare system copy for form errors, empty results, consent notices, alerts, delivery failures, claim decisions and content corrections | Review | [workspace.py](workspace.py) · Verify notices, receipt wording, failure states and support contact with the operator. |
+| 39 | Editor | Prepare system copy for form errors, empty results, consent notices, alerts, delivery failures, claim decisions and content corrections | Review | [Form feedback](form_feedback.py) · Invalid inputs have a linked error and the status notices describe the next action without exposing staff notes. Verify the wording and actual support contact with the operator. |
 
 ## 6 · Enable enquiries, accounts and alerts
 
@@ -103,13 +103,13 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 49 | Frontend | Build supplier overview, profile editing, product import, shipping and MOQ fields, media and document updates, lead inbox and reporting | Tested | [Supplier workflows](business.py) · Staff must check product scope, expiry and rights before publishing a link. [Tests](tests/test_editorial_desk.py) cover the supplier history, publication, expiry, SKU withdrawal and team isolation. Production documents need individual inspection. |
 | 50 | Backend | Build CSV import preview, required-field checks, per-row errors, duplicate detection and rollback for supplier offers | Tested | [tests/test_evidence.py](tests/test_evidence.py) · Imports are validated and reviewed. Rejected feeds stay rejected until changed or deliberately resubmitted. |
 | 51 | Frontend | Build staff queues for accounts, suppliers, claims, offers, evidence, guides, products, messages, waitlists, sponsors and scheduled jobs | Tested | [workspace.py](workspace.py) · Reviewer queues expose payloads, decisions, jobs and history. Case filters show open and overdue work. |
-| 52 | Operations | Set response and escalation targets for leads, disputes, corrections and stale data | External | [matching.py](matching.py) · The 48-hour overdue view supports named assignment. Agree on-call cover and run a real incident drill. |
+| 52 | Operations | Set response and escalation targets for leads, disputes, corrections and stale data | External | [Duty checks](duty.py) · A synthetic correction progressed through validation, duplicate submission, escalation, assignment and closure. The [tests](tests/test_recovery_duty.py) also simulate a missing feed and removal of duty access. Name the real duty administrator and confirm mail delivery on the host. |
 
 ## 8 · Prepare discovery, trust and measurement
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
-| 53 | Search | Choose a single HTTPS origin and canonical path rules | External | [launch.py](launch.py) · Check the approved host externally. Simulated public and restricted modes are tested separately. |
+| 53 | Search | Choose a single HTTPS origin and canonical path rules | External | [Launch probe](launch.py) · [Tests](tests/test_launch_graph.py) inject empty headings, duplicate titles, inconsistent social URLs, missing fragments and disconnected pages. Confirm the domain and run the full check externally after approval. |
 | 54 | Search | Review all eight previously excluded scent pages individually | Tested | [Individual decisions](OIL-REVIEW.md) · Eight separate holds with reasons and evidence requests. [Rendered checks](tests/test_discovery.py) revisit 164 routes, including the shared title, 70 long titles and six long descriptions. A dated second review is required to release an oil. |
 | 55 | Search | Add visible answers, update dates, authors, cited methodology, comparison tables and suitable structured data for each template | Tested | [discovery.py](discovery.py) · Canonical links, linked entities, descriptions, dated sources and breadcrumbs are exercised in the release crawl. |
 | 56 | Editor | Finalize about, ownership, editorial standards, ranking, sponsorship, privacy, cookies, terms, correction process, accessibility and data licences with the operator | Decision | [editorial_review.py](editorial_review.py) · The visibility queue accepts versioned policy text and review dates. Operator sign-off is outstanding. |

@@ -74,12 +74,41 @@ class GuideEvidence(unittest.TestCase):
         self.assertEqual(len(shops),61)
         for shop in shops:
             record=rows[shop['slug']]
-            for field in ('min_order_qty','minimum_type','minimum_unit','minimum_quantity'):
+            for field in ('min_order_qty','minimum_type','minimum_unit','minimum_quantity','buyer_summary','buyer_summary_ar'):
                 self.assertEqual(record[field],shop[field] or '')
             for prefix in ('','/ar'):
                 html=unescape(self.client.call(prefix+'/suppliers/'+shop['slug']).decode())
+                summary=shop['buyer_summary_ar' if prefix else 'buyer_summary']
+                self.assertIn(summary,html)
+                self.assertIn(shop['name'],summary)
                 self.assertIn(shop['source_check']['url'],html)
                 self.assertIn(shop['min_order_qty'],html)
         kg=json.loads(self.client.call('/api/suppliers?moq=1000+g'))
         self.assertTrue(kg)
         self.assertTrue(all(x['min_order_qty']=='1 kg' for x in kg))
+
+    def test_summary_tracks_reviewed_pack_and_withdrawal(self):
+        from contextlib import closing
+        import trade
+        def summaries():
+            rows=json.loads(self.client.call('/api/suppliers'))
+            self.assertEqual(len({r['buyer_summary'] for r in rows}),61)
+            self.assertEqual(len({r['buyer_summary_ar'] for r in rows}),61)
+            return {r['slug']:r for r in rows}
+        initial=summaries()
+        self.assertIn('paused',initial['bitter-creek']['buyer_summary'])
+        self.assertNotIn('available pack listing',initial['aldrome']['buyer_summary'])
+        version=self.client.headers['X-Result-Version']
+        with closing(trade.connect(directory.DB)) as db:
+            with db:
+                db.execute("INSERT INTO users(id,email,password,verified,role,created) VALUES(2,'test@example.org','unused',1,'admin',0)")
+                data=trade.validate_import('sku,scent,pack,price_usd,checked,url,status\n'+
+                    f'A1,/oils/amber,16 oz,15,{trade.today()},https://example.org/item,available','aldrome',{'/oils/amber'})
+                ref=trade.revision(db,None,'import','aldrome',data)
+                trade.review(db,ref,2,'published','sample')
+            self.client.call('/api/suppliers.csv?version='+version,409)
+            row=summaries()['aldrome']
+            self.assertIn('1 available pack listing.',row['buyer_summary'])
+            self.assertNotEqual(row['buyer_summary_ar'],initial['aldrome']['buyer_summary_ar'])
+            with db:trade.review(db,ref,2,'withdrawn','revert')
+            self.assertEqual(summaries()['aldrome'],initial['aldrome'])

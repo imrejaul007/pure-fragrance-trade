@@ -133,3 +133,21 @@ Run `bash deploy/rollback-drill.sh /path/to/previous-release` from a trusted can
 - Check each guide's source scope in `/api/guides` and on the page. A draft can be read without being eligible for search. Under `/admin/visibility`, compare the eight oil questions against the linked pack records and [review notes](OIL-REVIEW.md). A legacy environment list cannot approve a held page.
 - Open `/admin/reports` or download `/admin/operations.csv?days=7` with staff access. Choose 1, 7, 30 or 90 UTC calendar days including today. Requests and messages are grouped by creation time. First replies are measured from submission and from routing. An empty average indicates no qualifying reply. Overdue assignments and price status describe the snapshot at export time. A sent message needs a separate delivery receipt.
 - Run `env -i PATH="$PATH" python3 rollback_drill.py /path/to/prior` with trusted previous application code for an isolated check of a restored database pair. The installer checks the previous two-store release before stopping the service. The [CI checks](deploy/check.sh) use the checked-out version on both sides. Use the separate rollback script above to test new writes across a reversal.
+
+## Incident response and form recovery
+
+Set `PFT_ON_CALL` to the address of an active, verified administrator to opt into staff alerts. Leave it unset until cover is agreed. The worker checks this account again before sending. Removing the account, disabling it or changing the duty address invalidates queued notices for the former recipient.
+
+The worker counts open cases more than 48 hours past their last change, due pack reviews, feed incidents and delivery failures recorded against messages created in the past 24 hours. With working mail it queues at most one notice per category, duty address and UTC date. The message contains a count and a staff link. Check the live queue before acting. Cases stay open until staff handle them. If mail is offline, use the Duty review entry on the admin dashboard.
+
+1. Check overdue claims, disputes, enquiries and corrections. Assign an active reviewer and check the due time in UTC. A dispute must have an independent reviewer.
+2. Open the source desk for invalid, missing, stale, rejected or withdrawn feeds. Retain the previous dated record while checking the variant and unit. Follow the normal approval process for corrections.
+3. Reconcile uncertain delivery with the provider before resending. Check the staff outbox after changing duty cover.
+
+The public request forms render ordinary validation errors in the original form. Correct the indicated field and check consent again. A suspended quote recipient requires a fresh preview. Input recovery is limited to the returned HTML. For a connection failure, check the account or receipt before repeating the request.
+
+## Supplier evidence and public crawl
+
+`buyer_summary` and `buyer_summary_ar` are derived from each active listing and visible pack records. The profile, API and CSV share these values. A publication or withdrawal that changes a summary changes the supplier result version. Restart pagination on HTTP 409. Original licensed downloads remain unchanged.
+
+Run `python launch.py` against the approved public origin only. It verifies distinct title text, headings, social URLs and descriptions, metadata, canonicals and structured data. It checks internal fragments and whether each sitemap page can be reached from the home page by following canonical links. It reports maximum depth and distinct internal page pairs. This probe only measures the advertised pages and designated exclusion samples.

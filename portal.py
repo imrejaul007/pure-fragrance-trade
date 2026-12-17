@@ -309,7 +309,7 @@ class RequestView:
                     'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
                     'endpoints':{'/api/research':'Coverage by country. named_destination counts all listings that specify the destination.',
                     '/api/faq':'Buyer questions with related paths. Filter by q and lang (en or ar).',
-                    '/api/suppliers':'Explicit single minimums are normalized as decimal strings in g or ml. Other wording stays in min_order_qty. country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
+                    '/api/suppliers':'buyer_summary and buyer_summary_ar are generated from listing and pack evidence. Explicit single minimums are normalized as decimal strings in g or ml. Other wording stays in min_order_qty. country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices.csv':'Public bulk CSV requires distribution approval. Uses the filters and pagination of /api/prices.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
@@ -361,7 +361,7 @@ class RequestView:
                 self.headers.append(('Link','<'+p+'?'+urlencode(next_query)+'>; rel="next"'))
             if p=='/api/suppliers.csv':
                 buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
-                fields+=['minimum_type','minimum_quantity','minimum_unit','legal_name','aliases','applications','samples','dispatch','affiliation','evidence']
+                fields+=['buyer_summary','buyer_summary_ar','minimum_type','minimum_quantity','minimum_unit','legal_name','aliases','applications','samples','dispatch','affiliation','evidence']
                 details=['date','scope','url','note','hold']
                 w.writerow(fields+['source_'+key for key in details])
                 for r in out[start:start+size]:

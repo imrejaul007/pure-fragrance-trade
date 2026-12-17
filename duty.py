@@ -18,7 +18,8 @@ def check_queues(db,due):
             AND state NOT IN (?,?,?,?) AND changed<?""",*FINAL,at-WINDOW)[0]
     counts['Packs due']=due
     counts['Feed incidents']=one(db,"""SELECT count(*) FROM jobs WHERE job LIKE 'Feed %'
-        AND (detail NOT LIKE '#%' OR detail LIKE '%overdue%' OR detail LIKE '%stale data%')""")[0]
+        AND (detail NOT LIKE '#%' OR detail LIKE '%overdue%' OR detail LIKE '%stale data%'
+        OR detail LIKE '%rejected%' OR detail LIKE '%withdrawn%')""")[0]
     counts['Delivery incidents']=one(db,"""SELECT count(*) FROM outbox WHERE state IN ('failed','uncertain','bounced','complaint')
         AND created>=? AND event NOT LIKE 'duty-%'""",at-86400)[0]
     address=on_call(db)

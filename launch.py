@@ -2,7 +2,7 @@
 from html.parser import HTMLParser
 import json
 import os
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,urljoin,unquote
 from urllib.request import urlopen
 from xml.etree import ElementTree
 
@@ -24,7 +24,9 @@ def readiness(v):
         'Messages awaiting provider reconciliation':one(db,"SELECT COUNT(*) FROM outbox WHERE state IN ('sent','uncertain')")[0],
         'Feeds requiring attention':one(db,"SELECT COUNT(*) FROM jobs WHERE job LIKE 'Feed %' AND (detail LIKE '%overdue%' OR detail LIKE '%stale%' OR detail LIKE 'Invalid%' OR detail LIKE 'Missing%' OR detail LIKE 'Review listing%' OR detail LIKE '%rejected%' OR detail LIKE '%withdrawn%')")[0]
     }
+    from duty import on_call
     tests={
+        'Verified duty administrator':bool(on_call(db)),
         'Canonical HTTPS origin':bool(origin()),
         'Operator name':bool(env('OPERATOR').strip()),
         'Support mailbox format':bool(mailbox('SUPPORT')),
@@ -47,9 +49,19 @@ class Page(HTMLParser):
         self.schema=None
         self.description=[]
         self.titles=0
+        self.capture=None
+        self.text={'title':[],'h1':[]}
+        self.links=set()
+        self.ids=set()
+        self.social={}
 
     def handle_starttag(self,tag,attrs):
         values=dict(attrs)
+        if values.get('id'):self.ids.add(values['id'])
+        if tag=='a' and values.get('href'):self.links.add(values['href'])
+        if tag in self.text:self.capture=tag
+        if tag=='meta' and values.get('property','').startswith('og:'):
+            self.social.setdefault(values['property'],[]).append(values.get('content'))
         if tag=='h1':self.h1+=1
         if tag=='title':self.titles+=1
         if tag=='script' and values.get('type')=='application/ld+json':self.schema=[]
@@ -59,9 +71,11 @@ class Page(HTMLParser):
             self.noindex=True
 
     def handle_data(self,value):
+        if self.capture:self.text[self.capture].append(value)
         if self.schema is not None:self.schema.append(value)
 
     def handle_endtag(self,tag):
+        if tag==self.capture:self.capture=None
         if tag=='script' and self.schema is not None:
             node=json.loads(''.join(self.schema))
             self.schema=None
@@ -97,6 +111,10 @@ def verify_public(fetch=web_fetch):
     # entry of each template. A single stale URL blocks acceptance.
     samples=sorted(set(samples) | {url[len(host):] for url in urls})
     descriptions=set()
+    titles=set()
+    links={url:set() for url in urls}
+    ids={}
+    fragments=[]
     for path in samples:
         url=host+path
         check(url in urls,'Missing '+path)
@@ -110,17 +128,41 @@ def verify_public(fetch=web_fetch):
         check(doc.titles==1 and len(doc.description)==1 and doc.description[0] and doc.description[0] not in descriptions,
               'Missing or duplicate metadata at '+path)
         descriptions.add(doc.description[0])
+        title=' '.join(''.join(doc.text['title']).casefold().split())
+        check(title and title not in titles,'Missing or duplicate title at '+path)
+        titles.add(title)
+        check(''.join(doc.text['h1']).strip(),'Empty main heading at '+path)
+        check(doc.social.get('og:url')==[url] and doc.social.get('og:description')==doc.description,
+              'Social metadata mismatch at '+path)
+        ids[url]=doc.ids
+        for href in doc.links:
+            target,_,fragment=urljoin(url,href).partition('#')
+            if target in links:
+                links[url].add(target)
+                if fragment:fragments.append((url,target,unquote(fragment)))
         matches=[x for x in doc.graph if isinstance(x,dict) and x.get('@id')==url+'#page']
         check(len(matches)==1 and matches[0].get('url')==url and matches[0].get('description')==doc.description[0],
               'Structured data does not match page at '+path)
         check(doc.urls==[url] and doc.h1==1 and not doc.noindex and 'noindex' not in header and 'application/ld+json' in html,'Check public HTML at '+path)
+    for source,target,anchor in fragments:
+        check(anchor in ids[target],'Missing fragment on '+target+' linked from '+source)
+    reached={host+'/'}
+    frontier=set(reached)
+    depth=0
+    while frontier:
+        frontier={dest for page in frontier for dest in links[page]}-reached
+        if frontier:depth+=1
+        reached.update(frontier)
+    missing=sorted(set(links)-reached)
+    check(not missing,'Unreachable sitemap pages: '+', '.join(missing[:5]))
     excluded=('/suppliers?country=India','/pricing','/drafts','/ar','/shop','/recipes','/request-quote')
     for path in excluded:
         html,header=fetch(host+path)
         doc=Page()
         doc.feed(html)
         check(doc.noindex and 'noindex' in header,'Expected indexing exclusion at '+path)
-    return {'sitemap_entries':len(urls),'verified_pages':samples,'noindex_samples':len(excluded)}
+    return {'sitemap_entries':len(urls),'verified_pages':samples,'noindex_samples':len(excluded),
+            'internal_pairs':sum(map(len,links.values())),'maximum_depth':depth,'fragment_links':len(fragments)}
 
 if __name__=='__main__':
     print(json.dumps(verify_public()))

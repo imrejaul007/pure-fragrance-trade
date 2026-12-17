@@ -49,8 +49,10 @@ def directory(v):
         v.desc=f"{s['name']} in {where}. Minimum — {minimum}. Profile date — {s['verified_at'] or 'unknown'}. Confirm dispatch before ordering."
         from supplier_terms import brief
         out=tag('Profile date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])
+        out+=sub(s['buyer_summary'])
         out+=sub('Listed scent families · '+(', '.join(s['scents']) or 'Unknown'))
-        out+=sub('Published minimum · '+minimum)+sub(brief(s))
+        out+=sub('Published minimum · '+minimum)
+        if accepts_quotes(s):out+=sub(brief(s))
         if s['minimum_unit']:
             out+=sub('Comparable quantity · '+s['minimum_quantity']+' '+s['minimum_unit']+'. Confirm whether this is a sample or trade pack.')
         if offers:

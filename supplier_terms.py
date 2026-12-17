@@ -44,3 +44,45 @@ def brief(shop,ar=False):
     if not shop.get('applications'):
         parts.append('اطلب وثائق الاستخدام المقصود.' if ar else 'Request evidence for your intended application.')
     return ' '.join(parts)
+
+
+def sourcing_summary(shop,offers,ar=False):
+    """Distinguish a lead for sampling from a priced pack or suspended listing."""
+    from trade import accepts_quotes
+    from destinations import COUNTRIES,destination
+    name=shop['name']
+    if not accepts_quotes(shop):
+        return (f'طلبات التواصل مع {name} متوقفة. راجع إشعار المورّد واختر بديلاً قبل طلب عيّنة.' if ar else
+                f'Enquiries to {name} are paused. Read the supplier notice and shortlist another source before requesting samples.')
+    parts=[]
+    def add(en,arabic):parts.append(arabic if ar else en)
+    current=sum(bool(r['current']) for r in offers)
+    if current:
+        add(f"{name} has {current} available pack listing{'s' if current!=1 else ''}. Match the sample code and unit to the repeat order.",
+            f'عدد العبوات المدرجة كمتاحة لدى {name} هو {current}. طابق رمز العيّنة ووحدتها مع طلب التوريد.')
+    elif offers:
+        add(f'No pack is listed as available for {name}. Obtain a dated offer before budgeting.',
+            f'لا يوجد عرض متاح حالياً ضمن سجلات العبوات لدى {name} وعددها {len(offers)}. اطلب سعراً مؤرّخاً قبل تقدير التكلفة.')
+    else:
+        add(f'Use {name} for a sample enquiry. No pack price is on file for comparison.',
+            f'يمكنك الاستفسار عن عيّنة من {name}. لا يوجد سعر مسجّل للعبوة يمكن مقارنته.')
+    amount=shop.get('min_order_qty')
+    if amount:
+        add(f'The listing says “{amount}”. Ask for separate sample and repeat-order terms.',
+            f'الشرط المدرج هو «{amount}». اطلب شروطاً منفصلة للعيّنات والطلبات المتكررة.')
+    locations={destination(x):x for x in shop.get('ships_to',[]) if destination(x)!='worldwide'}
+    if locations:
+        first=next(iter(locations))
+        place=next((x for x in COUNTRIES if x.casefold()==first),locations[first])
+        add(f'For delivery to {place}, confirm freight and the dispatch point before comparing totals.',
+            f'للشحن إلى {COUNTRIES.get(place,place)}، تحقّق من التكلفة ومكان الإرسال قبل مقارنة الإجمالي.')
+    elif shop.get('ships_to'):
+        add('The worldwide claim gives no country list. Check your postcode and carrier.',
+            'لا يحدّد وصف الشحن العالمي البلدان. تأكّد من الرمز البريدي وشركة النقل.')
+    else:
+        add('No shipping destination is listed. Ask whether the seller serves your market.',
+            'لم تُذكر وجهات للشحن. اسأل عن إمكانية التوصيل إلى بلدك.')
+    if shop.get('certifications'):
+        add('Treat listed claims as leads. Request the dated document for the exact code and intended use.',
+            'اطلب الوثيقة المؤرخة الخاصة برمز المنتج والاستخدام المطلوب للتحقق من المعلومات المدرجة.')
+    return ' '.join(parts)
