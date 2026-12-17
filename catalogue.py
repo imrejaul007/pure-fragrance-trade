@@ -68,7 +68,7 @@ def directory(v):
             if kind in ("document","media") and doc.get("shop")==k and doc.get("expiry","")>=str(today()):out+=a(doc["url"],doc["title"]+" · "+doc["sku"]+" · "+doc["revision"]+" · review by "+doc["expiry"]+" ↗")
         out+=sub("A source check records the date a listing was reviewed. Shipment, ownership and individual products need separate evidence.")
         out+=a("/verification","How to read this record")+" · "+a("/guides/how-to-choose-fragrance-oil-supplier","How to compare suppliers")
-        return out+h('Listed packs')+prices(v,offers)+a('/report-correction?item='+p,'Suggest a correction')+' · '+a('/suppliers/claim?shop='+k,'Claim this supplier')
+        return out+h('Listed packs')+prices(v,offers)+a('/report-correction?item='+p,'Suggest a correction')+' · '+a('/suppliers/claim?shop='+k,'Claim this supplier')+' · '+a('/listing-dispute?shop='+k,'Dispute this listing')
     c=next((c for c in v.countries if '/suppliers-in/'+slug(c)==p),'')
     family=next((f for f in v.families if '/scents/'+slug(f)==p),'')
     if p!='/suppliers' and not (c or family):return None
@@ -342,7 +342,7 @@ def public_page(v):
         x,y,z=POLICIES[p]
         decision=v.changes.get(('release',p),{})
         if editorial_review.active(decision):y,z=decision['text'],''
-        out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+'</article>'
+        out='<article>'+h(x)+sub(y)+sub(z)+a('/report-correction','Report a correction')+' · '+a('/contact','Contact')+' · '+a('/suppliers/claim','Supplier application')+' · '+a('/listing-dispute','Dispute a listing')+'</article>'
         if p in ('/privacy','/terms','/disclosures'):
             if env('OPERATOR').strip():out+=h('Directory operator')+sub(env('OPERATOR').strip())
             if mailbox('SUPPORT'):out+=a('mailto:'+mailbox('SUPPORT'),mailbox('SUPPORT'))

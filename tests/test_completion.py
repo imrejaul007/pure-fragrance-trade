@@ -316,3 +316,65 @@ class Completion(unittest.TestCase):
             self.assertIn(b'First &lt;test&gt;',edited)
             self.assertIn(b'value="buyer@example.org"',edited)
         self.assertEqual(one(self.db,'SELECT count(*) FROM tickets')[0],0)
+
+    def test_dispute_review_is_independent_and_never_grants_ownership(self):
+        args=dict(kind='dispute',shop='aldrome',email='wrong@example.org',subject='Disputed listing',
+                  body='Private dispute detail',proof='https://example.org/notice',consent='yes')
+        form='/listing-dispute'
+        self.guest.post(form,'ticket',303,**args)
+        self.buyer.post(form,'ticket',**args)
+        self.buyer.post(form,'ticket',422,**args)
+        row=one(self.db,"SELECT * FROM tickets WHERE kind='dispute'")
+        self.assertEqual(row['contact'],'buyer@example.org')
+        ref=row['id']
+        path='/admin/claims'
+        self.assertIn(b'Private dispute detail',self.editor.call(path))
+        self.assertNotIn(b'Private dispute detail',self.vendor.call('/supplier/leads'))
+        self.assertNotIn(b'Private dispute detail',self.admin.call('/admin/enquiries'))
+        self.assertNotIn(form.encode(),self.guest.call('/sitemap.xml'))
+        record=dict(shop='aldrome',ref=ref,reason='Check public source')
+        self.editor.post(path,'route',403,state='review',**record)
+        self.admin.post(path,'assign-case',303,owner=2,ref=ref)
+        self.assertIn(b'Record dispute decision',self.editor.call(path))
+        self.admin.post(path,'route',403,state='review',**record)
+        self.editor.post(path,'route',422,state='closed',**record)
+        self.editor.post(path,'route',303,state='review',**record)
+        for state in ('approved','routed'):
+            self.editor.post(path,'route',422,state=state,**record)
+        self.editor.post(path,'route',303,state='closed',**record)
+        self.assertIn(b'Disputed listing',self.buyer.call('/account'))
+        self.assertFalse(one(self.db,"SELECT user FROM owners WHERE shop='aldrome'"))
+        self.assertEqual(one(self.db,'SELECT state FROM tickets WHERE id=?',ref)[0],'closed')
+
+    def test_listing_claim_duplicate_suspend_and_restore(self):
+        path='/admin/suppliers'
+        profile=dict(kind='profile',name='Example Blends',country='India',website='https://example.org',
+                     evidence='https://example.org/catalogue',verified_at=str(today()),scents='Floral',shop='')
+        item='/suppliers/example-blends'
+        self.editor.post(path,'propose',**profile)
+        ref=one(self.db,"SELECT id FROM revisions WHERE kind='profile'")[0]
+        self.guest.call(item,404)
+        self.admin.post(path,'review',303,ref=ref,decision='published',reason='Fixture listing')
+        self.assertIn(b'Example Blends',self.guest.call(item))
+        self.editor.post(path,'propose',422,**profile)
+        claim=dict(kind='claim',shop='example-blends',subject='Claim',body='Request ownership',
+                   proof='https://example.org/ownership',consent='yes')
+        for buyer,address in ((self.buyer,'buyer@example.org'),(self.other,'other@example.org')):
+            buyer.post('/suppliers/claim','ticket',email=address,**claim)
+        self.assertFalse(one(self.db,"SELECT 1 FROM owners"))
+        refs=[r[0] for r in self.db.execute("SELECT id FROM tickets WHERE kind='claim' ORDER BY rowid")]
+        desk='/admin/claims'
+        self.editor.post(desk,'route',422,ref=refs[0],state='approved',shop='aldrome',reason='Wrong business')
+        self.editor.post(desk,'route',303,ref=refs[0],state='approved',shop='example-blends',reason='Fixture evidence')
+        self.editor.post(desk,'route',422,ref=refs[1],state='approved',shop='example-blends',reason='Duplicate')
+        self.editor.post(desk,'route',303,ref=refs[1],state='rejected',shop='example-blends',reason='Existing owner')
+        self.assertEqual(one(self.db,"SELECT count(*) FROM owners WHERE shop='example-blends'")[0],1)
+        self.assertEqual(one(self.db,"SELECT count(*) FROM outbox WHERE subject='Request status'")[0],2)
+        self.assertTrue(one(self.db,"SELECT 1 FROM actions WHERE ref=? AND verb LIKE '%Existing owner'",refs[1]))
+        self.editor.post(path,'propose',**dict(profile,shop='example-blends',status='suspended'))
+        hold=one(self.db,"SELECT max(id) FROM revisions WHERE kind='profile'")[0]
+        self.admin.post(path,'review',303,ref=hold,decision='published',reason='Check evidence')
+        self.guest.call(item,404)
+        self.editor.post(path,'propose',422,**profile)
+        self.admin.post(path,'review',303,ref=hold,decision='withdrawn',reason='Resolved')
+        self.assertIn(b'Example Blends',self.guest.call(item))

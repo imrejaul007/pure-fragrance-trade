@@ -47,6 +47,10 @@
     "Quote request",
     "Utility"
   ],
+  "/listing-dispute": [
+    "Dispute a supplier listing",
+    "Utility"
+  ],
   "/report-correction": [
     "Report a correction",
     "Utility"

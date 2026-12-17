@@ -80,12 +80,13 @@ def assign(v,f):
     db=v.db
     case=one(db,'SELECT * FROM tickets WHERE id=?',f['ref'])
     check(case and case['state'] not in FINAL)
-    v.need(staff(v,'claims' if case['kind']=='claim' else 'enquiries'))
+    v.need(staff(v,'claims' if case['kind'] in ('claim','dispute') else 'enquiries'))
     uid=int(f['owner'])
+    check(case['kind']!='dispute' or uid!=case['user'],'Assign the dispute to an independent reviewer.')
     check(one(db,"SELECT 1 FROM users WHERE active AND verified AND role IN ('admin','reviewer') AND id=?",uid))
     db.execute('INSERT OR REPLACE INTO case_owners VALUES(?,?,?)',(case['id'],uid,now()))
     log(db,v.uid,'assigned to '+str(uid),case['id'])
-    v.redirect('/admin/'+('claims' if case['kind']=='claim' else 'enquiries')+'?ok=1')
+    v.redirect('/admin/'+('claims' if case['kind'] in ('claim','dispute') else 'enquiries')+'?ok=1')
 
 def queue(v,claims):
     from workspace import shop_options
@@ -95,7 +96,7 @@ def queue(v,claims):
     out='<form class="filters">'+select('queue','Queue',['','Open','Overdue','Mine','Unassigned'],mode)+'<button>Filter</button></form>'
     count=0
     for r in v.db.execute("""SELECT t.*,c.owner FROM tickets t LEFT JOIN case_owners c ON t.id=c.ticket
-            WHERE (t.kind='claim')=? ORDER BY t.changed""",(int(claims),)):
+            WHERE (t.kind IN ('claim','dispute'))=? ORDER BY t.changed""",(int(claims),)):
         active=r['state'] not in FINAL
         overdue=active and r['changed']<now()-172800
         if mode and not active:continue
@@ -106,6 +107,14 @@ def queue(v,claims):
             stamp(r['changed'])+(' · overdue' if overdue else '')+' · '+people.get(r['owner'],'Unassigned'))
         if active:
             out+=v.form('assign-case',select('owner','Assign to',people,r['owner'] or v.uid),'Assign','inline',ref=ref)
+            if r['kind']=='dispute':
+                if r['owner']==v.uid and r['user']!=v.uid:
+                    choices=['review'] if r['state']=='received' else ['closed','rejected']
+                    out+=v.form('route',hid('shop',r['shop'])+select('state','Dispute decision',choices)+
+                                area('reason','Internal decision note'),'Record dispute decision',ref=ref)
+                else:out+=sub('Only the assigned independent reviewer can decide this dispute.')
+                out+='</article>'
+                continue
             if not claims and r['kind']=='quote' and not r['shop']:
                 suggestion=one(v.db,"SELECT shop,state,expires FROM match_proposals WHERE ticket=? ORDER BY rowid DESC",ref)
                 if suggestion:

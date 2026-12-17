@@ -24,11 +24,22 @@ def forms(v):
         if not r:return sub('Open the complete unsubscribe link from your email to manage that topic.')
         return sub(r['kind']+' · '+v.titles.get(r['item'],r['item']))+v.form('unsubscribe',select('scope','Stop',['This topic','All notifications']),'Stop notifications',code=q['code'])
     if p=='/request-received':return sub('Use the reference on your receipt when contacting support. Signed-in buyers can check their requests in the account area.')+a('/account/quotes','Track requests')
+    if p=='/listing-dispute':
+        out=sub('Challenge a listing or ownership claim with a public source. Staff will review your case. Opening or closing a dispute does not transfer control of a business.')
+        if not v.uid:return out+a('/sign-in?next=/listing-dispute','Sign in to continue')
+        if not v.user['verified']:return out+a('/account','Verify your email first')
+        return out+v.form('ticket',select('shop','Listing',shop_options(v),q.get('shop'))+
+            inp('subject','What is disputed?')+inp('proof','Public evidence URL','url')+
+            area('body','Explain the issue and requested correction')+
+            sub('Keep private documents, credentials and personal identifiers out of the evidence link and description.')+
+            agree('Allow directory staff to review my request and contact me at my verified address.'),
+            'Open dispute',kind='dispute')+a('/account','Track my requests')
     kind={'/request-quote':'quote','/contact':'contact','/report-correction':'correction','/suppliers/claim':'claim'}.get(p)
     if not kind:return None
     controls=v.address()
     if kind=='quote':return quote_form(v,{'shop':q.get('shop',''),'subject':v.titles.get(q.get('item'),'')})
     if kind=='claim':
+        controls+=a('/listing-dispute','Dispute an existing listing or ownership claim')
         controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
     else:controls+=inp('subject','Subject or page',v=q.get('item',''))
     controls+=area('body','Details')+agree('Save and review my request.')
@@ -301,14 +312,21 @@ def submit(v,f):
         if op=='delete':
             v.need();f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
         check(f.get('consent')=='yes')
-        kind=val('kind');check(kind in ('claim','quote','contact','correction')or op=='delete')
+        kind=val('kind');check(kind in ('claim','quote','contact','correction','dispute')or op=='delete')
+        if kind=='dispute':
+            v.need(bool(v.user and v.user['verified']))
+            check(p=='/listing-dispute' and f.get('shop') in v.shops,'Choose a listed business.')
+            f['email']=v.user['email']
+            check(not one(db,'''SELECT 1 FROM tickets WHERE kind='dispute' AND user=? AND shop=?
+                    AND state IN ('received','review') AND nonce<>?''',uid,f['shop'],val('nonce')),
+                  'You already have an open dispute for this listing. Check your account for its status.')
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
         subject=val('subject');body=f.get('body','');nonce=val('nonce')
         if kind=='quote':
             body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
         else:
             val('body',12000)
-            if kind=='claim':body+='\n'+url(val('proof'))
+            if kind in ('claim','dispute'):body+='\n'+url(val('proof'))
         rid=token();state='received'
         if kind=='quote'and shop and one(db,"SELECT id FROM users WHERE shop=? AND verified AND active",shop):
             if ships_to(v.shops[shop],f['destination']):state='routed'
@@ -321,7 +339,7 @@ def submit(v,f):
                 tell_team(db,shop)
             elif configured() and mailbox('SUPPORT'):
                 enqueue(db,env('SUPPORT'),'Directory review required',
-                        'Review the new '+kind+' request in the staff queue. '+origin()+('/admin/claims' if kind=='claim' else '/admin/enquiries'),
+                        'Review the new '+kind+' request in the staff queue. '+origin()+('/admin/claims' if kind in ('claim','dispute') else '/admin/enquiries'),
                         'staff-'+rid)
         else:return sub('سُجّل هذا الطلب مسبقاً.' if v.ar else 'This request was already received. No duplicate was created.')
         if v.ar and kind=='quote':
@@ -354,11 +372,17 @@ def submit(v,f):
         r=one(db,'SELECT * FROM tickets WHERE id=?',val('ref'));check(r)
         shop=r['shop'];rid=r['id']
         if op=='route':
-            v.need(staff(v,'claims'if r['kind']=='claim'else 'enquiries'))
+            v.need(staff(v,'claims'if r['kind'] in ('claim','dispute') else 'enquiries'))
             state=val('state');dest=f.get('shop','');reason=val('reason',2000)
-            check(not dest or dest in v.shops)
+            check(not dest or dest in v.shops or (r['kind']=='dispute' and dest==shop))
             check(r['state'] not in matching.FINAL,'This request is already resolved.')
-            if r['kind']=='claim':
+            if r['kind']=='dispute':
+                assignee=one(db,'SELECT owner FROM case_owners WHERE ticket=?',rid)
+                v.need(bool(assignee and assignee[0]==uid and r['user']!=uid))
+                check(dest==shop and (r['state'],state) in {
+                    ('received','review'),('review','closed'),('review','rejected')},
+                    'Review the dispute before resolving it. Access changes require separate approval.')
+            elif r['kind']=='claim':
                 check(state in ('approved','rejected')and r['state']=='received')
                 if state=='approved':
                     check(not shop or dest==shop,'An existing listing claim cannot be transferred to a different business.')
@@ -411,7 +435,9 @@ def submit(v,f):
             if r['kind']=='profile':
                 business.check_profile(v,r['subject'],payload,approval=True)
                 if r['subject'] not in v.shops:
-                    check(payload.get('slug')==r['subject'] and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',r['subject']),
+                    check(not one(db,"SELECT 1 FROM revisions WHERE kind='profile' AND subject=? AND state='published'",r['subject'])
+                          and not one(db,"SELECT 1 FROM users WHERE shop=?",r['subject'])
+                          and payload.get('slug')==r['subject'] and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',r['subject']),
                           'The business is inactive. Review the suspension before applying edits.')
                 elif payload.get('slug'):
                     raise ValueError('A listing with this identifier is already active.')
@@ -445,6 +471,9 @@ def submit(v,f):
             check(set(payload['scents'])<=set(v.families),'Use existing scent family names.')
             if not k:
                 k=re.sub('[^a-z0-9]+','-',payload['name'].lower()).strip('-');check(k and k!='claim'and k not in v.shops and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',k))
+                check(not one(db,"SELECT 1 FROM revisions WHERE kind='profile' AND subject=? AND state='published'",k)
+                      and not one(db,"SELECT 1 FROM users WHERE shop=?",k),
+                      'This listing has a prior record. Review the original business before reinstatement.')
                 payload.update(slug=k,certifications=[],delist_reason='')
             else:check(k in v.shops)
             payload['status']=f.get('status','active') if staffed else 'active';check(payload['status']in ('active','suspended'))

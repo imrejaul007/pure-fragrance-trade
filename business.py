@@ -9,7 +9,7 @@ def team(v):
     if controls:
         out+=v.form('invite',inp('email','Member email','email')+agree('Give the recipient access to this company’s leads and catalogue after acceptance.'),'Invite member')
         out+=table('Pending|Expires|Action',([e(r['email']),stamp(r['expiry']),v.form('cancel-invite','','Revoke','inline',ref=r['id'])]for r in allrows(v.db,"SELECT * FROM invitations WHERE shop=? AND state='pending' AND expiry>?",v.shop,now())))
-    return out+a('/contact','Request an ownership review')
+    return out+a('/listing-dispute?shop='+v.shop,'Request an ownership review')
 def invitations(v):
     if not v.user['verified']or v.shop or v.user['role']!='buyer':return ''
     return ''.join(v.form('join',agree('Join '+v.shops[r['shop']]['name']+' as a supplier team member.'),'Join team',ref=r['id'])for r in allrows(v.db,"SELECT * FROM invitations WHERE email=? AND state='pending' AND expiry>?",v.user['email'],now()) if r['shop'] in v.shops)
