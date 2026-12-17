@@ -183,7 +183,8 @@ class RequestView:
         if p in self.articles:
             update=self.articles[p]
             self.desc=update.get('description') or self.desc
-            body='<section class="notice"><strong>Editorial update</strong>'+sub(update['text'])+sub(update.get('byline','')+' · '+update.get('release','')+' · Review by '+update['due'])+a(update['evidence'],'Source')+'</section>'+body
+            from editorial_desk import notice
+            body=notice(update)+body
         decision=self.changes.get(('release',p),{})
         if editorial_review.active(decision):
             body+=sub('Review recorded '+decision['recorded']+' · Next review '+decision['due'])+a(decision['evidence'],'Review source')

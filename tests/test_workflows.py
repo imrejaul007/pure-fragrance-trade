@@ -146,6 +146,7 @@ class Workflows(unittest.TestCase):
         c.post('/admin/content','propose',kind='article',item=guide,text='Test editorial change',byline='Fixture',evidence='https://example.org/reference',release=str(today()+timedelta(days=1)),due=str(today()+timedelta(days=2)))
         ref=one(self.db,"SELECT id FROM revisions WHERE kind='article'")[0]
         c.post('/admin/content','review',422,ref=ref,decision='published',reason='Self')
+        a.post('/admin/content','technical-review',303,ref=ref,consent='yes',note='Scope checked')
         a.post('/admin/content','review',303,ref=ref,decision='published',reason='test')
         self.assertNotIn(b'Test editorial change',c.call(guide))
         tomorrow=today()+timedelta(days=1)

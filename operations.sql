@@ -70,3 +70,8 @@ CREATE TABLE IF NOT EXISTS routed_quotes(
  ticket TEXT PRIMARY KEY REFERENCES tickets, shop TEXT NOT NULL, routed INTEGER NOT NULL);
 INSERT OR IGNORE INTO routed_quotes SELECT id,shop,changed FROM tickets
  WHERE kind='quote' AND shop<>'' AND state IN ('routed','answered','follow-up');
+
+CREATE TABLE IF NOT EXISTS editorial_work(
+ revision INTEGER PRIMARY KEY REFERENCES revisions,
+ brief TEXT NOT NULL, previous INTEGER REFERENCES revisions,
+ technical_by INTEGER REFERENCES users, technical_note TEXT, checked INTEGER, fingerprint TEXT);
