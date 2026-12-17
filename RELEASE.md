@@ -21,6 +21,12 @@
 
 ## Verification
 
+The 17 December changes add two routes to the public-mode test crawl. The test data contains 143 eligible pages when all guide drafts are enabled. The actual sitemap depends on operator settings, suspensions and dated decisions. The [research view](research.py) reports historical and current coverage separately. The [browser tests](tests/browser_smoke.py) check the FAQ filter and fragments, country totals and English and Arabic quote edits without JavaScript.
+
+The installer now runs [host verification](deploy/verify.sh) before reporting success. It checks the web service and each timer separately, recent job execution, database integrity, the most recent hourly backup, eleven pages and four asset hashes. A failure before first startup preserves the partial stores in the release snapshot. After handing control to the service manager, the installer preserves the active stores in place to avoid losing new requests. Investigate any failure before restarting or rolling back.
+
+The [mail test](tests/test_mail_transport.py) uses a temporary certificate on loopback. Real production mail, off-site replication and host status require separate evidence. The [billing tests](tests/test_billing.py) exercise test plan isolation, failed provider responses, signed event ordering and cancellation. No provider is contacted by those tests.
+
 Run the tests from README.md. Automated coverage includes original page links and all 148 original action placements, additional screens, permissions, verification token reuse, account export, duplicate enquiries, cross-company access, response closure, exact-pack alerts, CSV publication and rollback, synthetic signed billing events, sitemap destinations, concurrent writes, reseed preservation and restore integrity. The suite also verifies team invitation scope, revocation, publication scheduling and withdrawal. These tests use fictional local accounts. They cannot prove email deliverability, provider behaviour or operator approval.
 
 ## Data handling

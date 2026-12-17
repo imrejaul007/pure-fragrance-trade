@@ -6,6 +6,13 @@ A server-rendered fragrance directory for buyers, suppliers and reviewers. The s
 
 [Release coverage and outstanding decisions](RELEASE.md) · [Original task list and acceptance criteria](PLAN.md) · [New logo](web/assets/mark.png)
 
+## Buying and review tools
+
+- `/research` shows the coverage of the current directory by listed country, with original profile dates, reported minimums, enquiry availability and current pack evidence. Country counts describe the directory only.
+- `/faq` searches directory answers, scent briefs and up to 15 guide questions. Each answer links to its supporting page. Only eligible guides contribute answers. Filtered results remain outside the sitemap.
+- `/listing-dispute` lets a verified account raise an ownership or listing issue. Assign a separate reviewer in the claims queue. The reviewer records a decision without changing ownership. A real access change requires separate review.
+- English and Arabic quote forms support editing without JavaScript. The delivery filter and routing logic use the same country aliases. A general worldwide shipping claim does not establish delivery to a specific country.
+
 ## Run locally
 
 Use a clean virtual environment with Python 3.12 or later. The unit tests and seed command use the standard library.
@@ -36,7 +43,7 @@ Paths are /opt/pure-fragrance-trade/current, /var/lib/pure-fragrance-trade/direc
 - Set PFT_ORIGIN to the approved HTTPS origin, PFT_OPERATOR to the operator name and PFT_SUPPORT to the approved address. Set PFT_PUBLIC=1 only after launch review. Publish the upstream through a TLS reverse proxy to 127.0.0.1 port 18643. Enforce the canonical hostname and validate trusted proxy headers at the edge. Do not expose SQLite, operational paths or staging through a web root.
 - Mail uses PFT_SMTP_HOST, PFT_SMTP_PORT, PFT_SMTP_USER, PFT_SMTP_PASSWORD and PFT_SENDER with STARTTLS. Test a controlled recipient before accepting outside traffic. Offline requests are held and expire without automatic replay. Reissue verification links after configuration. Never put these settings in Git or chat.
 - Bootstrap only after independently verifying the operator. As the service user with PFT_DB set, run `python maintenance.py grant account@example.org` for a registered, verified address. This invalidates its sessions. Use a second verified reviewer for approvals. There is no default password.
-- Optional hosted billing uses PFT_STRIPE_SECRET, PFT_STRIPE_PRICE, PFT_PLAN_DESCRIPTION and PFT_STRIPE_WEBHOOK. Point signed subscription events at /billing/webhook. Live mode additionally requires PFT_CHARGES=approved and public launch configuration. PFT_SPONSORS=approved controls dated placements separately. Leave both off pending an end-to-end sandbox exercise and terms.
+- Optional hosted billing uses PFT_STRIPE_SECRET, PFT_STRIPE_PRICE, PFT_PLAN_DESCRIPTION and PFT_STRIPE_WEBHOOK. Point signed subscription events at /billing/webhook. Test credentials grant entitlements only while the application is private. Live mode additionally requires PFT_CHARGES=approved and public launch configuration. PFT_SPONSORS=approved controls dated placements separately. Leave both off pending an end-to-end sandbox exercise and terms.
 - A five-minute timer checks price thresholds, processes the mail queue and validates trusted local files named inbox/SUPPLIER-SLUG.csv under the data directory. Publish source files atomically. The expected columns are sku,scent,pack,price_usd,checked,url,status. Dates use YYYY-MM-DD. Packs use oz or fl oz. Human approval is required. Check /admin for invalid feeds and /admin/offers to approve or withdraw. Historical rows cannot trigger alerts.
 
 ## Recovery
