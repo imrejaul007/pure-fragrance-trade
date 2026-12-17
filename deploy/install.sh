@@ -18,8 +18,15 @@ for tool in python3 runuser curl systemctl flock; do command -v "$tool" >/dev/nu
 exec 9>/run/pure-fragrance-trade-install.lock
 flock -n 9
 if [[ -e "$unit" && ! -L "$root/current" ]]; then echo 'Existing service outside this installer. Stopping.'; exit 1; fi
-if [[ ! -L "$root/current" ]]; then
-  [[ ! -e "$db" ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
+source_dir=-
+if [[ -L "$root/current" ]]; then
+  [[ -f "$db" && -f "$state/operations.sqlite3" ]] || {
+    echo 'An existing installation needs its database pair. Check legacy migrations before upgrading.'
+    exit 1
+  }
+  source_dir=$state
+else
+  [[ ! -e "$db" && ! -e "$state/operations.sqlite3" ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
   python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",18643))'
 fi
 if ! id "$service" >/dev/null 2>&1; then
@@ -39,58 +46,79 @@ python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
 umask 077
-old=$(readlink -f "$root/current" || true)
-backup="$root/backups/$(date -u +%Y%m%dT%H%M%SZ)-$(basename "$release").sqlite3"
-if [[ -f "$db" ]]; then
- python3 - "$db" "$backup" <<'PY'
-import sqlite3,sys
-from contextlib import closing
-with closing(sqlite3.connect(sys.argv[1])) as live, closing(sqlite3.connect(sys.argv[2])) as saved:
-    live.backup(saved)
-PY
-fi
-if [[ -f "$state/operations.sqlite3" ]]; then
- PFT_DB="$db" venv/bin/python maintenance.py backup "$backup.pair"
- venv/bin/python maintenance.py restore-check "$backup.pair"
-fi
+# Ensure the migration and representative pages work before any downtime.
+runuser -u "$service" -- env -i PATH="$release/venv/bin:$PATH" bash deploy/rehearse.sh "$source_dir"
+old=''
+if [[ -L "$root/current" ]]; then old=$(readlink -e "$root/current"); fi
+backup=$(mktemp -d "$root/backups/release.XXXXXXXX")
+# Keep the installed unit files, including any local edits. Never copy secrets.
+for name in "$service.service" "$service"-{jobs,backup}.{timer,service}; do
+  if [[ -f /etc/systemd/system/$name ]]; then
+    install -m 600 "/etc/systemd/system/$name" "$backup/$name"
+  fi
+done
+if [[ -n $old ]]; then printf '%s\n' "$old" > "$backup/previous"; fi
+phase=drain
 rollback(){
  trap - ERR
- systemctl stop "$service" || true
- for job in jobs backup; do
-    systemctl disable --now "$service-$job.timer" 2>/dev/null || true
-    if [[ -f "$old/deploy/$service-$job.timer" ]]; then
-       install -m 644 "$old/deploy/$service-$job."{service,timer} /etc/systemd/system/
-    fi
- done
- if [[ -f "$backup" && -d "$old" && "$old" != "$release" ]]; then
-   install -m 600 -o "$service" -g "$service" "$backup" "$db"
+ echo "Install interrupted at $phase. Release snapshot: $backup" >&2
+ if [[ $phase == exposed ]]; then
+   # The process may already have received orders or sent receipts. A rewind
+   # here could silently erase activity or repeat a provider handoff.
+   echo 'Keeping the active database pair. Check service and timers before a code rollback.' >&2
+   exit 1
+ fi
+ if [[ $phase == migrate && -n $old ]]; then
+   # No service or job has seen this migration. Restore both stopped stores.
+   venv/bin/python maintenance.py restore-check "$backup/pair"
+   for file in directory.sqlite3 operations.sqlite3; do
+     for suffix in -wal -shm -journal; do
+       if [[ -e $state/$file$suffix ]]; then mv "$state/$file$suffix" "$backup/failed-$file$suffix"; fi
+     done
+     install -m 600 -o "$service" -g "$service" "$backup/pair/$file" "$state/$file"
+   done
    ln -sfnT "$old" "$root/current"
-   install -m 644 "$old/deploy/$service.service" "$unit"
+   for name in "$service.service" "$service"-{jobs,backup}.{timer,service}; do
+     if [[ -f $backup/$name ]]; then
+       install -m 644 "$backup/$name" "/etc/systemd/system/$name"
+     else
+       rm -f "/etc/systemd/system/$name"
+     fi
+   done
    systemctl daemon-reload
+ fi
+ if [[ -n $old ]]; then
    systemctl start "$service"
    for job in jobs backup; do
-     if [[ -f "$old/deploy/$service-$job.timer" ]]; then systemctl enable --now "$service-$job.timer"; fi
+     if [[ -f "$backup/$service-$job.timer" ]]; then systemctl start "$service-$job.timer"; fi
    done
  fi
- echo 'Deployment failed. Inspect the service journal and retained release.'
  exit 1
 }
 trap rollback ERR
-if [[ -L "$root/current" ]]; then
-  systemctl stop "$service-jobs.timer" "$service-backup.timer" 2>/dev/null || true
+if [[ -n $old ]]; then
   for job in jobs backup; do
-    while [[ $(systemctl show "$service-$job.service" -p ActiveState --value 2>/dev/null || true) =~ ^(activating|active|deactivating)$ ]]; do
+    if [[ -f "$backup/$service-$job.timer" ]]; then systemctl stop "$service-$job.timer"; fi
+    deadline=$((SECONDS+180))
+    while true; do
+      worker=$(systemctl show "$service-$job.service" -p ActiveState --value)
+      [[ $worker =~ ^(activating|active|deactivating)$ ]] || break
+      (( SECONDS < deadline )) || { echo 'Worker did not drain' >&2; false; }
       sleep 2
     done
   done
   systemctl stop "$service"
+  PFT_DB="$db" venv/bin/python maintenance.py backup "$backup/pair"
+  venv/bin/python maintenance.py restore-check "$backup/pair"
 fi
+phase=migrate
 runuser -u "$service" -- env -i PATH="$PATH" PFT_DB="$db" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" directory.py seed
 ln -sfnT "$release" "$root/current"
 install -m 644 "deploy/$service.service" "$unit"
 install -m 644 deploy/$service-{jobs,backup}.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl restart "$service"
+phase=exposed
 curl --retry 8 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18643/healthz | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["status"]=="ok" and d["prices"]>=499 and d["scents"]>=30; print(d)'
 curl --fail --silent http://127.0.0.1:18643/ | grep 'Pure Fragrance Trade' >/dev/null
 systemctl enable "$service"

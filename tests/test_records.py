@@ -66,7 +66,7 @@ class RecordTests(unittest.TestCase):
     def test_upgrade_preserves_offers(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'catalogue.db'
-            db=connect(path)
+            db=connect(path,initialize=True)
             with db:
                 db.execute("CREATE TABLE offers(revision INTEGER,scent TEXT,supplier TEXT,pack TEXT,cents INTEGER,date TEXT,sku TEXT,url TEXT,status TEXT,PRIMARY KEY(revision,scent,supplier,pack))")
                 db.execute("INSERT INTO offers VALUES(NULL,'/oils/amber','aldrome','2 oz',100,'2026-01-01','A','https://example.org','available')")

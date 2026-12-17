@@ -61,3 +61,47 @@ class ReleaseGuard(unittest.TestCase):
         for record,source in zip(csv.DictReader(io.StringIO(export.decode())),rows,strict=True):
             for key in record:self.assertEqual(record[key],str(source[key]))
         c.call('/api/prices.csv'+query+'&version=changed',409)
+
+    def test_rehearsal_isolated_and_no_provider_settings(self):
+        import rehearsal
+        import shutil
+        with closing(trade.connect(self.cat)) as db, db:
+            trade.enqueue(db,'buyer@example.org','Receipt','Review')
+        cat = self.root/'directory.sqlite3'
+        shutil.copyfile(self.cat,cat)
+        stage = self.root/'stage'
+        stage.mkdir()
+        with patch.dict(os.environ,{},clear=True):
+            with patch.dict(os.environ,PFT_PUBLIC='1'), self.assertRaisesRegex(ValueError,'without application'):
+                rehearsal.prepare(self.root,stage)
+            result = rehearsal.prepare(self.root,stage)
+            self.assertEqual(result['outbox'],1)
+            self.assertEqual(directory.DB,self.cat)
+            with closing(trade.connect(stage/cat.name)) as db, db:
+                db.execute('DELETE FROM outbox')
+            with closing(trade.connect(cat)) as live:
+                self.assertEqual(live.execute('SELECT count(*) FROM outbox').fetchone()[0],1)
+            with self.assertRaisesRegex(ValueError,'empty staging'):
+                rehearsal.prepare(self.root,stage)
+
+    def test_rehearsal_rejects_incomplete_installation(self):
+        import rehearsal
+        stage = self.root/'candidate'
+        stage.mkdir()
+        with patch.dict(os.environ,{},clear=True), self.assertRaisesRegex(ValueError,'both database'):
+            rehearsal.prepare(self.root,stage)
+
+    def test_outage_never_creates_an_empty_store(self):
+        from test_workflows import Client
+        missing = self.root / 'lost-activity.sqlite3'
+        with patch.dict(os.environ,PFT_OPERATIONS=str(missing)), patch('portal.traceback.print_exc'):
+            Client(self).call('/healthz',503)
+            with self.assertRaises(sqlite3.OperationalError):
+                trade.tick(self.cat)
+            self.assertFalse(missing.exists())
+        missing.write_bytes(b'damaged database contents')
+        with patch.dict(os.environ,PFT_OPERATIONS=str(missing)), patch('portal.traceback.print_exc'):
+            c = Client(self)
+            c.call('/api/prices',503)
+            self.assertEqual(c.headers['Retry-After'],'60')
+            self.assertEqual(missing.read_bytes(),b'damaged database contents')

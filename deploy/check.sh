@@ -18,6 +18,7 @@ python3 -m compileall -q -x '/(venv|[.]venv)/' *.py tests
 python3 -m unittest discover -s tests
 python3 directory.py seed
 python3 directory.py tick
+bash deploy/rehearse.sh "$(dirname "$PFT_DB")"
 python3 maintenance.py backup "$(dirname "$PFT_DB")/verified"
 python3 maintenance.py restore-check "$sandbox/verified"
 if command -v gpg >/dev/null; then

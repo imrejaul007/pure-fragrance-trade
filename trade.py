@@ -39,15 +39,16 @@ def configured():
                 bool(env('SMTP_USER'))==bool(env('SMTP_PASSWORD')))
 def live():return bool(origin() and env('PUBLIC')=='1' and env('OPERATOR').strip() and mailbox('SUPPORT'))
 def opsfile(cat):return Path(env('OPERATIONS',str(Path(cat).parent/'operations.sqlite3')))
-def connect(cat):
-    db=sqlite3.connect(opsfile(cat),timeout=10)
+def connect(cat, *, initialize=False):
+    mode='rwc' if initialize else 'rw'
+    db=sqlite3.connect(opsfile(cat).absolute().as_uri()+'?mode='+mode,uri=True,timeout=10)
     db.row_factory=sqlite3.Row
     db.execute('PRAGMA foreign_keys=ON')
     return db
 def init(cat):
     file=opsfile(cat)
     file.parent.mkdir(parents=True,exist_ok=True)
-    with closing(connect(cat)) as db:
+    with closing(connect(cat,initialize=True)) as db:
         db.executescript((ROOT/'operations.sql').read_text())
         # Existing approved batches used a four-column primary key. Preserve
         # their IDs and all workflow rows when introducing variant identity.
@@ -335,7 +336,7 @@ def flush(db):
                        (status,now()+300*(2**min(m['attempts'],3)),status,m['id']))
 
 def tick(catfile):
-    with closing(connect(catfile)) as db,closing(sqlite3.connect(catfile)) as cat:
+    with closing(connect(catfile)) as db,closing(sqlite3.connect(Path(catfile).absolute().as_uri()+'?mode=ro',uri=True)) as cat:
         cat.row_factory=sqlite3.Row
         with db:
             db.execute('BEGIN IMMEDIATE')

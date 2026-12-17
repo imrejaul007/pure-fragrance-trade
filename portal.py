@@ -370,7 +370,7 @@ def serve(info,start,catfile):
                 if p!='/api' and not p.startswith('/api/'):
                     v.code=status;kind='text/html';result=v.layout('<div role="alert">'+sub(message)+'</div><button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
             headers=v.headers
-    except sqlite3.OperationalError:
+    except sqlite3.DatabaseError:
         traceback.print_exc()
         status=503
         kind='text/html'
