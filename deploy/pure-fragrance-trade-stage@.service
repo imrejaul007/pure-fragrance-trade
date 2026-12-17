@@ -1,0 +1,26 @@
+[Unit]
+Description=Pure Fragrance Trade isolated QA for release %i
+After=local-fs.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=pft-qa
+RuntimeDirectory=pft-qa-%i
+RuntimeDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/pure-fragrance-trade/releases/%i
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PFT_DB=/run/pft-qa-%i/directory.sqlite3
+Environment=PFT_OPERATIONS=/run/pft-qa-%i/operations.sqlite3
+Environment=PFT_PUBLIC=0 PFT_CHARGES=0 PFT_SMTP_HOST= PFT_STRIPE_SECRET=
+ExecStartPre=/opt/pure-fragrance-trade/releases/%i/venv/bin/python directory.py seed
+ExecStart=/opt/pure-fragrance-trade/releases/%i/venv/bin/gunicorn --bind unix:/run/pft-qa-%i/web.sock --umask 0077 --workers 1 --timeout 30 --access-logfile - --access-logformat "%%(m)s %%(U)s %%(s)s" directory:application
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=/var/lib/pure-fragrance-trade /opt/pure-fragrance-trade/backups
+RestrictAddressFamilies=AF_UNIX
+RuntimeMaxSec=30min

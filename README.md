@@ -166,3 +166,9 @@ The public request forms render ordinary validation errors in the original form.
 `buyer_summary` and `buyer_summary_ar` are derived from each active listing and visible pack records. The profile, API and CSV share these values. A publication or withdrawal that changes a summary changes the supplier result version. Restart pagination on HTTP 409. Original licensed downloads remain unchanged.
 
 Run `python launch.py` against the approved public origin only. It verifies distinct title text, headings, social URLs and descriptions, metadata, canonicals and structured data. It checks internal fragments and whether each sitemap page can be reached from the home page by following canonical links. It reports maximum depth and distinct internal page pairs. This probe only measures the advertised pages and designated exclusion samples.
+
+## Private staging on the VPS
+
+From a trusted checkout run `sudo bash deploy/check-staging.sh` after installation. The script locks out concurrent upgrades and runs a temporary service pinned to the active release. It uses a separate dynamic user, two temporary databases and a private Unix socket. It does not load the application's environment file. Only Unix sockets are permitted. There is no mail worker, provider connection or TCP listener.
+
+The check submits a fictional enquiry twice, requires one matching ticket in staging and zero in the installed operations store, then stops the unit and verifies removal of runtime files. Production queries use read-only SQLite connections. The template remains available for another run. A changed installed template must be reviewed before replacing it. This technical test provides no evidence of a real buyer or supplier pilot.

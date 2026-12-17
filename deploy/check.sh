@@ -23,7 +23,7 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
  test -f "$sandbox/stage/supplier_review.py"
  echo 'Committed release staging passed'
 fi
-python3 -m compileall -q -x '/(venv|[.]venv)/' *.py tests
+python3 -m compileall -q -x '/(venv|[.]venv)/' *.py deploy/check_staging.py tests
 python3 -m unittest discover -s tests
 bash deploy/rollback-drill.sh "$PWD"
 env -i PATH="$PATH" python3 rollback_drill.py .
