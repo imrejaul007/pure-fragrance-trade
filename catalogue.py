@@ -45,12 +45,14 @@ def directory(v):
         minimum=s['min_order_qty']or 'Ask for the sample and order minimums'
         offers=[x for x in v.prices if x['supplier']==k]
         where=', '.join(filter(None,[s['city'],s['country']]))
-        v.desc=f"{s['name']} in {where}. Minimum — {minimum}. Source check — {s['verified_at'] or 'no date recorded'}. Confirm dispatch before ordering."
-        out=tag('Source date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
+        v.desc=f"{s['name']} in {where}. Minimum — {minimum}. Profile date — {s['verified_at'] or 'unknown'}. Confirm dispatch before ordering."
+        out=tag('Profile date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
         out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
         out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Samples',e(s.get('samples')or 'Unknown')],['Dispatch point',e(s.get('dispatch')or 'Unknown')],['Applications',e(s.get('applications')or 'Ask for product-specific evidence')],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
         evidence=s.get('source_check')
         if evidence:
+            if not s['verified_at']:
+                v.desc=s['name']+' in '+where+'. '+evidence['note'].split('. ')[0].rstrip('.')+'.'
             out+=h('What the source shows')+sub(evidence['note'])+a(evidence['url'],evidence['scope'].capitalize()+' · reviewed '+evidence['date']+' ↗')
             out+=sub('This dated observation covers only the linked page. Confirm terms, availability and dispatch with the seller.')
         inquiry=quote_link(k)
