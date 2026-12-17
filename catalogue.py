@@ -64,8 +64,9 @@ def directory(v):
             out='<p class="notice" role="status">Direct enquiries paused. '+e(evidence['note'])+'</p>'+out
             inquiry=a('/request-quote?item=/oils','Ask the directory for alternatives','button')
         out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+inquiry+v.save(p)+'</div>'
-        for (kind,key),doc in v.changes.items():
-            if kind in ("document","media") and doc.get("shop")==k and doc.get("expiry","")>=str(today()):out+=a(doc["url"],doc["title"]+" · "+doc["sku"]+" · "+doc["revision"]+" · review by "+doc["expiry"]+" ↗")
+        from business import evidence_for
+        for doc in evidence_for(v,k):
+            out+=a(doc['url'],doc['title']+' · '+doc['sku']+' · '+doc['revision']+' · review by '+doc['expiry']+' ↗')
         out+=sub("A source check records the date a listing was reviewed. Shipment, ownership and individual products need separate evidence.")
         out+=a("/verification","How to read this record")+" · "+a("/guides/how-to-choose-fragrance-oil-supplier","How to compare suppliers")
         return out+h('Listed packs')+prices(v,offers)+a('/report-correction?item='+p,'Suggest a correction')+' · '+a('/suppliers/claim?shop='+k,'Claim this supplier')+' · '+a('/listing-dispute?shop='+k,'Dispute this listing')

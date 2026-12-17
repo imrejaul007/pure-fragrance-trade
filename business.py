@@ -114,3 +114,53 @@ def check_profile(v,key,profile,approval=False):
     for other,record in records:
         if other!=key and claimed.intersection(identity(record)):
             raise ValueError('Possible duplicate business name, alias or website. Review existing listings and open claims before adding a business.')
+
+
+def public_document_url(value):
+    """Only stable public links are suitable for the catalogue."""
+    from ipaddress import ip_address
+    parsed=urlsplit(url(value))
+    host=parsed.hostname.rstrip('.')
+    check('.' in host and not host.endswith(('.local','.internal','.localhost')) and
+          not parsed.query and not parsed.fragment and parsed.username is None and
+          parsed.port in (None,443) and chr(92) not in value and not any(ord(c)<32 for c in value),
+          'Use a permanent public HTTPS link without credentials, query parameters or fragments.')
+    try:address=ip_address(host)
+    except ValueError:address=None
+    check(address is None and not host.replace('.','').isdigit(),'Use a public domain for the document.')
+    return value
+
+
+def evidence_for(v,key):
+    codes={row['sku'] for row in v.prices if row['supplier']==key and row['sku']}
+    if not accepts_quotes(v.shops.get(key)):return
+    for (kind,subject),doc in v.changes.items():
+        if kind not in ('document','media') or doc.get('shop')!=key:continue
+        if doc.get('expiry','')<str(today()) or doc.get('sku') not in codes:continue
+        try:public_document_url(doc.get('url',''))
+        except ValueError:continue
+        yield doc
+
+
+def document_review(v,payload):
+    shop=payload.get('shop')
+    check(accepts_quotes(v.shops.get(shop)),'Check the supplier status before publication.')
+    check(payload.get('expiry','')>=str(today()),'This document is overdue for review.')
+    public_document_url(payload.get('url',''))
+    check(payload.get('sku') and any(row['supplier']==shop and row['sku']==payload['sku'] for row in v.prices),
+          'Publish a matching product code for this supplier before approving this link.')
+
+
+def document_history(v):
+    rows=v.db.execute("""SELECT id,kind,payload,state,created,reason FROM revisions
+                          WHERE kind IN ('document','media') AND subject LIKE ? ORDER BY id DESC""",(v.shop+'/%',))
+    entries=[]
+    visible=list(evidence_for(v,v.shop))
+    for row in rows:
+        doc=json.loads(row['payload'])
+        if doc.get('shop')!=v.shop:continue
+        status=row['state']
+        if status=='published':
+            status='Visible' if doc in visible else 'Hidden · check expiry, product code or newer version'
+        entries.append([row['id'],e(doc['sku']),e(doc['title']),e(doc['revision']),e(doc['expiry']),e(status),e(row['reason'] or '—')])
+    return h('Document history')+table('ID|Product code|Title|Revision|Review by|Status|Decision',entries)

@@ -16,6 +16,7 @@ done
 for script in deploy/*.sh; do bash -n "$script"; done
 python3 -m compileall -q -x '/(venv|[.]venv)/' *.py tests
 python3 -m unittest discover -s tests
+bash deploy/rollback-drill.sh "$PWD"
 python3 directory.py seed
 python3 directory.py tick
 bash deploy/rehearse.sh "$(dirname "$PFT_DB")"

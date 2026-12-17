@@ -46,7 +46,7 @@ def prepare(source, dest):
             if path == '/healthz':
                 health = json.loads(body)
                 trade.check(health['prices']>=499 and health['scents']>=30 and
-                            health['operations']>=6, 'Incomplete candidate database')
+                            health['operations']>=7, 'Incomplete candidate database')
             if path == '/robots.txt':
                 trade.check(body.strip().endswith(b'Disallow: /'), 'Staging must remain private')
         return counts
