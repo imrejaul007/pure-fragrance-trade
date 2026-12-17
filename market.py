@@ -15,14 +15,14 @@ NAMES={'amber':'العنبر','banana':'الموز','bergamot':'البرغموت
        'rose':'الورد','sandalwood':'خشب الصندل','strawberry':'الفراولة','vanilla':'الفانيليا','vanilla-bean':'قرون الفانيليا','white-tea':'الشاي الأبيض'}
 RESEARCH=[
  ('CandleStart','https://candlestart.com/wholesale-candle-supplies-uae',
-  'The Jebel Ali shop lists candle fragrance oils and advertises wholesale orders without a minimum. Confirm the selected pack, sample fee and delivery area.',
-  'يعرض متجر جبل علي زيوتاً عطرية للشموع ويذكر أن طلبات الجملة متاحة دون حد أدنى. تأكّد من حجم العبوة ورسوم العيّنات ومنطقة التوصيل.'),
+  'CandleStart lists a Jebel Ali location and volume pricing without a wholesale minimum. It advertises same-day delivery to Dubai, Sharjah and Abu Dhabi. Confirm the cutoff, oil code and trial size before ordering.',
+  'يذكر المتجر موقعاً في جبل علي وأسعاراً حسب الكمية من دون حد أدنى للجملة. يعلن عن توصيل في اليوم نفسه إلى دبي والشارقة وأبوظبي. تحقّق من وقت إغلاق الطلبات ورمز الزيت وحجم العيّنة.'),
  ('Samawa','https://samawa.ae/products/samawa-fragrance-oil-inspired-by-mancera-rose-vanila-pfb-113-1kg',
-  'The PFB-113 listing displayed AED 525 for 1 kg. Its availability labels conflict and its same-day delivery fees differ. Ask for a written stock and freight quote before comparing costs.',
-  'عرضت صفحة الصنف PFB-113 سعراً قدره ٥٢٥ درهماً للكيلوغرام. اختلفت بيانات التوفّر ورسوم التوصيل في اليوم نفسه، لذا اطلب تأكيداً خطياً للسعر والمخزون والشحن.'),
+  'Samawa showed AED 525 for PFB-113, a 1 kg can with GTIN 8605610001137. The listing marked it in stock and named France as the origin. The store estimates 1–3 business days for standard UAE delivery. Ask for a dated stock and freight quote. A UAE store is not proof of UAE manufacture.',
+  'عرض متجر سماوة عبوة PFB-113 بوزن كيلوغرام واحد مقابل ٥٢٥ درهماً، برقم GTIN 8605610001137. ذكرت الصفحة أن المنتج متوفر وأن بلد المنشأ فرنسا. يُقدّر المتجر التوصيل العادي داخل الإمارات بيوم إلى ثلاثة أيام عمل. اطلب تأكيداً مؤرّخاً للمخزون والتكلفة، فمكان البيع لا يحدّد بلد التصنيع.'),
  ('The Scent Connection','https://www.scentconnectiondxb.com/wholesale-fragrance-oils/',
-  'The Dubai supplier offers samples on request and lists starting quantities of 30 g for some oils. Confirm the minimum and dispatch time for each composition.',
-  'يتيح المورّد في دبي طلب عيّنات، وتبدأ كمية الطلب لبعض الزيوت من ٣٠ غراماً. تحقّق من الحد الأدنى وموعد الإرسال لكل تركيبة.')]
+  'The Scent Connection offers samples on request without a minimum. Some oils start at 30 g. The seller describes same-day processing for stocked UAE orders and 2–5 business days for GCC distribution. Confirm the sample fee and distinguish dispatch from arrival.',
+  'تتوفر العيّنات عند الطلب دون حد أدنى، وتبدأ كميات بعض الزيوت من ٣٠ غراماً. يذكر المورّد أن طلبات الإمارات المتوفرة تُجهّز في اليوم نفسه، وأن التوزيع الخليجي يستغرق يومين إلى خمسة أيام عمل. اسأل عن رسوم العيّنة وموعد الوصول الفعلي.')]
 def switch(v):
     translated=getattr(v,'translations',{})
     if v.ar:target=ENGLISH.get(v.path,v.path[3:] if v.path[3:] in translated else '/')
@@ -34,7 +34,7 @@ def switch(v):
     return a(target+('?'+query if query else ''),'EN' if v.ar else 'عربي')
 
 def uae(ar):
-    out=tag('دراسة السوق · ١٥ ديسمبر ٢٠٢٦' if ar else 'Market research · 15 December 2026')
+    out=tag('دراسة السوق · ١٧ ديسمبر ٢٠٢٦' if ar else 'Market research · 17 December 2026')
     out+=sub('هذه ملاحظات من صفحات المتاجر وقد تكون قديمة. لم نتحقّق من المخزون أو بلد التصنيع. لا تدخل هذه الأمثلة في ترتيب الأسعار أو عدد المورّدين.' if ar else
              'These observations come from public store pages, including cached listings. They establish neither current stock nor manufacturing origin. They are excluded from rankings and directory totals.')
     for name,link,en,arabic in RESEARCH:

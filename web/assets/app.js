@@ -112,3 +112,10 @@ if(el('form [name=op][value=ticket],form [name=op][value=preview-quote]')){
  const form=el('form [name=op][value=ticket],form [name=op][value=preview-quote]').form;
  form.addEventListener('invalid',()=>count('invalid form'),{capture:true,once:true});
 }
+
+const studioImage=el('.studio img');
+if(studioImage){
+ const fallback=()=>{studioImage.hidden=true};
+ studioImage.addEventListener('error',fallback,{once:true});
+ if(studioImage.complete&&!studioImage.naturalWidth)fallback();
+}
