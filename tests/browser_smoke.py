@@ -164,6 +164,28 @@ with sync_playwright() as t:
     probe.goto('http://127.0.0.1:8133/suppliers')
     probe.locator('.card strong').first.evaluate("e=>e.textContent='LongSupplierName'.repeat(9)")
     assert probe.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ from decimal import Decimal
+ from pathlib import Path
+ import json
+ studies=json.loads(Path('data/editorial.json').read_text())
+ checked=0
+ for route,item in studies.items():
+    if not route.startswith('/recipes/'):continue
+    probe.goto('http://127.0.0.1:8133'+route)
+    shares=[int(p.rsplit(' ',1)[1][:-1]) for p in item['parts']]
+    assert sum(shares)==100
+    for total in (100000,1005,23789,1):
+        probe.fill('#recipe [name=mass]',str(Decimal(total)/1000))
+        values=probe.locator('#recipe output').all_text_contents()
+        if total==1:
+            assert values==['—']*len(shares)
+            continue
+        scaled=[Decimal(v)*1000 for v in values]
+        assert len(scaled)==len(shares) and sum(scaled)==total,route
+        assert all(abs(x-Decimal(total*s)/100)<1 for x,s in zip(scaled,shares)),route
+    checked+=1
+ assert checked==10
+ print('Concentrate arithmetic checked across ten study pages')
  audit.close()
  print('Studio reflow and fallback checks passed')
  slow=b.new_context(viewport={'width':390,'height':844})

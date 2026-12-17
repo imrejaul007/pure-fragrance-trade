@@ -24,6 +24,10 @@ class GuideEvidence(unittest.TestCase):
     def test_sources_match_visible_content_and_schema(self):
         guides=json.loads(self.client.call('/api/guides'))
         self.assertEqual(len(guides),15)
+        for field in ('title','text'):
+            self.assertEqual(len({r['evidence']['case'][field] for r in guides}),15)
+        paragraphs=[t for g in guides for tag,t in g['body'] if tag=='p']
+        self.assertEqual(len(set(paragraphs)),len(paragraphs))
         self.assertEqual(len({g['evidence']['question'] for g in guides}),15)
         self.assertEqual({g['path'][8:] for g in guides},set(guide_evidence.BRIEFS))
         self.assertNotIn(b'/guides/',self.client.call('/sitemap.xml'))
@@ -41,7 +45,8 @@ class GuideEvidence(unittest.TestCase):
                     self.assertIn('href="'+link+'"',unescape(html))
                 for key in ['question','answer','scope','source_check']:
                     self.assertIn(note[key],unescape(html))
-                for anchor in ('decision','example','questions','sources'):
+                for value in note['case'].values():self.assertIn(value,unescape(html))
+                for anchor in ('decision','example','case','questions','sources'):
                     self.assertEqual(html.count('id="'+anchor+'"'),1)
 
     def test_all_concentrates_keep_application_on_hold(self):

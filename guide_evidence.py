@@ -85,19 +85,82 @@ BRIEFS={
         'FDA guidance discusses claims and intended use in the US. These sources do not authenticate a botanical origin.')
 }
 
+CASES={
+  "/guides/what-is-ifra": {
+    "title": "Document handover",
+    "text": "The quote names oil R17 and the certificate names R17-B. Ask the formulator for a written cross-reference or the matching revision. Keep the unmatched document out of the purchasing record."
+  },
+  "/guides/fragrance-oil-per-pound-of-soap": {
+    "title": "Batch worksheet",
+    "text": "A worksheet says one pound of oils, and a second says one pound of finished soap. Label the two weights before entering a rate. Recalculate if the supplier changes the percentage basis. Keep the original units beside the conversion."
+  },
+  "/guides/bulk-fragrance-oils": {
+    "title": "Cost of unused stock",
+    "text": "Suppose four small packs cost $28 each and a bulk pack costs $96 before delivery. If you can use only three small packs, they cost $84. Compare the $12 difference with the extra freight and the value of any remaining material."
+  },
+  "/guides/cosmetic-grade-fragrance-oils": {
+    "title": "Claim check",
+    "text": "One seller describes a blend as cosmetic grade. A second provides an ingredient statement but no intended application. Ask both for the same product code, use and document revision. Record each unanswered question separately."
+  },
+  "/guides/where-to-buy-fragrance-oils-wholesale": {
+    "title": "First enquiry",
+    "text": "Write one brief with the delivery postcode, intended application, trial quantity and expected reorder date. Send the same brief to shortlisted suppliers. Separate the quotes that omit freight before comparing totals."
+  },
+  "/guides/how-to-make-fragrance-oil-for-soap": {
+    "title": "Troubleshooting record",
+    "text": "A sample behaved differently after both the base and the fragrance changed. Find the last batch where the base was unchanged. If the two versions cannot be compared, record the cause as unresolved and request a controlled comparison."
+  },
+  "/guides/ifra-compliant-fragrance-oils": {
+    "title": "Revision mismatch",
+    "text": "A certificate comes with a different product code from the sample. Check whether the seller has renamed the blend or changed its composition. Ask for the revision history and a document that identifies the actual sample."
+  },
+  "/guides/best-fragrance-oils-for-reed-diffusers": {
+    "title": "Reading a diffuser report",
+    "text": "Two reports give the same observation period, but one uses five reeds and the other uses eight. File the vessel opening and reed specification with each report. Request a matched comparison before attributing the difference to the oil."
+  },
+  "/guides/best-fragrance-oils-for-bath-bombs": {
+    "title": "Packaging comparison",
+    "text": "Two retained samples smell different after storage. One was wrapped immediately and the other remained open. Ask for the wrapping time, storage conditions and age of each sample. Avoid ranking the fragrance until these conditions match."
+  },
+  "/guides/best-fragrance-oils-for-wax-melts": {
+    "title": "Comparing warmer observations",
+    "text": "A vendor rates a melt after ten minutes and a second rates it after two hours. Request identical observation intervals and the same warmer specification. Record first impression and persistence in separate columns."
+  },
+  "/guides/best-fragrance-oils-for-soap-making": {
+    "title": "Shortlisting for a pale bar",
+    "text": "The seller supplies an attractive photograph with no date. Ask for an unfragranced comparison, the base identifier and the age of the photographed bar. A fresh photograph cannot settle a question about colour after storage."
+  },
+  "/guides/best-fragrance-oils-for-candles": {
+    "title": "Changing the container",
+    "text": "A supplier sends results for a narrow jar while your brief specifies a wider vessel. Record the jar, wax and wick identifiers on the report. Ask which exact combination was evaluated before accepting the evidence."
+  },
+  "/guides/how-to-choose-fragrance-oil-supplier": {
+    "title": "Shortlist decision",
+    "text": "A lower quote omits the repeat pack code. A higher quote identifies the code, lead time and sample lot. Keep both prices on file but score continuity only where there is evidence. Ask for the missing information before selecting a supplier."
+  },
+  "/guides/fragrance-oil-usage-rates": {
+    "title": "Avoiding a denominator error",
+    "text": "A worksheet lists the base mass in one column and total batch mass in another. Highlight the column that the source document uses. Record the rate alongside its basis so a colleague can reproduce the arithmetic without guessing."
+  },
+  "/guides/fragrance-oils-vs-essential-oils": {
+    "title": "Checking the purchase description",
+    "text": "A brief requests a botanical material while the quotation names a fragrance accord. Request the material identity and extraction information for the botanical option. Quote the accord on its own line so the buyer can decide whether the substitution is acceptable."
+  }
+}
+
 def evidence(path):
     keys,question,answer,scope=BRIEFS[path.removeprefix('/guides/')]
     records=[]
     for key in keys.split():
         publisher,title,url=REFERENCES[key]
         records.append(dict(publisher=publisher,title=title,url=url))
-    return dict(question=question,answer=answer,scope=scope,sources=records,source_check='2026-12-17')
+    return dict(question=question,answer=answer,scope=scope,sources=records,case=CASES[path],source_check='2026-12-17')
 
 
 def article(view,guide,example,question,answer,links,label):
     from portal import a,e,h,sub,tag
     note=evidence(view.path)
-    nav=[('decision','Buying decision'),('example','Worked example'),('questions','Questions'),('sources','Sources')]
+    nav=[('decision','Buying decision'),('example','Worked example'),('case','Decision exercise'),('questions','Questions'),('sources','Sources')]
     body=''.join('<'+t+'>'+e(text)+'</'+t+'>' for t,text in guide['body']
                  if text!='Before ordering' or view.path!='/guides/fragrance-oil-usage-rates')
     sources=''.join('<li>'+a(r['url'],r['publisher']+' · '+r['title'])+'</li>' for r in note['sources'])
@@ -106,6 +169,7 @@ def article(view,guide,example,question,answer,links,label):
             ''.join(a('#'+key,title) for key,title in nav)+'</div>'+
             '<section id="decision">'+body+'</section>'+links+
             '<section id="example">'+h('Worked example')+sub(example)+'</section>'+
+            '<section id="case">'+h(note['case']['title'])+sub(note['case']['text'])+'</section>'+
             '<section id="questions">'+h('Buying questions')+'<h3>'+e(question)+'</h3>'+sub(answer)+
             '<h3>'+e(note['question'])+'</h3>'+sub(note['answer'])+a('/faq','More buying questions')+'</section>'+
             '<section id="sources">'+h('Check the evidence')+sub('Sources checked on '+note['source_check'])+

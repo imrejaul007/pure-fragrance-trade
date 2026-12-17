@@ -335,7 +335,12 @@ def submit(v,f):
         return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+v.form('edit-quote','','Edit request','inline',shop=k,**{key:f.get(key,'')for key in fields})
     if op in ('ticket','delete'):
         if op=='delete':
-            v.need();f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
+            v.need()
+            check(f.get('consent')=='yes','Confirm the request for staff review.')
+            pending=one(db,"SELECT id FROM tickets WHERE user=? AND kind='deletion' AND state IN ('received','review') ORDER BY created DESC LIMIT 1",uid)
+            if pending:
+                return h('Deletion review already requested')+sub('Keep reference '+pending[0]+'. Your account is still active during review.')+a('/account','Check request status')
+            f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
         check(f.get('consent')=='yes')
         kind=val('kind');check(kind in ('claim','quote','contact','correction','dispute')or op=='delete')
         if kind=='dispute':
@@ -370,6 +375,9 @@ def submit(v,f):
         if v.ar and kind=='quote':
             from bilingual import receipt
             return receipt(v,rid,state,queued)
+        if kind=='deletion':
+            v.title='Deletion review requested'
+            return h('Reference '+rid)+sub('Your account remains active until staff complete the review. Keep this reference when contacting support.')+a('/account','Check request status')
         v.title='Request received'
         return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured() and queued else 'Keep your reference for follow-up.'))+a('/request-received','How to follow up')
     v.need()

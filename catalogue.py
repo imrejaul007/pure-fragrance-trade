@@ -248,7 +248,7 @@ if set(GUIDES)!={k for k in EDIT if k.startswith('/guides/')}:
     raise ValueError('Every guide needs its own example and question')
 
 def guide_links(v):
-    if v.path in ('/guides/bulk-fragrance-oils','/guides/where-to-buy-fragrance-oils-wholesale','/guides/how-to-choose-fragrance-oil-supplier'):
+    if v.path=='/guides/where-to-buy-fragrance-oils-wholesale':
         candidates=[(k,x) for k,x in v.shops.items() if accepts_quotes(x) and x['country']=='India' and x['min_order_qty']]
         if not candidates:return ''
         candidates.sort(key=lambda pair:pair[1]['name'])

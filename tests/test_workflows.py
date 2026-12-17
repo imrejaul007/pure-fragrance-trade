@@ -63,6 +63,28 @@ class Workflows(unittest.TestCase):
         c.post('/recover','reset',303,code=link(),password=token())
         c.call('/account',303)
         c.post('/contact','ticket',422,csrf='bad')
+    def test_session_and_deletion_request_lifecycle(self):
+        address='lifecycle@example.org'
+        with self.db:
+            uid=self.db.execute("INSERT INTO users(email,password,verified,created) VALUES(?,'disabled',1,?)",(address,now())).lastrowid
+            for key in ('current-session','older-session','expired-session'):
+                self.db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(key),uid,now()+(-1 if key=='expired-session' else 3600)))
+            code=issue(self.db,'recover',uid,-1)
+        c=Client(self,'current-session')
+        Client(self,'expired-session').call('/account/export.json',303)
+        self.assertIn(b'expired',Client(self).post('/recover','reset',422,code=code,password=token()))
+        c.post('/account','sessions',303)
+        Client(self,'older-session').call('/account',303)
+        c.post('/account','delete',422)
+        c.post('/account','delete',consent='yes')
+        self.assertIn(b'already requested',c.post('/account','delete',consent='yes'))
+        report=json.loads(c.call('/account/export.json'))
+        self.assertEqual([r['kind'] for r in report['requests']],['deletion'])
+        self.assertNotIn(address.encode(),Client(self,'other').call('/account/export.json'))
+        c.post('/account','logout',303)
+        Client(self,'current-session').call('/account/export.json',303)
+        Client(self).call('/suppliers')
+
     def test_quote(self):
         c=Client(self,'buyer');d=Client(self,'vendor')
         data=dict(kind='quote',email='buyer@example.org',shop='aldrome',subject='Rose',application='soap',quantity='10',unit='g',destination='India',preference='Email',body='Test only',consent='yes',nonce=token())
