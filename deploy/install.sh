@@ -18,15 +18,18 @@ for tool in python3 runuser curl systemctl flock; do command -v "$tool" >/dev/nu
 exec 9>/run/pure-fragrance-trade-install.lock
 flock -n 9
 if [[ -e "$unit" && ! -L "$root/current" ]]; then echo 'Existing service outside this installer. Stopping.'; exit 1; fi
+legacy=0
+if [[ $# == 1 && $1 == --catalogue-only-upgrade ]]; then legacy=1
+elif [[ $# != 0 ]]; then echo 'Unknown deployment option' >&2; exit 1; fi
 source_dir=-
 if [[ -L "$root/current" ]]; then
-  [[ -f "$db" && -f "$state/operations.sqlite3" ]] || {
+  [[ -f "$db" && ( -f "$state/operations.sqlite3" || $legacy == 1 ) ]] || {
     echo 'An existing installation needs its database pair. Check legacy migrations before upgrading.'
     exit 1
   }
   source_dir=$state
 else
-  [[ ! -e "$db" && ! -e "$state/operations.sqlite3" ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
+  [[ $legacy == 0 && ! -e "$db" && ! -e "$state/operations.sqlite3" ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
   python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",18643))'
 fi
 if ! id "$service" >/dev/null 2>&1; then
@@ -46,6 +49,9 @@ python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
 umask 077
+if (( legacy )); then
+  runuser -u "$service" -- env -i PATH="$PATH" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" rehearsal.py --bootstrap-legacy "$state" "$root/current"
+fi
 # Ensure the migration and representative pages work before any downtime.
 runuser -u "$service" -- env -i PATH="$release/venv/bin:$PATH" bash deploy/rehearse.sh "$source_dir"
 old=''
@@ -101,6 +107,7 @@ if [[ -n $old ]]; then
     if [[ -f "$backup/$service-$job.timer" ]]; then systemctl stop "$service-$job.timer"; fi
     deadline=$((SECONDS+180))
     while true; do
+      if [[ ! -f "$backup/$service-$job.service" ]]; then break; fi
       worker=$(systemctl show "$service-$job.service" -p ActiveState --value)
       [[ $worker =~ ^(activating|active|deactivating)$ ]] || break
       (( SECONDS < deadline )) || { echo 'Worker did not drain' >&2; false; }

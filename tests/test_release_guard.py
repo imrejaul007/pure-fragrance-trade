@@ -133,3 +133,29 @@ class ReleaseGuard(unittest.TestCase):
                 content=c.call(asset['path'])
                 self.assertEqual(hashlib.sha256(content).hexdigest(),asset['sha256'])
                 self.assertIn(asset['sha256'].encode(),html)
+
+    def test_legacy_upgrade_is_exclusive_and_does_not_reseed_the_live_catalogue(self):
+        import rehearsal,shutil
+        state=self.root/'legacy'
+        state.mkdir()
+        installed=self.root/'previous'
+        installed.mkdir()
+        (installed/'directory.py').touch()
+        original=state/'directory.sqlite3'
+        shutil.copyfile(self.cat,original)
+        baseline=original.read_bytes()
+        with patch.dict(os.environ,{},clear=True):
+            (installed/'operations.sql').touch()
+            with self.assertRaisesRegex(ValueError,'later release'):
+                rehearsal.bootstrap_legacy(state,installed)
+            (installed/'operations.sql').unlink()
+            self.assertFalse((state/'operations.sqlite3').exists())
+            first=rehearsal.bootstrap_legacy(state,installed)
+            self.assertEqual(first['counts']['prices'],499)
+            self.assertEqual(baseline,original.read_bytes())
+            with closing(trade.connect(original)) as db,db:
+                trade.enqueue(db,'sample@example.org','Receipt','Saved message')
+            with self.assertRaisesRegex(ValueError,'only the old catalogue'):
+                rehearsal.bootstrap_legacy(state,installed)
+            with closing(trade.connect(original)) as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM outbox').fetchone()[0],1)
