@@ -78,13 +78,12 @@ if(el('#drafts')){
  try{render()}catch{box.textContent='Unable to read local drafts.'}
 }
 if(location.pathname==='/request-quote'&&el('textarea'))try{const draft=sessionStorage.getItem('pft-import');if(draft)el('textarea').value=draft;sessionStorage.removeItem('pft-import')}catch{}
-document.querySelectorAll('.scroll').forEach(n=>{n.tabIndex=0;n.setAttribute('role','region');n.setAttribute('aria-label',document.documentElement.lang==='ar'?'جدول قابل للتمرير':'Scrollable table')});
 function count(event){
  if(!navigator.sendBeacon||document.body.dataset.metrics!=='yes')return;
  const data=new URLSearchParams({op:'event',event,route:location.pathname,csrf:el('meta[name=csrf]').content});
  navigator.sendBeacon('/events',data)
 }
-document.addEventListener('click',e=>{const link=e.target.closest('a');if(!link)return;if(link.textContent.includes('Visit supplier'))count('supplier click');else if(link.pathname==='/request-quote')count('quote start');else if(link.pathname.startsWith('/data/')&&link.download!==undefined&&link.pathname.includes('.'))count('download')});
+document.addEventListener('click',e=>{const link=e.target.closest('a');if(!link)return;if(link.textContent.includes('Visit supplier'))count('supplier click');else if(['/request-quote','/ar/request-quote'].includes(link.pathname))count('quote start');else if(link.pathname.startsWith('/data/')&&link.pathname.includes('.')||['/api/prices.csv','/api/suppliers.csv'].includes(link.pathname))count('download')});
 if(el('.filters'))el('.filters').onsubmit=()=>count(location.pathname==='/suppliers'?'filters':'compare');
 
 const sizeFilter=el('.filters [name=size]');

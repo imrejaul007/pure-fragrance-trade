@@ -31,7 +31,7 @@ def grid(cards):return '<div class="grid">'+(''.join(cards) or '<p>No matches ye
 def card(url,title,note='',kicker=''):
     return f'<a class="card" href="{e(url)}"><small>{e(kicker)}</small><strong>{e(title)}</strong><span>{e(note)}</span></a>'
 def table(headers,rows):
-    return '<div class="scroll"><table><thead><tr>'+''.join('<th scope="col">'+e(t)+'</th>' for t in headers.split('|'))+'</tr></thead><tbody>'+(''.join('<tr>'+''.join('<td>'+str(v)+'</td>' for v in r)+'</tr>'for r in rows) or '<tr><td colspan="12">No records in this view.</td></tr>')+'</tbody></table></div>'
+    return '<div class="scroll" role="region" tabindex="0" aria-label="'+e(headers.replace('|',', '))+'"><table><thead><tr>'+''.join('<th scope="col">'+e(t)+'</th>' for t in headers.split('|'))+'</tr></thead><tbody>'+(''.join('<tr>'+''.join('<td>'+str(v)+'</td>' for v in r)+'</tr>'for r in rows) or '<tr><td colspan="12">No records in this view.</td></tr>')+'</tbody></table></div>'
 def inp(k,l,typ='text',v='',req=True,attrs=''):
     return f'<label>{e(l)}<input name="{k}" type="{typ}" value="{e(v)}" {"required" if req else ""} {attrs}></label>'
 def area(k,l,v='',req=True):

@@ -76,6 +76,8 @@ with sync_playwright() as t:
  assert '$31.47' in plain.inner_text('main') and '400 oz' not in plain.locator('main table').first.inner_text()
  plain.goto("http://127.0.0.1:8133/ar/oils?oil=/oils/amber&size=16&unit=oz")
  assert '31.47' in plain.inner_text('main')
+ assert plain.locator('main .scroll').first.get_attribute('tabindex')=='0'
+ assert plain.locator('main .scroll').first.get_attribute('aria-label')
  plain.goto('http://127.0.0.1:8133/ar/request-quote?shop=aldrome')
  assert plain.input_value('[name=shop]')=='aldrome'
  for name,val in dict(email='pilot@example.org',subject='الخزامى',application='شموع',quantity='5',destination='الهند').items():
@@ -92,6 +94,21 @@ with sync_playwright() as t:
  assert 'رقم الطلب' in plain.inner_text('main')
  context.close()
  print('Keyboard and script-free comparisons finished')
+ slow=b.new_context(viewport={'width':390,'height':844})
+ limited=slow.new_page()
+ cdp=slow.new_cdp_session(limited)
+ cdp.send('Network.enable')
+ cdp.send('Network.emulateNetworkConditions',dict(offline=False,latency=180,downloadThroughput=125000,uploadThroughput=62500))
+ limited.goto('http://127.0.0.1:8133/')
+ assert limited.locator('main img').first.evaluate('image=>image.complete && image.naturalWidth>0')
+ limited.click('#theme')
+ assert limited.get_attribute('html','data-theme')=='dark'
+ limited.goto('http://127.0.0.1:8133/oils/amber?size=16&unit=oz')
+ assert limited.get_attribute('html','data-theme')=='dark'
+ assert '31.47' in limited.inner_text('main')
+ assert limited.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ slow.close()
+ print('Throttled mobile image and dark theme passed')
  assert not errors,errors
  b.close()
  print('Browser checks finished')

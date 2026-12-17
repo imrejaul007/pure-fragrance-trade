@@ -40,13 +40,31 @@ class Page(HTMLParser):
         self.urls=[]
         self.noindex=False
         self.h1=0
+        self.graph=[]
+        self.schema=None
+        self.description=[]
+        self.titles=0
 
     def handle_starttag(self,tag,attrs):
         values=dict(attrs)
         if tag=='h1':self.h1+=1
+        if tag=='title':self.titles+=1
+        if tag=='script' and values.get('type')=='application/ld+json':self.schema=[]
+        if tag=='meta' and values.get('name')=='description':self.description.append(values.get('content','').strip())
         if tag=='link' and values.get('rel')=='canonical':self.urls.append(values.get('href'))
         if tag=='meta' and values.get('name')=='robots' and 'noindex' in values.get('content','').lower():
             self.noindex=True
+
+    def handle_data(self,value):
+        if self.schema is not None:self.schema.append(value)
+
+    def handle_endtag(self,tag):
+        if tag=='script' and self.schema is not None:
+            node=json.loads(''.join(self.schema))
+            self.schema=None
+            check(isinstance(node,dict) and isinstance(node.get('@graph'),list),'Invalid structured data graph')
+            self.graph.extend(node['@graph'])
+
 
 def web_fetch(url):
     with urlopen(url,timeout=15) as response:
@@ -75,12 +93,23 @@ def verify_public(fetch=web_fetch):
     # Inspect the complete advertised set, including pages beyond the first
     # entry of each template. A single stale URL blocks acceptance.
     samples=sorted(set(samples) | {url[len(host):] for url in urls})
+    descriptions=set()
     for path in samples:
         url=host+path
         check(url in urls,'Missing '+path)
         html,header=fetch(url)
         doc=Page()
-        doc.feed(html)
+        try:
+            doc.feed(html)
+            doc.close()
+        except ValueError as error:
+            raise ValueError('Invalid structured data at '+path) from error
+        check(doc.titles==1 and len(doc.description)==1 and doc.description[0] and doc.description[0] not in descriptions,
+              'Missing or duplicate metadata at '+path)
+        descriptions.add(doc.description[0])
+        matches=[x for x in doc.graph if isinstance(x,dict) and x.get('@id')==url+'#page']
+        check(len(matches)==1 and matches[0].get('url')==url and matches[0].get('description')==doc.description[0],
+              'Structured data does not match page at '+path)
         check(doc.urls==[url] and doc.h1==1 and not doc.noindex and 'noindex' not in header and 'application/ld+json' in html,'Check public HTML at '+path)
     excluded=('/suppliers?country=India','/pricing','/drafts','/ar','/shop','/recipes','/request-quote')
     for path in excluded:

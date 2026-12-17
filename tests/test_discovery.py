@@ -135,3 +135,14 @@ class DiscoveryTests(unittest.TestCase):
             return body,'noindex' if url.endswith('/data') else header
         with self.assertRaisesRegex(ValueError,'Check public HTML'):verify_public(bad)
         with patch.dict(os.environ,PFT_PUBLIC='0'),self.assertRaisesRegex(ValueError,'crawler'):verify_public(fetch)
+
+    def test_probe_rejects_malformed_or_wrong_page_graph(self):
+        from launch import verify_public
+        def fetch(url):
+            html=self.client.call(url).decode()
+            header=self.client.headers.get('X-Robots-Tag','')
+            if url.endswith('/'):
+                html=html.replace('application/ld+json">','application/ld+json">invalid ')
+            return html,header
+        with self.assertRaisesRegex(ValueError,'Invalid structured data at /'):
+            verify_public(fetch)

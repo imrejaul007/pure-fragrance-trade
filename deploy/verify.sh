@@ -17,6 +17,8 @@ PFT_DB="/var/lib/$name/directory.sqlite3" venv/bin/python - <<'PY'
 from directory import DB
 from trade import closing,sqlite3,opsfile,one,json,Path
 from urllib.request import urlopen
+import csv, io
+from xml.etree import ElementTree
 from hashlib import sha256
 for file in [DB,opsfile(DB)]:
     assert file.is_file() and file.stat().st_mode & 0o077==0
@@ -28,7 +30,24 @@ def get(path):
     with urlopen('http://127.0.0.1:18643'+path,timeout=10)as response:
         assert response.status==200
         return response.read()
-assert json.loads(get('/healthz'))['operations']>=6
+health=json.loads(get('/healthz'))
+assert health['operations']>=6 and health['prices']>=499 and health['scents']>=30
+assert 'طلب عرض سعر' in get('/ar/request-quote').decode()
+assert 'تعديل الطلب' not in get('/ar/request-quote').decode()
+assert get('/ar/suppliers').decode().find('dir="rtl"')>=0
+assert b'<h1>' in get('/ar/oils/amber?size=16&unit=oz')
+for category in ('prices','suppliers'):
+    url='http://127.0.0.1:18643/api/'+category+'?limit=2'
+    with urlopen(url,timeout=10) as response:
+        rows=json.load(response)
+        version=response.headers['X-Result-Version']
+    data=get('/api/'+category+'.csv?limit=2&version='+version)
+    exported=list(csv.DictReader(io.StringIO(data.decode())))
+    assert len(rows)==len(exported) and all(a['name']==b['name'] for a,b in zip(rows,exported))
+if b'Disallow: /\n' in get('/robots.txt'):
+    assert not len(ElementTree.fromstring(get('/sitemap.xml')))
+    print('Private crawler settings confirmed')
+print('Release health, language and export checks passed')
 for path in ('/','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
 for file in ('mark.png','studio.webp','app.css','app.js'):
