@@ -76,9 +76,9 @@ def metadata(v,brand):
     if v.path=='/data':
         entity={'@type':'Dataset','name':'Fragrance oil supplier directory',
                 'description':description(v),'url':url,'license':'https://creativecommons.org/licenses/by/4.0/',
-                'isBasedOn':'https://fragranceoils.com/data','creator':publisher,
+                'isBasedOn':'https://fragranceoils.com/data','creator':{'@type':'Organization','name':'FragranceOils.com'},'publisher':publisher,
                 'distribution':[{'@type':'DataDownload','encodingFormat':mime,'contentUrl':base+path}
-                 for mime,path in [('application/json','/api/suppliers'),('text/csv','/api/suppliers.csv')]]}
+                 for mime,path in [('application/json','/data/fragrance-oil-suppliers.json'),('text/csv','/data/fragrance-oil-suppliers.csv')]]}
     elif v.path.startswith('/suppliers/'):
         record=v.shops[v.path.split('/')[-1]]
         entity={'@type':'Organization','name':record['name'],'url':record['website'],

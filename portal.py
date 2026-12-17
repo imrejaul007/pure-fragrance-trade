@@ -236,18 +236,8 @@ class RequestView:
         if p=='/api/template.csv':
             self.headers.append(('Content-Disposition','attachment; filename="offers.csv"'))
             return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
-        if p=='/api/suppliers.csv':
-            buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
-            fields+=['aliases','applications','samples','dispatch','affiliation','evidence']
-            details=['date','scope','url','note','hold']
-            w.writerow(fields+['source_'+key for key in details])
-            for _,r in filtered_shops(self.shops,q):
-                vals=['; '.join(r[k]) if isinstance(r.get(k),list) else str(r.get(k) or '') for k in fields]
-                vals.extend(str(r.get("source_check",{}).get(k,"")) for k in details)
-                w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
-            return 'text/csv',buf.getvalue()
         if p=='/api' or p.startswith('/api/'):
-            if p=='/api/suppliers':
+            if p in ('/api/suppliers','/api/suppliers.csv'):
                 out=[row for _,row in filtered_shops(self.shops,q)]
             elif p in ('/api/prices','/api/prices/history','/api/prices.csv'):
                 scent=q.get('scent','').casefold().removeprefix('/oils/')
@@ -273,8 +263,12 @@ class RequestView:
                     if q.get('status')=='available':
                         out=[x for x in out if x['current']]
             elif p=='/api':
+                from datasets import manifest
                 return 'application/json',json.dumps({
-                    'name':BRAND,'version':1,'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
+                    'name':BRAND,'version':1,'licensed_snapshots':manifest(),
+                    'snapshot_format':'Skip leading # attribution lines in CSV. Empty means unknown. Lists are separated by semicolons.',
+                    'result_version':'Use X-Result-Version as version on later supplier and price pages. Restart from page 1 after HTTP 409.',
+                    'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
                     'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices.csv':'Same filters, units and pagination as /api/prices. See X-Result-Version and X-Total-Count.',
@@ -307,23 +301,35 @@ class RequestView:
             check(1<=size<=500 and 1<=page<=1000000,'Page or limit outside allowed range.')
             start=(page-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
-            if start+size<len(out):
-                self.headers.append(('Link','<'+p+'?'+urlencode(dict(q,page=page+1,limit=size))+'>; rel="next"'))
-            if p in ('/api/prices','/api/prices/history','/api/prices.csv'):
+            next_query=dict(q,page=page+1,limit=size)
+            if p in ('/api/suppliers','/api/suppliers.csv','/api/prices','/api/prices/history','/api/prices.csv'):
                 version=digest(json.dumps(out,sort_keys=True,separators=(',',':')))
                 self.headers.append(('X-Result-Version',version))
                 if q.get('version') and q['version']!=version:
-                    raise Status(409,'Observation set changed. Restart at page 1.')
-                if p=='/api/prices.csv':
-                    fields='scent supplier name sku pack quantity unit measurement currency price_cents unit_cents checked status current revision source_url'.split()
-                    buf=io.StringIO()
-                    writer=csv.writer(buf)
-                    writer.writerow(fields)
-                    for record in out[start:start+size]:
-                        values=[str(record[k]) for k in fields]
-                        writer.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@')) else x for x in values])
-                    self.headers.append(('Content-Disposition','attachment; filename="pack-prices.csv"'))
-                    return 'text/csv',buf.getvalue()
+                    raise Status(409,'Result set changed. Restart at page 1.')
+                next_query['version']=version
+            if start+size<len(out):
+                self.headers.append(('Link','<'+p+'?'+urlencode(next_query)+'>; rel="next"'))
+            if p=='/api/suppliers.csv':
+                buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
+                fields+=['aliases','applications','samples','dispatch','affiliation','evidence']
+                details=['date','scope','url','note','hold']
+                w.writerow(fields+['source_'+key for key in details])
+                for r in out[start:start+size]:
+                    vals=['; '.join(r[k]) if isinstance(r.get(k),list) else str(r.get(k) or '') for k in fields]
+                    vals.extend(str(r.get("source_check",{}).get(k,"")) for k in details)
+                    w.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@'))else x for x in vals])
+                return 'text/csv',buf.getvalue()
+            if p=='/api/prices.csv':
+                fields='scent supplier name sku pack quantity unit measurement currency price_cents unit_cents checked status current revision source_url'.split()
+                buf=io.StringIO()
+                writer=csv.writer(buf)
+                writer.writerow(fields)
+                for record in out[start:start+size]:
+                    values=[str(record[k]) for k in fields]
+                    writer.writerow(["'"+x if x.lstrip().startswith(('=','+','-','@')) else x for x in values])
+                self.headers.append(('Content-Disposition','attachment; filename="pack-prices.csv"'))
+                return 'text/csv',buf.getvalue()
             return 'application/json',json.dumps(out[start:start+size])
         if self.cookies.get('pft_metrics')=='yes' and p in self.published and method=='GET':
             event(self.db,'view',p)
@@ -365,7 +371,7 @@ def serve(info,start,catfile):
                 else:
                     status=422;message=str(err) if type(err)==ValueError and len(str(err))<450 and 'invalid literal' not in str(err) else 'Check the supplied fields or existing records.'
                 if p=='/api' or p.startswith('/api/'):
-                    kind='application/json';result=json.dumps({'error':'Missing endpoint or invalid query','status':status})
+                    kind='application/json';result=json.dumps({'error':message if status==409 else 'Missing endpoint or invalid query','status':status})
                     headers=v.headers
                 v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
                 if p!='/api' and not p.startswith('/api/'):

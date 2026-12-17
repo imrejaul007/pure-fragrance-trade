@@ -105,3 +105,31 @@ class ReleaseGuard(unittest.TestCase):
             c.call('/api/prices',503)
             self.assertEqual(c.headers['Retry-After'],'60')
             self.assertEqual(missing.read_bytes(),b'damaged database contents')
+
+    def test_supplier_exports_are_pinned_and_paginated(self):
+        import csv, io, json
+        from test_workflows import Client
+        c=Client(self)
+        body=json.loads(c.call('/api/suppliers?country=India&limit=2&page=2'))
+        version=c.headers['X-Result-Version']
+        self.assertEqual(c.headers['X-Total-Count'],'6')
+        self.assertIn('version='+version,c.headers['Link'])
+        data=c.call('/api/suppliers.csv?country=India&limit=2&page=2&version='+version)
+        self.assertEqual([r['slug'] for r in csv.DictReader(io.StringIO(data.decode()))],[r['slug'] for r in body])
+        self.assertEqual(c.headers['X-Result-Version'],version)
+        self.assertEqual(c.headers['X-Total-Count'],'6')
+        c.call('/api/suppliers.csv?limit=0',422)
+        self.assertIn(b'Restart',c.call('/api/suppliers?version='+version,409))
+
+    def test_both_licensed_snapshots_match_their_manifest(self):
+        import json, hashlib
+        from test_workflows import Client
+        c=Client(self)
+        sources=json.loads(c.call('/api'))['licensed_snapshots']
+        self.assertEqual([x['records'] for x in sources],[65,15])
+        html=c.call('/data')
+        for source in sources:
+            for fmt,asset in source['files'].items():
+                content=c.call(asset['path'])
+                self.assertEqual(hashlib.sha256(content).hexdigest(),asset['sha256'])
+                self.assertIn(asset['sha256'].encode(),html)

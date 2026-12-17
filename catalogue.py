@@ -360,7 +360,16 @@ def public_page(v):
     if p in EDIT or p in ('/shop','/guides','/recipes'):return editorial(v)
     if p=='/fragrance-oil-calculator':return calculator(v)
     if p=='/data':
-        return sub('Download the original 2026 snapshots under CC BY 4.0. Cite FragranceOils.com and indicate changes. Empty fields mean unknown. Supplier records distinguish active and delisted entries. Usage rows report percentages on the stated basis.')+grid(card(k,k.split('/')[-1],'Original dataset')for k in ASSETS if k.startswith('/data/'))+h('Reviewed directory')+a('/api','API fields and filters')+' · '+a('/api/suppliers','Current JSON')+' · '+a('/api/suppliers.csv','Current CSV')+' · '+a('/data/changelog','Revision history')+v.newsletter('updates',p)
+        from datasets import manifest
+        out=sub('These original snapshots are attributed to FragranceOils.com under CC BY 4.0. Credit the source and identify changes. The current directory below may differ.')
+        for record in manifest():
+            out+=h(record['title'])+sub(str(record['records'])+' records · '+record['cite_as'])
+            out+=a(record['source'],'Source')+' · '+a(record['license_url'],'Licence')
+            out+=table('Download|File size|SHA-256 fingerprint',(
+                [a(info['path'],ext.upper()),str(info['bytes'])+' bytes','<code>'+e(info['sha256'])+'</code>']
+                for ext,info in record['files'].items()))
+            out+='<details><summary>Fields and method</summary>'+sub(', '.join(record['fields']))+sub(record['notes'])+'</details>'
+        return out+sub('Skip the leading attribution lines starting with # when importing CSV. Empty fields are unknown. A listed country identifies the supplier location. Check delivery separately. For percentages, read the basis column first.')+h('Current directory')+sub(str(len(v.shops))+' active profiles. Published changes and source notes appear in the current exports. Check the result version before combining pages.')+a('/api','Fields, versions and filters')+' · '+a('/api/suppliers','Current JSON')+' · '+a('/api/suppliers.csv','Current CSV')+' · '+a('/data/changelog','Revision history')+' · '+a('/report-correction','Report a correction')+v.newsletter('updates',p)
     if p=='/data/changelog':
         return sub('Initial import · 61 active records, four removals and 15 usage rows. Prices dated 14 November 2026 are historical.')+table('Record|Reason|Date',([e(x['name']),e(x['delist_reason']),e(x['verified_at']or 'Unknown')]for x in load('fragrance-oil-suppliers')['suppliers'] if x['status']!='active'))+table('Revision|Section|Published',([r[0],e(r[1]),stamp(r[2])]for r in v.db.execute("SELECT id,kind,published FROM revisions WHERE state='published' ORDER BY id DESC")))+a('/report-correction','Request reconsideration')
     if p=='/drafts':return sub('Legacy drafts stay on this browser until you delete them or clear device storage. No new drafts are saved here. Review imported text before sending a quote.')+'<div id="drafts"></div>'
