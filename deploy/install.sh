@@ -59,6 +59,10 @@ umask 077
 if (( legacy )); then
   runuser -u "$service" -- env -i PATH="$PATH" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" rehearsal.py --bootstrap-legacy "$state" "$root/current"
 fi
+# Exercise the prior release on synthetic data before stopping a running service.
+if [[ -L "$root/current" && -f "$root/current/operations.sql" ]]; then
+  runuser -u "$service" -- env -i PATH="$PATH" PYTHONDONTWRITEBYTECODE=1 "$release/venv/bin/python" rollback_drill.py "$root/current"
+fi
 # Ensure the migration and representative pages work before any downtime.
 runuser -u "$service" -- env -i PATH="$release/venv/bin:$PATH" bash deploy/rehearse.sh "$source_dir"
 old=''
