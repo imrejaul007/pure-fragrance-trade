@@ -81,3 +81,35 @@ class Desk(TestCase):
             trade.tick(directory.DB)
             notify.assert_not_called()
         self.assertEqual(self.db.execute('SELECT state FROM revisions WHERE id=1').fetchone()[0],'withdrawn')
+
+    def test_supplier_documents_follow_sku_and_expiry(self):
+        with self.db:self.db.execute("UPDATE users SET shop='aldrome' WHERE role='supplier'")
+        vendor=Client(self,'supplier')
+        path='/supplier/documents'
+        args=dict(kind='document',url='https://example.org/public/dossier.pdf',title='Product dossier',revision='R-1',
+                  sku='SAMPLE',expiry=str(trade.today()),rights='Private note on rights',consent='yes')
+        for url in ['https://127.0.0.1/private','https://example.org/?signed=secret','https://internal.local/file']:
+            vendor.post(path,'propose',422,**(args|dict(url=url)))
+        vendor.post(path,'propose',**args)
+        self.assertIn(b'Product dossier',vendor.call(path))
+        self.assertNotIn(b'Product dossier',self.client_page())
+        self.author.post('/admin/media','review',422,inspected='yes',**self.approval)
+        with self.db:
+            offer=['/oils/amber','aldrome','1 oz',1000,str(trade.today()),'SAMPLE','https://example.org/pack','available']
+            ref=trade.revision(self.db,4,'import','aldrome',[offer])
+            trade.review(self.db,ref,3,'published','Test')
+        self.author.post('/admin/media','review',422,**self.approval)
+        self.author.post('/admin/media','review',303,inspected='yes',**self.approval)
+        self.assertIn(b'Product dossier',self.client_page())
+        self.assertNotIn(b'Private note on rights',self.client_page())
+        self.assertIn(b'Visible',vendor.call(path))
+        with patch('business.today',return_value=trade.today()+trade.timedelta(days=1)):
+            self.assertNotIn(b'Product dossier',self.client_page())
+        with self.db:trade.review(self.db,ref,3,'withdrawn','Test')
+        self.assertNotIn(b'Product dossier',self.client_page())
+        self.assertIn(b'Hidden',vendor.call(path))
+        with self.db:self.db.execute("UPDATE users SET shop='aromantic' WHERE role='supplier'")
+        self.assertNotIn(b'Product dossier',vendor.call(path))
+
+    def client_page(self):
+        return Client(self).call('/suppliers/aldrome')

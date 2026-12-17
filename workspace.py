@@ -129,7 +129,10 @@ def workspace(v):
             from catalogue import prices
             return out+action('/supplier/imports','Submit price file')+prices(v,[r for r in v.prices if r['supplier']==v.shop])
         if section=='imports':return out+import_form(v,v.shop)
-        if section=='documents':return out+v.form('propose',select('kind','Type',['document','media'])+inp('title','Document name or image description')+inp('sku','Matching SKU')+inp('revision','Revision')+inp('rights','Rights holder and permission')+inp('expiry','Expiry or review date','date')+inp('url','Public source link','url')+agree('I am authorised to share this URL.'),'Submit for review')
+        if section=='documents':
+            out+=business.document_history(v)
+            out+=sub('Submit a permanent public HTTPS link without query parameters. A reviewer must confirm the product code, scope and rights before publication. Never submit a private or signed link.')
+            return out+v.form('propose',select('kind','Type',['document','media'])+inp('title','Document name or image description')+inp('sku','Matching SKU')+inp('revision','Revision')+inp('rights','Rights holder and permission')+inp('expiry','Expiry or review date','date')+inp('url','Public source link','url')+agree('I am authorised to share this URL.'),'Submit for review')
         if section=='team':
             return out+business.team(v)
         if section=='insights':return out+reports(v,v.shop)
@@ -237,7 +240,10 @@ def admin(v,s):
         out+='<article>'+tag(r['state'])+h(str(r['id'])+' · '+r['subject'])+sub('Submitted by #'+str(r['owner'])+' · '+stamp(r['created']))+'<pre>'+e(json.dumps(json.loads(r['payload']),indent=2,ensure_ascii=False))+'</pre>'+sub(r['reason']or '')
         if r['kind']=='article':out+=editorial_desk.details(v,r)
         if r['kind']=='import':out+=business.anomalies(v,json.loads(r['payload']))
-        if r['state']in ('published','pending','scheduled'):out+=v.form('review',select('decision','Decision',['withdrawn']if r['state']in ('published','scheduled')else ['rejected','published'])+area('reason','Reason'),'Record decision',ref=r['id'])
+        inspection=''
+        if r['kind'] in ('document','media') and r['state']=='pending':
+            inspection='<label class="check"><input type="checkbox" name="inspected" value="yes">I confirmed public access, scope, revision, matching product code and publication rights.</label>'
+        if r['state']in ('published','pending','scheduled'):out+=v.form('review',inspection+select('decision','Decision',['withdrawn']if r['state']in ('published','scheduled')else ['rejected','published'])+area('reason','Reason'),'Record decision',ref=r['id'])
         out+='</article>'
     return out or sub('No submissions yet.')
 def submit(v,f):
@@ -449,6 +455,9 @@ def submit(v,f):
                           'The business is inactive. Review the suspension before applying edits.')
                 elif payload.get('slug'):
                     raise ValueError('A listing with this identifier is already active.')
+            if r['kind'] in ('document','media'):
+                business.document_review(v,payload)
+                check(f.get('inspected')=='yes','Confirm review of the public file, revision, scope and rights.')
             if r['kind']=='import':check(accepts_quotes(v.shops.get(r['subject'])),'The supplier is on hold.')
             if r['kind'] in ('release','article','taxonomy'):
                 check(payload.get('due','')>=str(today()),'This review has expired.')
@@ -495,7 +504,12 @@ def submit(v,f):
         elif kind=='sponsor':
             check(k in v.shops);payload=dict(paid=True,title=val('title'),start=str(date.fromisoformat(val('start'))),end=str(date.fromisoformat(val('end'))));check(payload['end']>=payload['start'])
         else:
-            check(k in v.shops and f.get('consent')=='yes');check(date.fromisoformat(val('expiry'))>=today());payload=dict(shop=k,title=val('title'),url=url(val('url')),sku=val('sku'),revision=val('revision'),rights=val('rights'),expiry=val('expiry'));k+='/'+digest(payload['url'])[:12]
+            check(accepts_quotes(v.shops.get(k)) and f.get('consent')=='yes')
+            expiry=date.fromisoformat(val('expiry'))
+            check(expiry>=today(),'Choose a current or future review date.')
+            payload=dict(shop=k,title=val('title'),url=business.public_document_url(val('url')),sku=val('sku'),
+                         revision=val('revision'),rights=val('rights'),expiry=expiry.isoformat())
+            k+='/'+digest(payload['url'])[:12]
         rid=revision(db,uid,kind,k,payload)
         return sub('Review reference #'+str(rid))+a(p,'Return to workspace')
     if op in ('checkout','billing'):
