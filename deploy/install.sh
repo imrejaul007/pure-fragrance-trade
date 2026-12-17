@@ -9,10 +9,12 @@ service=pure-fragrance-trade
 root=/opt/$service
 state=/var/lib/$service
 unit=/etc/systemd/system/$service.service
-if [[ -f /etc/$service.env ]] && grep -Eq '^[[:space:]]*(PFT_DB|PFT_OPERATIONS)[[:space:]]*=' /etc/$service.env; then
+for settings in /etc/"$service"{,-backup}.env; do
+if [[ -f "$settings" ]] && grep -Eq '^[[:space:]]*(PFT_DB|PFT_OPERATIONS)[[:space:]]*=' "$settings"; then
  echo "A database override exists. Reconcile the service and backup paths before this upgrade."
  exit 1
 fi
+done
 db=$state/directory.sqlite3
 for tool in python3 runuser curl systemctl flock; do command -v "$tool" >/dev/null; done
 exec 9>/run/pure-fragrance-trade-install.lock
@@ -29,7 +31,11 @@ if [[ -L "$root/current" ]]; then
   }
   source_dir=$state
 else
-  [[ $legacy == 0 && ! -e "$db" && ! -e "$state/operations.sqlite3" ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
+  [[ ! -e "$root/current" ]] || { echo 'Unmanaged release path'; exit 1; }
+  for f in "$db" "$state/operations.sqlite3"; do
+    if compgen -G "$f*" >/dev/null; then echo 'Existing database or journal requires recovery'; exit 1; fi
+  done
+  [[ $legacy == 0 ]] || { echo 'Existing database found without a release. Stopping.'; exit 1; }
   python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",18643))'
 fi
 if ! id "$service" >/dev/null 2>&1; then
@@ -45,6 +51,7 @@ cp -r data web tests deploy *.py *.sql requirements.txt "$release/"
 git rev-parse HEAD > "$release/REVISION" || echo local > "$release/REVISION"
 install -d -m 700 -o "$service" -g "$service" "$state/inbox"
 cd "$release"
+source deploy/release-checks.sh
 python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
@@ -84,6 +91,10 @@ rollback(){
      install -m 600 -o "$service" -g "$service" "$backup/pair/$file" "$state/$file"
    done
    ln -sfnT "$old" "$root/current"
+ elif [[ $phase == migrate ]]; then
+   quarantine_first_seed "$state" "$backup" "$root/current" "$release"
+ fi
+ if [[ $phase == migrate ]]; then
    for name in "$service.service" "$service"-{jobs,backup}.{timer,service}; do
      if [[ -f $backup/$name ]]; then
        install -m 644 "$backup/$name" "/etc/systemd/system/$name"
@@ -124,12 +135,15 @@ ln -sfnT "$release" "$root/current"
 install -m 644 "deploy/$service.service" "$unit"
 install -m 644 deploy/$service-{jobs,backup}.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-systemctl restart "$service"
+# A start failure can occur after the process has accepted a request.
 phase=exposed
-curl --retry 8 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18643/healthz | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["status"]=="ok" and d["prices"]>=499 and d["scents"]>=30; print(d)'
-curl --fail --silent http://127.0.0.1:18643/ | grep 'Pure Fragrance Trade' >/dev/null
+systemctl restart "$service"
+curl --max-time 12 --retry-max-time 90 --retry 8 --retry-connrefused --retry-delay 1 --fail --silent --show-error http://127.0.0.1:18643/healthz | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["status"]=="ok" and d["prices"]>=499 and d["scents"]>=30; print(d)'
+curl --max-time 12 --fail --silent http://127.0.0.1:18643/ | grep 'Pure Fragrance Trade' >/dev/null
 systemctl enable "$service"
 systemctl start "$service-backup.service" "$service-jobs.service"
 systemctl enable --now "$service-jobs.timer" "$service-backup.timer"
+check_services "$service"
+bash deploy/verify.sh
 trap - ERR
 echo "Installed $release with $db. The service is bound to loopback only."

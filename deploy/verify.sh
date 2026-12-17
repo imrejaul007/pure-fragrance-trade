@@ -8,10 +8,9 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   [[ "$(git rev-parse HEAD)" == "$rev" ]] || { echo "Revision mismatch"; exit 1; }
 fi
 printf 'Installed %s\n' "$rev"
-systemctl is-active "$name" "$name-backup.timer" "$name-jobs.timer"
-for unit in "$name-backup.service" "$name-jobs.service"; do
-  [[ $(systemctl show "$unit" --property=Result --value) == success ]]
-done
+source deploy/release-checks.sh
+check_services "$name"
+unset PFT_OPERATIONS
 cd "$active"
 PFT_DB="/var/lib/$name/directory.sqlite3" venv/bin/python - <<'PY'
 from directory import DB
@@ -54,13 +53,18 @@ if b'Disallow: /\n' in get('/robots.txt'):
     assert not len(ElementTree.fromstring(get('/sitemap.xml')))
     print('Private crawler settings confirmed')
 print('Release health, language and export checks passed')
-for path in ('/','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
+for path in ('/','/faq','/research','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
 for file in ('mark.png','studio.webp','app.css','app.js'):
     assert sha256(get('/'+file)).digest()==sha256((Path('web/assets')/file).read_bytes()).digest()
-print('Nine pages and four release assets match')
+print('Eleven pages and four release assets match')
 print('Active suppliers',len(json.loads(get('/api/suppliers'))))
-print('Job and backup timers active')
+from time import time
+with closing(sqlite3.connect(opsfile(DB).as_uri()+'?mode=ro',uri=True)) as db:
+    tick=one(db,"SELECT checked FROM jobs WHERE job='price checks'")
+    if not tick or not 0<=int(time())-tick[0]<=900:
+        raise SystemExit('Scheduled checks have not completed in the last 15 minutes')
+print('Recent job and both timers verified')
 PY
 
 latest=$(find "/opt/$name/backups/hourly" -mindepth 2 -maxdepth 2 -name manifest.json -type f -mmin -90 -print | sort | tail -n 1)
