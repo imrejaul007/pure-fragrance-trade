@@ -1,13 +1,14 @@
 """Access-controlled workflows shared by buyer, business and staff views."""
 from portal import *
-import business, matching, editorial_desk
+import business, matching, editorial_desk, form_feedback
 STAFF={'reviewer':{'suppliers','claims','catalogue','content','media','enquiries','history','visibility','reports'},'pricing':{'offers','sources','history','catalogue'}}
 SECTIONS={'release':'visibility','profile':'suppliers','import':'offers','document':'media','media':'media','article':'content','taxonomy':'catalogue','sponsor':'sponsors'}
 def staff(v,section):
     return v.admin or bool(v.user and v.user['verified'] and section in STAFF.get(v.user['role'],set()))
 def shop_options(v,first='Choose a supplier'):
     return {'':first,**{k:s['name']for k,s in v.shops.items()}}
-def forms(v):
+def forms(v,retry=None):
+    values=retry or {}
     p=v.path;q=v.q
     passwordfield=inp('password','Password · 12 characters minimum','password','',True,'minlength="12" maxlength="256"')
     mailnote=sub('Email delivery is offline. Verification and recovery require a configured sender.') if not configured() else ''
@@ -28,21 +29,21 @@ def forms(v):
         out=sub('Challenge a listing or ownership claim with a public source. Staff will review your case. Opening or closing a dispute does not transfer control of a business.')
         if not v.uid:return out+a('/sign-in?next=/listing-dispute','Sign in to continue')
         if not v.user['verified']:return out+a('/account','Verify your email first')
-        return out+v.form('ticket',select('shop','Listing',shop_options(v),q.get('shop'))+
-            inp('subject','What is disputed?')+inp('proof','Public evidence URL','url')+
-            area('body','Explain the issue and requested correction')+
+        return out+v.form('ticket',select('shop','Listing',shop_options(v),values.get('shop',q.get('shop')))+
+            inp('subject','What is disputed?',v=values.get('subject',''))+inp('proof','Public evidence URL','url',values.get('proof',''))+
+            area('body','Explain the issue and requested correction',values.get('body',''))+
             sub('Keep private documents, credentials and personal identifiers out of the evidence link and description.')+
             agree('Allow directory staff to review my request and contact me at my verified address.'),
-            'Open dispute',kind='dispute')+a('/account','Track my requests')
+            'Open dispute',kind='dispute')+a('/account','Track my requests')+a('/privacy','Privacy notice')
     kind={'/request-quote':'quote','/contact':'contact','/report-correction':'correction','/suppliers/claim':'claim'}.get(p)
     if not kind:return None
-    controls=v.address()
+    controls=inp('email','Email','email',values.get('email',v.user['email'] if v.uid else ''))
     if kind=='quote':return quote_form(v,{'shop':q.get('shop',''),'subject':v.titles.get(q.get('item'),'')})
     if kind=='claim':
         controls+=a('/listing-dispute','Dispute an existing listing or ownership claim')
-        controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
-    else:controls+=inp('subject','Subject or page',v=q.get('item',''))
-    controls+=area('body','Details')+agree('Save and review my request.')
+        controls+=select('shop','Listing',shop_options(v,'New business'),values.get('shop',q.get('shop')))+inp('subject','Business name',v=values.get('subject',''))+inp('proof','Public business evidence','url',values.get('proof',''))+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
+    else:controls+=inp('subject','Subject or page',v=values.get('subject',q.get('item','')))
+    controls+=area('body','Details',values.get('body',''))+agree('Save and review my request.')
     return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('ticket',controls,'Submit request',kind=kind)+a('/privacy','Privacy notice')
 
 
@@ -67,19 +68,22 @@ def quote_form(v,values):
     return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote',controls,'Review request',kind='quote')+a('/privacy','Privacy notice')
 
 
-def validate_quote(v,f):
-    check(f.get('consent')=='yes','Confirm consent before continuing.')
+def quote_problem(v,f):
     shop=f.get('shop','')
-    check(not shop or accepts_quotes(v.shops.get(shop)),'This supplier is unavailable for direct enquiries.')
-    email(f.get('email',''))
+    if shop and not accepts_quotes(v.shops.get(shop)):
+        return 'shop','This supplier is unavailable for direct enquiries. Choose another recipient and review the request.'
+    try:email(f.get('email',''))
+    except ValueError:return 'email','Enter a valid email.'
     for key in ('subject','application','destination'):
-        check(0<len(f.get(key,''))<=240,'Enter a '+key+' of up to 240 characters.')
-    check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
-    check(f.get('preference') in (('Email','Account thread') if v.uid else ('Email',)),'Choose an available contact method.')
+        if not 0<len(f.get(key,''))<=240:return key,'Enter the '+key+' in 240 characters or fewer.'
+    if f.get('unit') not in ('kg','g','ml','L','oz','fl oz','units'):return 'unit','Choose a supported quantity unit.'
+    if f.get('preference') not in (('Email','Account thread') if v.uid else ('Email',)):
+        return 'preference','Choose an available contact method.'
     qty=f.get('quantity','')
-    check(len(qty)<=15 and re.fullmatch(r'(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)',qty) and Decimal(qty)>=Decimal('.001'),
-          'Enter a quantity of at least 0.001 using digits and a decimal point.')
-    check(len(f.get('body',''))<=12000,'Shorten the details to 12,000 characters.')
+    if not (len(qty)<=15 and re.fullmatch(r'(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)',qty) and Decimal(qty)>=Decimal('.001')):
+        return 'quantity','Enter a quantity of at least 0.001 using digits and a decimal point.'
+    if len(f.get('body',''))>12000:return 'body','Shorten the details to 12,000 characters.'
+    if f.get('consent')!='yes':return 'consent','Confirm consent before continuing.'
 
 
 def thread(v,r,supplier=False):
@@ -167,6 +171,9 @@ def admin(v,s):
     db=v.db;q=v.q
     if s=='admin':
         out=table('Queue|Count|Over 48 hours',([e(r[0]),r[1],r[2]]for r in allrows(db,"SELECT kind,count(*),sum(changed<?) FROM tickets WHERE state NOT IN ('closed','approved','rejected','expired') GROUP BY kind",now()-172800)))
+        from duty import on_call
+        out+=sub('Duty administrator · '+(on_call(db) or 'No verified administrator configured'))
+        out+=a('/admin/enquiries?queue=Overdue','Overdue enquiries and corrections')+' · '+a('/admin/claims?queue=Overdue','Overdue claims and disputes')+' · '+a('/admin/sources','Pack and feed checks')
         out+=table('Operations|Records',[
             ['Unreviewed changes',one(db,"SELECT count(*) FROM revisions WHERE state='pending'")[0]],
             ['Awaiting a first response',one(db,"SELECT count(*) FROM tickets WHERE kind='quote' AND state IN ('routed','received','review')")[0]],
@@ -194,6 +201,7 @@ def admin(v,s):
         counts=Counter(row['review'] for row in records)
         queue=list(weekly_reviews(v.cat,v.shops,v.prices))
         out=h('Weekly pack review')+sub('Check each exact product code seven days after observation. Historical packs need a product code first. Source candidates remain separate from approved observations.')
+        out+=table('Feed|Latest check|Result',([e(r[0][5:]),stamp(r[2]),e(r[1])] for r in db.execute("SELECT * FROM jobs WHERE job LIKE 'Feed %' ORDER BY job")))
         out+=table('Supplier|Due|Scheduled|On hold|Next scheduled check',(
             [a('/admin/offers?shop='+k,v.shops[k]['name']),sum(x['state']=='due' for x in items),
              sum(x['state']=='scheduled' for x in items),sum(x['state']=='hold' for x in items),
@@ -300,14 +308,19 @@ def submit(v,f):
         return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
     if op=='edit-quote' and p in ('/request-quote','/ar/request-quote'):
         v.title='تعديل الطلب' if v.ar else 'Edit your request'
+        if f.get('shop') and not accepts_quotes(v.shops.get(f['shop'])):
+            return form_feedback.render(v,quote_form(v,dict(f,shop='')),'shop','This supplier is no longer available. Review the recipient before continuing.')
         return quote_form(v,f)
     if op=='preview-quote' or (op=='ticket' and f.get('kind')=='quote'):
-        try:validate_quote(v,f)
-        except ValueError as err:
-            if p not in ('/request-quote','/ar/request-quote'):raise
-            v.code=422
-            message='تحقّق من الحقول والموافقة والكمية (٠٫٠٠١ على الأقل) ثم أعد المحاولة.' if v.ar else str(err)
-            return '<div role="alert">'+sub(message)+'</div>'+quote_form(v,f)
+        issue=quote_problem(v,f)
+        if issue:
+            check(p in ('/request-quote','/ar/request-quote'),issue[1])
+            values=dict(f,shop='') if issue[0]=='shop' else f
+            return form_feedback.render(v,quote_form(v,values),*issue)
+    if op=='ticket' and p in form_feedback.ROUTES and f.get('kind')==form_feedback.ROUTES[p]:
+        if f['kind']=='dispute':v.need(bool(v.user and v.user['verified']))
+        issue=form_feedback.problem(v,f)
+        if issue:return form_feedback.render(v,forms(v,f),*issue)
     if op=='preview-quote':
         k=f.get('shop','')
         fields=('email','subject','application','quantity','unit','destination','preference','body')
@@ -325,9 +338,9 @@ def submit(v,f):
             v.need(bool(v.user and v.user['verified']))
             check(p=='/listing-dispute' and f.get('shop') in v.shops,'Choose a listed business.')
             f['email']=v.user['email']
-            check(not one(db,'''SELECT 1 FROM tickets WHERE kind='dispute' AND user=? AND shop=?
-                    AND state IN ('received','review') AND nonce<>?''',uid,f['shop'],val('nonce')),
-                  'You already have an open dispute for this listing. Check your account for its status.')
+            if one(db,'''SELECT 1 FROM tickets WHERE kind='dispute' AND user=? AND shop=?
+                    AND state IN ('received','review') AND nonce<>?''',uid,f['shop'],val('nonce')):
+                return form_feedback.render(v,forms(v,f),'shop','You already have an open dispute for this listing. Check your account for its status.')
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
         subject=val('subject');body=f.get('body','');nonce=val('nonce')
         if kind=='quote':
@@ -407,7 +420,16 @@ def submit(v,f):
             if state in matching.FINAL:
                 db.execute("UPDATE match_proposals SET state='cancelled' WHERE ticket=? AND state='pending'",(rid,))
             shop=dest;log(db,uid,'decision · '+reason,rid)
-            enqueue(db,r['contact'],'Request status','Reference '+rid+' · '+state)
+            next_step={
+                'review':'Staff are reviewing the request. Keep the reference for follow-up.',
+                'approved':'Sign in to your supplier workspace to check the listing.',
+                'rejected':'Contact the directory with this reference and any new supporting evidence.',
+                'expired':'Submit a new request if you still need help.',
+                'closed':'Contact the directory with this reference if the issue remains.',
+                'follow-up':'The supplier has been asked to follow up.',
+                'routed':'The supplier can now view the enquiry. Keep this reference for follow-up.'
+            }
+            enqueue(db,r['contact'],'Request status','Reference '+rid+' · '+state+'\n'+next_step[state])
         else:
             thread(v,r,r['user']!=uid);check(r['state'] not in ('closed','rejected','expired'))
             state='closed'

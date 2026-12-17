@@ -299,6 +299,11 @@ def flush(db):
             db.execute('BEGIN IMMEDIATE')
             m=one(db,"SELECT * FROM outbox WHERE state='queued' AND next_attempt<=? ORDER BY id LIMIT 1",now())
             if not m:return
+            if (m['event'] or '').startswith('duty-'):
+                from duty import on_call
+                if m['recipient']!=on_call(db) or not m['event'].startswith('duty-'+str(today())+'-'):
+                    db.execute("UPDATE outbox SET state='expired',body='' WHERE id=?",(m['id'],))
+                    continue
             if one(db,'SELECT 1 FROM suppressed WHERE address_hash=?',digest(m['recipient'])):
                 db.execute("UPDATE outbox SET state='suppressed',body='' WHERE id=?",(m['id'],))
                 continue
@@ -389,6 +394,8 @@ def tick(catfile):
                 detail='Missing feed · previous observations retained' if accepts_quotes(shops.get(shop)) else 'Review listing or feed configuration'
                 db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?)",('Feed '+shop,detail,now()))
             db.execute("INSERT OR REPLACE INTO jobs VALUES('price checks',?,?)",(str(sum(x['status']=='available'for x in prices))+' current offers',now()))
+            from duty import check_queues
+            check_queues(db,due)
         flush(db)
 
 def filtered_shops(shops,filters):

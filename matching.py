@@ -1,7 +1,7 @@
 """A desk recommendation cannot deliver an enquiry without the buyer's decision."""
 from portal import *
 
-FINAL=('closed','expired','rejected','approved')
+from duty import FINAL, WINDOW
 
 def team(v,key):
     return accepts_quotes(v.shops.get(key)) and one(v.db,
@@ -98,7 +98,7 @@ def queue(v,claims):
     for r in v.db.execute("""SELECT t.*,c.owner FROM tickets t LEFT JOIN case_owners c ON t.id=c.ticket
             WHERE (t.kind IN ('claim','dispute'))=? ORDER BY t.changed""",(int(claims),)):
         active=r['state'] not in FINAL
-        overdue=active and r['changed']<now()-172800
+        overdue=active and r['changed']<now()-WINDOW
         if mode and not active:continue
         if mode=='Overdue' and not overdue or mode=='Mine' and r['owner']!=v.uid or mode=='Unassigned' and r['owner'] in people:continue
         count+=1
@@ -106,6 +106,8 @@ def queue(v,claims):
         out+='<article>'+tag(r['kind']+' · '+r['state'])+h(r['subject'])+sub(r['contact']+' / '+r['shop'])+sub(r['body'])+sub(
             stamp(r['changed'])+(' · overdue' if overdue else '')+' · '+people.get(r['owner'],'Unassigned'))
         if active:
+            deadline=datetime.fromtimestamp(r['changed']+WINDOW,timezone.utc).strftime('%d %b %Y %H:%M UTC')
+            out+=sub('Review due '+deadline+' · '+('Escalate to the duty administrator.' if overdue else 'Review within 48 hours of the latest change.'))
             out+=v.form('assign-case',select('owner','Assign to',people,r['owner'] or v.uid),'Assign','inline',ref=ref)
             if r['kind']=='dispute':
                 if r['owner']==v.uid and r['user']!=v.uid:
