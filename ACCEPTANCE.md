@@ -6,10 +6,11 @@
 
 | Status | Tasks | How to read this register |
 |---|---:|---|
-| Tested | 43 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
+| Tested | 44 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
 | Review | 11 | Code or content is available. People must still check evidence, usability or claims. |
-| External | 12 | Acceptance depends on the host, provider, production data or real participants. |
-| Decision | 6 | The operator must choose or approve commercial, policy or launch details. |
+| External | 11 | Acceptance depends on the host, provider, production data or real participants. |
+| Documented | 2 | The private pilot decision and conditional estimate are recorded. Neither authorises selling. |
+| Decision | 4 | The operator must choose or approve commercial, policy or launch details. |
 
 Each row follows the order of the 72 tasks in the plan. The evidence column records the most relevant file for inspection. An automated test cannot certify a supplier or establish traffic, rankings or real payment delivery.
 
@@ -29,7 +30,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 |---|---|---|---|---|
 | 06 | Backend | Version migrations for suppliers, source evidence, products, pack variants, price observations, content revisions and change history | Tested | [tests/test_records.py](tests/test_records.py) · The legacy offer key migrates with rows preserved. Repeat imports retain previous versions. |
 | 07 | Backend | Keep the dedicated SQLite catalogue for the initial read workload | Tested | [tests/test_workflows.py](tests/test_workflows.py) · Concurrency, reseeding and restored activity are exercised with synthetic users. |
-| 08 | Operations | Create isolated staging and production services, restricted database accounts, secret injection, access logging and environment-specific configuration | External | [deploy/install.sh](deploy/install.sh) · An isolated [rehearsal](rehearsal.py) checks the upgrade without provider settings. Run [the staging test](deploy/check-staging.sh) to compare duplicate enquiry counts across separate Unix identities. |
+| 08 | Operations | Create isolated staging and production services, restricted database accounts, secret injection, access logging and environment-specific configuration | Tested | [Hostinger staging test](deploy/check-staging.sh) · Two identical submissions through the private staging socket produced one staging ticket and zero matching production tickets. Separate database owners and private file modes passed. The service removed its temporary state on stop. |
 | 09 | Engineering | Add continuous integration for schema tests, seed validation, link checks, route coverage and browser smoke tests | Tested | [deploy/check.sh](deploy/check.sh) · Build, unit checks, recovery and browser journeys run in GitHub Actions. |
 | 10 | Operations | Set up off-host encrypted backups and restore drills | External | [offsite.py](offsite.py) · CI tests decryption with a disposable key when GnuPG is available and simulates remote transport. Configure an independent encrypted repository and conduct a timed restore. |
 | 11 | Backend | Define stable read APIs for suppliers, scents, offers and versioned datasets | Tested | [portal.py](portal.py) · JSON, CSV, scoped filters, date ranges and paginated results are covered by fixtures. |
@@ -142,5 +143,5 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 |---|---|---|---|---|
 | 69 | Data | Evaluate a UAE supplier-origin pilot alongside the source’s 14 countries | Review | [UAE pilot](market.py) · Updated three merchant observations in both languages. Confirm sample charges, freight and live availability before admitting offers. |
 | 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [Arabic buying guidance](arabic_buying.py) · 124 pilot routes include individual questions for all 30 oils and ten families. All 61 profiles link to dated evidence. Native review, regional units and current AED offers remain open. |
-| 71 | Product | Use waitlist evidence to decide whether any of the eight concepts should become sellable SKUs | Decision | [workspace.py](workspace.py) · Use confirmed waitlist counts in staff reports. Product ownership, costing and retail eligibility remain undecided. |
-| 72 | Engineering | If retail is approved, estimate a separate release for stock, cart, checkout, payment, dispatch, tracking, cancellations, refunds and support | Decision | [RELEASE.md](RELEASE.md) · The conditional estimate covers 35–55 engineering days, staffing and order tests. Retail approval and a controlled trial remain outstanding. |
+| 71 | Product | Use waitlist evidence to decide whether any of the eight concepts should become sellable SKUs | Documented | [Private pilot decision](RELEASE.md) · Zero subscriptions in the restored operations snapshot. Keep all eight concepts interest-only for this release. Review ownership, documentation, costing and fulfilment if demand emerges. |
+| 72 | Engineering | If retail is approved, estimate a separate release for stock, cart, checkout, payment, dispatch, tracking, cancellations, refunds and support | Documented | [Conditional estimate](RELEASE.md) · 35–55 engineering days with staffing and order test scenarios. No launch date, live orders or approval are implied. |

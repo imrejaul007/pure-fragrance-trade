@@ -30,7 +30,7 @@
 
 The 17 December changes add two routes to the public-mode test crawl. The test data contains 143 eligible pages when all guide drafts are enabled. The actual sitemap depends on operator settings, suspensions and dated decisions. The [research view](research.py) reports historical and current coverage separately. The [browser tests](tests/browser_smoke.py) check the FAQ filter and fragments, country totals and English and Arabic quote edits without JavaScript.
 
-The installer now runs [host verification](deploy/verify.sh) before reporting success. It checks the web service and each timer separately, recent job execution, database integrity, the most recent hourly backup, eleven pages and four asset hashes. A failure before first startup preserves the partial stores in the release snapshot. After handing control to the service manager, the installer preserves the active stores in place to avoid losing new requests. Investigate any failure before restarting or rolling back.
+The installer now runs [host verification](deploy/verify.sh) before reporting success. It checks the web service and each timer separately, recent job execution, database integrity, the most recent hourly backup, eleven pages and hashes of all deployed assets including WebP variants. A failure before first startup preserves the partial stores in the release snapshot. After handing control to the service manager, the installer preserves the active stores in place to avoid losing new requests. Investigate any failure before restarting or rolling back.
 
 The [mail test](tests/test_mail_transport.py) uses a temporary certificate on loopback. Real production mail, off-site replication and host status require separate evidence. The [billing tests](tests/test_billing.py) exercise test plan isolation, failed provider responses, signed event ordering and cancellation. No provider is contacted by those tests.
 
@@ -51,6 +51,15 @@ Only public supporting links belong in supplier proposals. Never submit private 
 ## UAE research record
 
 The market pilot links to [CandleStart](https://candlestart.com/wholesale-candle-supplies-uae), [The Scent Connection](https://www.scentconnectiondxb.com/wholesale-fragrance-oils/) and [Samawa](https://samawa.ae/products/samawa-fragrance-oil-inspired-by-mancera-rose-vanila-pfb-113-1kg). The available Samawa snapshot showed conflicting availability and delivery fees. Keep it out of active offers until directly confirmed. Neither language version is a checkout page.
+
+## Private VPS verification · 18 December 2026 IST
+
+- The upgrade from ae97b85 to 354da59 ran 108 server tests and a rollback exercise with two fictional enquiries. Operations schema advanced from version 6 to 7. The service remained loopback-only. The installer preserved the previous service definitions and the database pair.
+- The private crawl covered 313 pages. Six served assets matched the release, both database integrity checks passed and the local restore checked a reference price. The separate public-mode CI crawl used a fixture. No public search results were measured.
+- Both scheduled services reported success. Four anonymous requests to staff or account exports returned HTTP 303. The service counted 61 active suppliers and 499 historical packs awaiting review. No incoming feed files were present.
+- The [on-demand QA service](deploy/check-staging.sh) from debffc7 ran against the installed application under a different UID with a private socket. Two identical enquiries produced one temporary record, zero production matches and a successful teardown. This is a technical check only.
+- The post-install snapshot had zero subscriptions in total. Consequently each of the eight product concepts had zero confirmed waitlist subscriptions in this store. Keep all eight interest-only for this private release. Lack of traffic during a restricted pilot cannot establish general market demand. A future decision needs actual opt-ins, a merchant, approved documentation, landed cost, fulfilment and returns coverage.
+- Local recovery does not prove off-host recovery. Domain approval, sender and duty contacts, remote storage, provider trials, supplier verification and human review are still needed. No credentials, raw records or service settings belong in this log.
 
 ## Conditional retail estimate · task 72
 
