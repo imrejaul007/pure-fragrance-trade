@@ -2,9 +2,9 @@
 from portal import *
 
 UAE='/suppliers-in/united-arab-emirates'
-ARABIC={'/request-quote':'/ar/request-quote','/':'/ar','/suppliers':'/ar/suppliers','/oils':'/ar/oils',UAE:'/ar/uae','/scents':'/ar/scents','/suppliers-in':'/ar/suppliers-in'}
+ARABIC={'/research':'/ar/research','/faq':'/ar/faq','/request-quote':'/ar/request-quote','/':'/ar','/suppliers':'/ar/suppliers','/oils':'/ar/oils',UAE:'/ar/uae','/scents':'/ar/scents','/suppliers-in':'/ar/suppliers-in'}
 ENGLISH={v:k for k,v in ARABIC.items()}
-LABELS={'/ar':'دليل زيوت العطور','/ar/suppliers':'مورّدو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت','/ar/uae':'التوريد من الإمارات'}
+LABELS={'/ar/research':'مركز أبحاث التوريد','/ar/faq':'الأسئلة الشائعة','/ar':'دليل زيوت العطور','/ar/suppliers':'مورّدو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت','/ar/uae':'التوريد من الإمارات'}
 from destinations import COUNTRIES
 NAMES={'amber':'العنبر','banana':'الموز','bergamot':'البرغموت','brown-sugar':'السكر البني','cashmere':'الكشمير',
        'cherry':'الكرز','cinnamon':'القرفة','coconut':'جوز الهند','coffee':'القهوة','cotton-candy':'غزل البنات',
@@ -54,6 +54,9 @@ def arabic(v):
     if p not in LABELS:return render(v)
     v.title=LABELS[p]
     v.desc=v.title+' · دليل تجريبي للمقارنة بين المورّدين والعبوات والأسعار المسجّلة.'
+    if p in ('/ar/research','/ar/faq'):
+        from research import page
+        return page(v)
     if p=='/ar/uae':
         based,named=country_summary(v)
         return sub(f'الموردون المسجلون في الإمارات {len(based)}. الموردون الذين يذكرون الشحن إلى الإمارات بالاسم {len(named)}.')+grid(card('/ar/suppliers/'+s['slug'],s['name']) for s in based)+uae(True) if based else sub(f'لا توجد حالياً سجلات مقرّها الإمارات. عدد الموردين الذين يذكرون الشحن إليها بالاسم {len(named)}.')+uae(True)
@@ -164,5 +167,6 @@ def render(v):
     country=next((c for c in v.countries if path=='/suppliers-in/'+slug(c)),None)
     if not country:return None
     shops=[s for s in v.shops.values() if country==s['country']]
-    return out+sub('عدد الموردين المسجلين '+str(len(shops)))+grid(card('/ar/suppliers/'+s['slug'],s['name'],
+    from research import location,local_terms
+    return out+sub('عدد الموردين المسجلين '+str(len(shops)))+local_terms(v,country)+location(v,country)+grid(card('/ar/suppliers/'+s['slug'],s['name'],
         COUNTRIES.get(s['country'],s['country'])) for s in shops)

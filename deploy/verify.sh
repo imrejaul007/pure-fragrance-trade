@@ -52,12 +52,38 @@ for category in ('prices','suppliers'):
 if b'Disallow: /\n' in get('/robots.txt'):
     assert not len(ElementTree.fromstring(get('/sitemap.xml')))
     print('Private crawler settings confirmed')
+    from portal import PATHS,SCREENS
+    paths={p for p in PATHS if '{' not in p and p!='/audit.html' and
+           SCREENS.get(p,('',''))[1] not in ('Admin','Buyer','Supplier','System')}
+    # Derive supplier and country paths from current records so removals stay removed.
+    roots=('/suppliers/','/ar/suppliers/','/suppliers-in/','/ar/suppliers-in/')
+    paths={p for p in paths if not p.startswith(roots)}
+    paths.update(('/suppliers/claim','/suppliers-in/united-arab-emirates'))
+    coverage=json.loads(get('/api/research'))
+    shops=json.loads(get('/api/suppliers'))
+    assert sum(r['listed'] for r in coverage)==len(shops)
+    for prefix in ('','/ar'):
+        paths.update(prefix+'/suppliers/'+s['slug'] for s in shops)
+        paths.update(prefix+r['path'] for r in coverage)
+    for path in sorted(paths):
+        with urlopen('http://127.0.0.1:18643'+path,timeout=15) as res:
+            assert res.status==200 and res.url.endswith(path) and 'noindex' in res.headers.get('X-Robots-Tag',''),path
+            assert b'<h1>' in res.read(),path
+    print('Private release crawl passed',len(paths),'pages')
 print('Release health, language and export checks passed')
 for path in ('/','/faq','/research','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
 for file in ('mark.png','studio.webp','app.css','app.js'):
     assert sha256(get('/'+file)).digest()==sha256((Path('web/assets')/file).read_bytes()).digest()
 print('Eleven pages and four release assets match')
+assert json.loads(get('/api/faq?lang=ar'))
+assert json.loads(get('/api/faq?q=leather'))
+with closing(sqlite3.connect(opsfile(DB).as_uri()+'?mode=ro',uri=True)) as activity:
+    import time
+    for job in ('weekly pack review',):
+        row=one(activity,'SELECT checked,detail FROM jobs WHERE job=?',job)
+        assert row and 0<=time.time()-row[0]<=900,job
+        print(job,row[1])
 print('Active suppliers',len(json.loads(get('/api/suppliers'))))
 from time import time
 with closing(sqlite3.connect(opsfile(DB).as_uri()+'?mode=ro',uri=True)) as db:

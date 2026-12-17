@@ -11,7 +11,7 @@ with sync_playwright() as t:
     page=b.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
-    for p in ['/','/research','/faq','/guides/bulk-fragrance-oils','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
+    for p in ['/','/research','/faq','/guides/bulk-fragrance-oils','/ar/research','/ar/faq','/suppliers-in/india','/ar/suppliers-in/india','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
         print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):
@@ -38,7 +38,8 @@ with sync_playwright() as t:
             page.locator('main .tabs a').first.click()
             assert page.url.endswith('#units')
         if p=='/research':
-            assert page.locator('main tbody tr').count()==14
+            assert page.locator('main tbody').count()==2
+            assert all(body.locator('tr').count()==14 for body in page.locator('main tbody').all())
         if p=='/suppliers/bitter-creek':
             assert 'Direct enquiries paused' in page.inner_text('main')
             assert not page.locator('a[href*="request-quote?shop=bitter-creek"]').count()
@@ -94,6 +95,7 @@ with sync_playwright() as t:
  plain.get_by_role('button',name='Edit request').click()
  assert plain.input_value('[name=shop]')=='aldrome'
  assert plain.input_value('[name=body]')=='Test brief'
+ assert plain.input_value("[name=subject]")=="Lavender"
  assert not plain.is_checked('[name=consent]')
  plain.goto('http://127.0.0.1:8133/ar/request-quote?shop=aldrome')
  assert plain.input_value('[name=shop]')=='aldrome'

@@ -354,6 +354,9 @@ def tick(catfile):
                 announce(db,row,row['id'])
             shops,prices,_=current(db,cat)
             alerts(db,prices)
+            from reconciliation import weekly_reviews
+            due=sum(row['state']=='due' for row in weekly_reviews(cat,shops,prices))
+            db.execute("INSERT OR REPLACE INTO jobs VALUES('weekly pack review',?,?)",(f'{due} due for review',now()))
             seen=set()
             incoming=Path(catfile).parent/'inbox'
             if incoming.is_dir():
@@ -390,7 +393,7 @@ def filtered_shops(shops,filters):
         if filters.get('country') and destination(s['country'])!=destination(filters['country']):continue
         if filters.get('family') and filters['family'].casefold() not in [f.casefold() for f in s['scents']]:continue
         if not ships_to(s,filters.get('ships','')):continue
-        text={'name':s['name']+' '+(s.get('aliases') or ''),'moq':s['min_order_qty'],'use':s.get('applications')}
+        text={'name':s['name']+' '+(s.get('legal_name') or '')+' '+(s.get('aliases') or ''),'moq':s['min_order_qty'],'use':s.get('applications')}
         if any(filters.get(field,'').casefold() not in (value or '').casefold() for field,value in text.items()):continue
         if (s.get('verified_at') or '')<cutoff:continue
         if proof and not {'Source linked':s.get('source_check'),'Enquiries paused':not accepts_quotes(s),

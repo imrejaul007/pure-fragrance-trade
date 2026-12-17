@@ -72,3 +72,45 @@ def anomalies(v,payload):
         if checked<str(today()-timedelta(days=7)):reason.append('stale date')
         if reason:flags.append([e(sku),e(pack),e(', '.join(reason))])
     return table('SKU|Pack|Review flags',flags)if flags else sub('No price or unit change flags.')
+
+
+def country_name(value,known):
+    """Collapse aliases to one location and reject unsafe path components."""
+    country=destination(value)
+    check(country and len(country)<=80 and all(c.isalpha() or c in " -'’" for c in country)
+          and country[0].isalpha() and country[-1].isalpha(),'Enter a country name.')
+    canonical=next((name for name in known if destination(name)==country),country.title())
+    check(not any(slug(name)==slug(canonical) and name!=canonical for name in known),
+          'Use the existing country spelling.')
+    return canonical
+
+
+def identity(profile):
+    import unicodedata
+    names=[profile.get('name'),profile.get('legal_name'),*re.split('[,;]',profile.get('aliases') or '')]
+    keys={('name',''.join(c for c in unicodedata.normalize('NFKC',name).casefold() if c.isalnum()))
+          for name in names if name}
+    keys.discard(('name',''))
+    website=urlsplit(profile.get('website') or '')
+    if website.hostname:
+        host=website.hostname.rstrip('.').removeprefix('www.').encode('idna').decode('ascii')
+        keys.add(('site',host))
+    return keys
+
+
+def check_profile(v,key,profile,approval=False):
+    """Recheck identity under the same write transaction as the review decision."""
+    if profile.get('status')=='suspended':return
+    claimed=identity(profile)
+    check(any(k=='name' for k,_ in claimed),'Enter the business name.')
+    # Preserve previous names and domains of removed businesses for dispute review.
+    records=[(r['slug'],json.loads(r['document'])) for r in v.cat.execute('SELECT slug,document FROM suppliers')]
+    states="('published')" if approval else "('published','pending')"
+    for r in v.db.execute("SELECT subject,payload,state FROM revisions WHERE kind='profile' AND state IN "+states):
+        prior=json.loads(r['payload'])
+        if key==r['subject'] and profile.get('slug'):
+            check(r['state']=='pending' and prior==profile,'This listing identifier is reserved. Review the earlier record.')
+        records.append((r['subject'],prior))
+    for other,record in records:
+        if other!=key and claimed.intersection(identity(record)):
+            raise ValueError('Possible duplicate business name, alias or website. Review existing listings and open claims before adding a business.')

@@ -45,6 +45,16 @@ class ReleaseGuard(unittest.TestCase):
         result = recovery.rehearse(backup)
         self.assertGreater(result['counts']['catalogue']['prices'], 0)
         self.assertTrue(trade.opsfile(self.cat).is_file())
+        self.assertTrue(result['reference_price_checked'])
+        import json
+        manifest=backup/'manifest.json'
+        doc=json.loads(manifest.read_text())
+        doc['sample'][-1]+=1
+        manifest.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError,'Reference price mismatch'):recovery.rehearse(backup)
+        del doc['sample']
+        manifest.write_text(json.dumps(doc))
+        self.assertTrue(recovery.rehearse(backup)['reference_price_checked'])
 
     def test_price_export_is_pinned_and_matches_json(self):
         import csv
