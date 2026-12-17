@@ -47,6 +47,8 @@ The supplier and usage-rate downloads preserve their original attribution and li
 
 ## Hostinger release
 
+The Git installer refuses tracked edits and stages the application from the committed tree. Ignored assets and local overrides are excluded. Install ImageMagick on the VPS for smaller WebP files. The verification script compares each available image with its loopback response and checks the advertised srcset.
+
 Run `bash deploy/install.sh` from the verified Git checkout as root on the designated Ubuntu server. The installer builds a separate release, runs isolated tests, backs up the existing catalogue and operational data, seeds the catalogue, then switches the current symlink and checks the web service and timers. It does not edit a shared reverse proxy or DNS. The deployment writes its commit to REVISION. Routes under /account, /supplier and /admin require the appropriate session. /audit.html requires an administrator. /healthz returns aggregate counts.
 
 Paths are /opt/pure-fragrance-trade/current, /var/lib/pure-fragrance-trade/directory.sqlite3 and /var/lib/pure-fragrance-trade/operations.sqlite3. The private operations database contains accounts, consent, cases, messages, evidence and revisions. Reseeding the catalogue never clears that file. Both services use a dedicated OS user. Keep /etc/pure-fragrance-trade.env readable only by root and restart the web service after configuration changes.

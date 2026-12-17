@@ -51,3 +51,21 @@ Only public supporting links belong in supplier proposals. Never submit private 
 ## UAE research record
 
 The market pilot links to [CandleStart](https://candlestart.com/wholesale-candle-supplies-uae), [The Scent Connection](https://www.scentconnectiondxb.com/wholesale-fragrance-oils/) and [Samawa](https://samawa.ae/products/samawa-fragrance-oil-inspired-by-mancera-rose-vanila-pfb-113-1kg). The available Samawa snapshot showed conflicting availability and delivery fees. Keep it out of active offers until directly confirmed. Neither language version is a checkout page.
+
+## Conditional retail estimate · task 72
+
+This planning estimate assumes one merchant, one stock location, one delivery market, one currency, up to eight approved SKUs, a hosted checkout and a single tracked carrier. It excludes multi-seller settlements, international duties, procurement lead time and provider approval time. No live order is authorised. The eight waitlist entries remain concepts.
+
+| Work | Engineering person-days | Evidence needed to pass |
+|---|---:|---|
+| Stock ledger, lots and reservations | 6–9 | Two buyers request the last unit concurrently. Only one reservation succeeds. Expiry releases it once. A recalled lot cannot be reserved. |
+| Cart, shipping and final price | 5–8 | Reprice after an address or quantity change. Block an unsupported destination and require acceptance of any new total. |
+| Hosted payment and order creation | 8–12 | A browser return without a verified payment creates no paid order. Duplicate and delayed provider events produce one order and one inventory movement. Reconcile a payment that arrives after reservation expiry. |
+| Picking, dispatch and tracking | 5–8 | Record lot and carrier reference, confirm delivery, reject a duplicate shipment and open a trace for a missing parcel. |
+| Cancellation, returns and refunds | 6–10 | Cancel before dispatch and release stock. Route a shipped cancellation to returns. Quarantine returned stock. Reconcile partial and full refunds without exceeding the original payment. |
+| Support, reconciliation and recovery | 5–8 | Limit each buyer to their own order. Reassign a complaint, reconcile provider totals and restore a test order without sending a second parcel. |
+| Total | 35–55 | Estimate only. No production trial has run. |
+
+**Staffing assumption.** Two engineers at four delivery days each per week provide eight person-days per week. Allow five to seven weeks for implementation and a further one to two weeks for acceptance and corrections. Budget 8–12 QA days and 3–5 operations days separately. Assign a named warehouse lead and backup, finance approver, customer support owner and incident lead before the trial. Re-estimate if the merchant, carrier or tax model changes.
+
+**Controlled pilot.** After approval, use one authorised low-value order with an agreed spend limit and consenting recipient. Record reservation, invoice, settlement, shipment, tracking, delivery and support timestamps in private records. Reconcile the actual refund and return separately. Exercise contention and simulated lost parcels in staging. Hold new orders if stock, charges or fulfilment diverge. Preserve support and refunds for existing orders. No launch date follows automatically.

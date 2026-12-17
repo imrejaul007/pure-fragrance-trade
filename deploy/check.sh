@@ -15,6 +15,14 @@ for setting in ${!PFT_@}; do
 done
 for script in deploy/*.sh; do bash -n "$script"; done
 if [[ ${BROWSER_TEST:-0} == 1 ]]; then bash deploy/images.sh --required; fi
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+ mkdir "$sandbox/stage"
+ bash deploy/stage.sh "$sandbox/stage" "$(git rev-parse HEAD)"
+ test "$(cat "$sandbox/stage/REVISION")" = "$(git rev-parse HEAD)"
+ test ! -e "$sandbox/stage/web/assets/studio-480.webp"
+ test -f "$sandbox/stage/supplier_review.py"
+ echo 'Committed release staging passed'
+fi
 python3 -m compileall -q -x '/(venv|[.]venv)/' *.py tests
 python3 -m unittest discover -s tests
 bash deploy/rollback-drill.sh "$PWD"

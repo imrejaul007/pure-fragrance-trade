@@ -47,8 +47,14 @@ install -d -m 700 "$root/backups"
 release=$(mktemp -d "$root/releases/build.XXXXXXXX")
 chmod 755 "$release"
 umask 022
-cp -r data web tests deploy *.py *.sql requirements.txt "$release/"
-git rev-parse HEAD > "$release/REVISION" || echo local > "$release/REVISION"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git diff --quiet HEAD -- || { echo 'Tracked changes in checkout. Stopping before migration.' >&2; exit 1; }
+  bash deploy/stage.sh "$release" "$(git rev-parse HEAD)"
+else
+  [[ ! -e .git ]] || { echo 'Git checkout could not be verified.' >&2; exit 1; }
+  cp -r data web tests deploy *.py *.sql requirements.txt "$release/"
+  echo local > "$release/REVISION"
+fi
 install -d -m 700 -o "$service" -g "$service" "$state/inbox"
 cd "$release"
 source deploy/release-checks.sh

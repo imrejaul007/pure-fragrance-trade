@@ -73,9 +73,16 @@ if b'Disallow: /\n' in get('/robots.txt'):
 print('Release health, language and export checks passed')
 for path in ('/','/faq','/research','/oils/lavender','/suppliers','/guides','/recipes','/shop','/request-quote','/fragrance-oil-calculator','/ar'):
     assert b'Pure Fragrance Trade' in get(path)
-for file in ('mark.png','studio.webp','app.css','app.js'):
+assets=['mark.png','studio.webp','app.css','app.js']
+home=get('/')
+for width in (480,768):
+    name=f'studio-{width}.webp'
+    present=(Path('web/assets')/name).is_file()
+    assert present == (f'/{name} {width}w'.encode() in home),name
+    if present:assets.append(name)
+for file in assets:
     assert sha256(get('/'+file)).digest()==sha256((Path('web/assets')/file).read_bytes()).digest()
-print('Eleven pages and four release assets match')
+print('Eleven pages and',len(assets),'release assets match')
 assert json.loads(get('/api/faq?lang=ar'))
 assert json.loads(get('/api/faq?q=leather'))
 with closing(sqlite3.connect(opsfile(DB).as_uri()+'?mode=ro',uri=True)) as activity:
