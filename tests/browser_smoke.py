@@ -11,7 +11,7 @@ with sync_playwright() as t:
     page=b.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
-    for p in ['/','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
+    for p in ['/','/research','/faq','/ar/research','/ar/faq','/suppliers-in/india','/ar/suppliers-in/india','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
         print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):

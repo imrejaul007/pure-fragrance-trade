@@ -12,8 +12,9 @@ def load(k):return json.loads((ROOT/'data'/(k+'.json')).read_text())
 EDIT=load('editorial')
 SCREENS=load('screens')
 CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
+CORE.update({'/research':'Fragrance oil sourcing research','/faq':'Fragrance oil buyer FAQ'})
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
-PATHS.add('/ar/request-quote')
+PATHS.update(('/ar/request-quote','/ar/research','/ar/faq'))
 PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
               p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
               p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
@@ -140,7 +141,7 @@ class RequestView:
         nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
         links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
         top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
-        foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
+        foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/research','/faq','/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
         desc=discovery.description(self)
         meta=discovery.metadata(self,BRAND)
@@ -242,7 +243,14 @@ class RequestView:
             self.headers.append(('Content-Disposition','attachment; filename="offers.csv"'))
             return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
         if p=='/api' or p.startswith('/api/'):
-            if p in ('/api/suppliers','/api/suppliers.csv'):
+            if p=='/api/research':
+                from research import coverage
+                out=[coverage(self,c) for c in self.countries if not q.get('country') or destination(q['country'])==destination(c)]
+            elif p=='/api/faq':
+                from research import questions
+                check(q.get('lang','en') in ('en','ar'))
+                out=questions(self,q.get('q',''),q.get('lang')=='ar')
+            elif p in ('/api/suppliers','/api/suppliers.csv'):
                 out=[row for _,row in filtered_shops(self.shops,q)]
             elif p in ('/api/prices','/api/prices/history','/api/prices.csv'):
                 if p=='/api/prices.csv' and live() and env('PRICE_EXPORTS')!='approved':
@@ -276,7 +284,9 @@ class RequestView:
                     'snapshot_format':'Skip leading # attribution lines in CSV. Empty means unknown. Lists are separated by semicolons.',
                     'result_version':'Use X-Result-Version as version on later supplier and price pages. Restart from page 1 after HTTP 409.',
                     'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
-                    'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
+                    'endpoints':{'/api/research':'Coverage by country. named_destination counts all listings that specify the destination.',
+                    '/api/faq':'Buyer questions with related paths. Filter by q and lang (en or ar).',
+                    '/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices.csv':'Public bulk CSV requires distribution approval. Uses the filters and pagination of /api/prices.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
@@ -309,7 +319,7 @@ class RequestView:
             start=(page-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
             next_query=dict(q,page=page+1,limit=size)
-            if p in ('/api/suppliers','/api/suppliers.csv','/api/prices','/api/prices/history','/api/prices.csv'):
+            if p in ('/api/faq','/api/research','/api/suppliers','/api/suppliers.csv','/api/prices','/api/prices/history','/api/prices.csv'):
                 version=digest(json.dumps(out,sort_keys=True,separators=(',',':')))
                 self.headers.append(('X-Result-Version',version))
                 if q.get('version') and q['version']!=version:

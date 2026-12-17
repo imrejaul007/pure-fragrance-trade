@@ -1,5 +1,6 @@
 """Public sourcing, comparisons and resources."""
 from portal import *
+import research
 from urllib.parse import urlencode
 NOTES={
 'Aquatic':'Marine salt, cucumber and rain accords range from airy mineral notes to sweeter melon. Ask whether an ocean blend leans citrus or seaweed.',
@@ -34,7 +35,7 @@ def home(v):
     v.schema='WebSite'
     hero='<section class="hero"><div><small>Fragrance sourcing directory</small><h1>Find your next<br><em>fragrance oil.</em></h1><p>Compare pack prices, explore scent families and connect with suppliers across '+str(len(v.countries))+' countries.</p>'+search(v)+'<div class="popular">Popular &nbsp; '+''.join(a('/oils/'+x,x.title())for x in ('lavender','vanilla','sandalwood'))+'</div></div><img src="/studio.webp" width="1200" height="800" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></section>'
     shortcuts=grid([card('/suppliers',str(len(v.shops))+' suppliers','Find a source by country and minimum order','01  /  Directory'),card('/scents',str(len(v.families))+' scent families','Explore notes from aquatic to woody','02  /  Discover'),card('/fragrance-oil-calculator','Fragrance calculator','Scale a batch by weight or volume','03  /  Maker tools')])
-    return hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16&unit=oz','All oils →')+'</div>'+sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')+grid(oilcard(v,k,'16 oz')for k in ('/oils/lavender','/oils/amber','/oils/rose'))+h('Start sourcing')+grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items()if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils'))
+    return hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16&unit=oz','All oils →')+'</div>'+sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')+grid(oilcard(v,k,'16 oz')for k in ('/oils/lavender','/oils/amber','/oils/rose'))+h('Start sourcing')+a('/research','Compare country data')+' · '+a('/faq','Buyer questions')+grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items()if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils'))
 def directory(v):
     p=v.path;q=v.q
     if p=='/suppliers-in':return grid(card('/suppliers-in/'+slug(c),c,str(sum(i['country']==c for i in v.shops.values()))+' listed','Supplier location')for c in v.countries)+a('/suppliers-in/united-arab-emirates','UAE research pilot')
@@ -97,6 +98,7 @@ def directory(v):
         explicit=sum(ships_to(s,c) for s in matches)
         v.desc=f'{len(matches)} suppliers based in {c}. {count} list a minimum and {dated} have a source check date. Confirm stock and delivery directly.'
         out+=h('What the records show')+sub(v.desc)+sub(f'{explicit} explicitly mention {c} as a destination. Worldwide claims are separate.')
+        out+=research.location(v,c)
         out+=a('/suppliers?'+urlencode({'ships':c}),'Find listings that name '+c+' as a destination')+' · '+a('/guides/where-to-buy-fragrance-oils-wholesale','How to compare wholesale terms')
     if p=='/suppliers':
         active_filters={k:q[k] for k in ('country','family','ships','name','moq','use','proof','since') if q.get(k)}
@@ -151,6 +153,10 @@ def oils(v):
             out+=h(question)+sub(answer)
             record=v.changes.get(('release',p),{})
             if editorial_review.active(record):out+=sub(record['text'])
+        elif p.split('/')[-1] in research.BRIEFS:
+            question,answer=research.BRIEFS[p.split('/')[-1]]
+            out+=h(question)+sub(answer)
+        out+=a('/faq','More buyer questions')+' · '+a('/research','Check coverage')
     filters=select('oil','Scent',{'':'All oils',**{k:x['name']for k,x in v.scents.items()}},item) if p not in v.scents else ''
     filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 and under 16','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
     out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
@@ -327,6 +333,7 @@ POLICIES={
 def public_page(v):
     p=v.path;q=v.q
     if p=='/':return home(v)
+    if p in ('/research','/faq'):return research.page(v)
     if p in POLICIES:
         x,y,z=POLICIES[p]
         decision=v.changes.get(('release',p),{})

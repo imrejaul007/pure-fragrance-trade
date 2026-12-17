@@ -67,3 +67,37 @@ class Pilot(TestCase):
             ref=trade.revision(self.db,1,'profile','second-house',row|dict(slug='second-house'))
         reviewer.post(path,'review',422,ref=ref,decision='published',reason='Test')
         self.client.call('/suppliers/second-house',404)
+
+    def test_research_agrees_with_catalogue(self):
+        client=self.client
+        profiles=json.loads(client.call('/api/suppliers'))
+        prices=json.loads(client.call('/api/prices'))
+        countries=json.loads(client.call('/api/research'))
+        self.assertEqual(len(countries),14)
+        self.assertEqual(sum(row['listed'] for row in countries),len(profiles))
+        self.assertEqual(sum(row['historical'] for row in countries),len(prices))
+        self.assertEqual(sum(row['available'] for row in countries),0)
+        for row in countries:
+            self.assertEqual(row['named_destination'],sum(trade.ships_to(s,row['country']) for s in profiles))
+            self.assertIn(b'Across the directory',client.call(row['path']))
+            self.assertIn(b'/ar/research',client.call('/ar'+row['path']))
+        self.assertEqual(json.loads(client.call('/api/research?country=uk'))[0]['country'],'United Kingdom')
+        for path in ('/research','/faq','/ar/research','/ar/faq'):
+            self.assertIn(b'noindex',client.call(path))
+        client.call('/api/research?version=bad',409)
+
+    def test_questions_obey_publication_decisions(self):
+        import research,editorial_review
+        client=self.client
+        self.assertEqual({'/oils/'+k for k in research.BRIEFS}|set(editorial_review.QUESTIONS),
+                         {row['path'] for row in json.loads(client.call('/api/scents'))})
+        faq=json.loads(client.call('/api/faq'))
+        self.assertEqual(len(faq),30)
+        self.assertFalse(any(r['path'].startswith('/guides/') or r['path'] in editorial_review.QUESTIONS for r in faq))
+        self.assertEqual(len(json.loads(client.call('/api/faq?lang=ar'))),6)
+        client.call('/api/faq?lang=x',422)
+        self.assertIn(b'soft suede',client.call('/faq?q=leather'))
+        self.assertIn(b'soft suede',client.call('/oils/leather'))
+        self.assertIn(b'No answers found',client.call('/faq?q=impossibleword'))
+        with patch.dict(os.environ,PFT_GUIDES='approved'):
+            self.assertEqual(len(json.loads(client.call('/api/faq'))),45)
