@@ -129,6 +129,13 @@ def prices(v,rows):
         label='By weight' if unitname=='oz' else 'By volume'
         result+=h(label)+table('Rank|Oil & supplier|Pack|USD|USD / '+unitname+'|Minimum|Record|Source date and SKU',items)
     return (result or sub('No comparable packs. Try all sizes or ask for a quote.'))+sub('Prices exclude freight and tax. Only available offers for the same scent and exact pack can be ranked. Request current documents for your use.')+a('/methodology','How ranks work')
+def pack_matches(row,item,filters):
+    n=row['quantity']
+    return (not item or row['scent']==item) and all(
+        not filters.get(key) or filters[key]==row[field] for key,field in [('state','status'),('unit','unit')]
+    ) and {'small':n<=4,'mid':4<n<16,'16':n==16,'large':n>16,'':True}.get(filters.get('size',''),False)
+
+
 def oils(v):
     p=v.path;q=v.q;item=p if p in v.scents else q.get('oil','');size=q.get('size','')
     out=''
@@ -144,10 +151,7 @@ def oils(v):
     filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 and under 16','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
     out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
     if p=='/oils':out+=sub('Check total spend first. A 400 oz pack and a 16 oz bottle have very different purchase costs.')
-    def matches(r):
-        qty,measure=r['pack'].split(' ',1);n=float(qty)
-        return (not item or r['scent']==item) and (not q.get('state')or q['state']==r['status']) and (not q.get('unit')or q['unit']==measure)and {'small':n<=4,'mid':4<n<16,'16':n==16,'large':n>16}.get(size,True)
-    rows=[r for r in v.prices if matches(r)]
+    rows=[r for r in v.prices if pack_matches(r,item,q)]
     if p in v.scents:
         csv_args={'scent':p[6:]}
         if q.get('unit'):csv_args['unit']=q['unit']

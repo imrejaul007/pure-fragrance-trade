@@ -13,6 +13,7 @@ EDIT=load('editorial')
 SCREENS=load('screens')
 CORE={'/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
+PATHS.add('/ar/request-quote')
 PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
               p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
               p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
@@ -368,7 +369,10 @@ def serve(info,start,catfile):
                     headers=v.headers
                 v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
                 if p!='/api' and not p.startswith('/api/'):
-                    v.code=status;kind='text/html';result=v.layout('<div role="alert">'+sub(message)+'</div><button id="back">Back to form</button> '+action(safe_path(p) if p in PATHS else '/search','Return and try again'))
+                    if v.ar:
+                        v.title='تعذّر إكمال الطلب' if status!=404 else 'الصفحة غير موجودة'
+                        message='تحقّق من الحقول والكمية والبريد الإلكتروني ثم أعد المحاولة.' if status==422 else v.title
+                    v.code=status;kind='text/html';result=v.layout('<div role="alert">'+sub(message)+'</div><button id="back">'+('العودة إلى النموذج' if v.ar else 'Back to form')+'</button> '+action(safe_path(p) if p in PATHS else '/search','إعادة المحاولة' if v.ar else 'Return and try again'))
             headers=v.headers
     except sqlite3.DatabaseError:
         traceback.print_exc()

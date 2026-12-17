@@ -2,7 +2,7 @@
 from portal import *
 
 UAE='/suppliers-in/united-arab-emirates'
-ARABIC={'/':'/ar','/suppliers':'/ar/suppliers','/oils':'/ar/oils',UAE:'/ar/uae','/scents':'/ar/scents','/suppliers-in':'/ar/suppliers-in'}
+ARABIC={'/request-quote':'/ar/request-quote','/':'/ar','/suppliers':'/ar/suppliers','/oils':'/ar/oils',UAE:'/ar/uae','/scents':'/ar/scents','/suppliers-in':'/ar/suppliers-in'}
 ENGLISH={v:k for k,v in ARABIC.items()}
 LABELS={'/ar':'دليل زيوت العطور','/ar/suppliers':'مورّدو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت','/ar/uae':'التوريد من الإمارات'}
 COUNTRIES={'India':'الهند','Germany':'ألمانيا','United Kingdom':'المملكة المتحدة','France':'فرنسا','Australia':'أستراليا',
@@ -28,8 +28,9 @@ def switch(v):
     translated=getattr(v,'translations',{})
     if v.ar:target=ENGLISH.get(v.path,v.path[3:] if v.path[3:] in translated else '/')
     else:target=ARABIC.get(v.path,'/ar'+v.path if v.path in translated else '/ar')
-    keep={'/ar/suppliers':('country','family','name'),'/ar/oils':('oil','unit','size','state')}
+    keep={'/ar/request-quote':('shop','item'),'/ar/suppliers':('country','family','name','use','moq','ships','proof','since'),'/ar/oils':('oil','unit','size','state')}
     fields=keep.get(v.path if v.ar else target,())
+    if v.path.startswith(('/oils/','/ar/oils/')):fields=('unit','size','state')
     query=urlencode({k:v.q[k] for k in fields if k in v.q})
     return a(target+('?'+query if query else ''),'EN' if v.ar else 'عربي')
 
@@ -47,13 +48,19 @@ def uae(ar):
 
 def arabic(v):
     p=v.path
+    if p=='/ar/request-quote':
+        from bilingual import form
+        v.title='طلب عرض سعر'
+        v.desc='حدّد الرائحة والكمية وبلد التسليم ثم راجع طلبك قبل مشاركته مع المورّد.'
+        return form(v)
     if p not in LABELS:return render(v)
     v.title=LABELS[p]
     v.desc=v.title+' · دليل تجريبي للمقارنة بين المورّدين والعبوات والأسعار المسجّلة.'
     if p=='/ar/uae':
         based,named=country_summary(v)
         return sub(f'الموردون المسجلون في الإمارات {len(based)}. الموردون الذين يذكرون الشحن إلى الإمارات بالاسم {len(named)}.')+grid(card('/ar/suppliers/'+s['slug'],s['name']) for s in based)+uae(True) if based else sub(f'لا توجد حالياً سجلات مقرّها الإمارات. عدد الموردين الذين يذكرون الشحن إليها بالاسم {len(named)}.')+uae(True)
-    out=tag('نسخة تجريبية')+sub('تحقّق من رمز المنتج وسعر العبوة وبلد الإرسال قبل الشراء. نماذج الطلبات متاحة باللغة الإنجليزية.')
+    out=tag('نسخة تجريبية')+sub('تحقّق من رمز المنتج وسعر العبوة وبلد الإرسال قبل الشراء. يمكنك طلب عرض سعر بالعربية.')
+    out+=a('/ar/request-quote','طلب عرض سعر')
     if p=='/ar':
         return out+grid([card('/ar/suppliers','ابحث عن مورّد','تصفّح حسب البلد أو اسم الشركة.'),
             card('/ar/oils','قارن أسعار العبوات','افصل الوزن عن الحجم وتحقّق من تاريخ تسجيل السعر.'),
@@ -63,12 +70,16 @@ def arabic(v):
     if p=='/ar/suppliers':
         locations={'':'كل البلدان',**{x:COUNTRIES.get(x,x) for x in v.countries}}
         families={'':'كل العائلات',**{f:{'Floral':'زهري','Woody':'خشبي','Musk':'مسكي','Oriental':'شرقي','Aquatic':'مائي','Citrus':'حمضي','Fruity':'فاكهي','Gourmand':'حلوي','Fresh':'منعش','Spicy':'متبّل'}.get(f,f) for f in v.families}}
-        out+='<form class="filters">'+inp('name','اسم الشركة','search',q.get('name',''),False)+select('country','بلد المورّد',locations,q.get('country'))+select('family','العائلة العطرية',families,q.get('family'))+'<button>بحث</button>'+a(p,'مسح')+'</form>'
         out+=sub('عنوان المورّد لا يضمن توفّر التوصيل إلى بلدك.')
+        proof={'':'كل السجلات','Dated':'مؤرّخة','Undated':'بلا تاريخ','Documents':'مستندات','Shipping listed':'وجهات معلنة','Source linked':'مصدر مرفق','Enquiries paused':'التواصل متوقف'}
+        extra=(inp('ships','وجهة الشحن بالإنجليزية','search',q.get('ships',''),False)+
+               inp('moq','الحد الأدنى للطلب','search',q.get('moq',''),False)+
+               inp('use','الاستخدام','search',q.get('use',''),False)+
+               select('proof','بيانات السجل',proof,q.get('proof'))+
+               inp('since','تاريخ المراجعة من','date',q.get('since',''),False))
+        out+='<form class="filters">'+inp('name','اسم الشركة','search',q.get('name',''),False)+select('country','بلد المورّد',locations,q.get('country'))+select('family','العائلة العطرية',families,q.get('family'))+extra+'<button>بحث</button>'+a(p,'مسح')+'</form>'
         cards=[card('/ar/suppliers/'+k,s['name'],locations[s['country']], 'التواصل متوقّف مؤقتاً' if not accepts_quotes(s) else 'بيانات المورّد')
-               for k,s in sorted(v.shops.items()) if (not q.get('country') or s['country']==q['country'])
-               and (not q.get('family') or q['family'] in s['scents'])
-               and q.get('name','').casefold() in (s['name']+' '+(s.get('aliases') or '')).casefold()]
+               for k,s in filtered_shops(v.shops,q)]
         return out+(grid(cards) if cards else sub('لا توجد نتائج مطابقة. جرّب بلداً آخر أو امسح عوامل التصفية.'))
     scents={k:NAMES.get(k[6:],r['name']) for k,r in v.scents.items()}
     units={'':'الوزن والحجم','oz':'أونصة وزنية','fl oz':'أونصة سائلة'}
@@ -77,12 +88,12 @@ def arabic(v):
     term=q.get('q','').casefold()
     out+='<form class="filters">'+inp('q','ابحث باسم الرائحة','search',term,False)+select('oil','الرائحة',{'':'كل الروائح',**scents},q.get('oil'))+select('unit','الوحدة',units,q.get('unit'))+select('size','حجم العبوة',sizes,q.get('size'))+select('state','حالة السعر',{'':'كل الحالات',**states},q.get('state'))+'<button>مقارنة</button>'+a(p,'مسح')+'</form>'
     out+=sub('الأسعار بالدولار الأمريكي قبل الشحن والضريبة. قارن العبوات من الوحدة نفسها. الأسعار التاريخية لا تضمن سعر اليوم.')
+    from catalogue import pack_matches
     rows=[]
     for r in v.prices:
-        if any(q.get(k) and q[k]!=r[field] for k,field in (('oil','scent'),('unit','unit'),('state','status'))):continue
+        if not pack_matches(r,q.get('oil',''),q):continue
         if term not in (scents[r['scent']]+' '+v.scents[r['scent']]['name']).casefold():continue
         n=r['quantity']
-        if not {'small':n<=4,'mid':4<n<16,'16':n==16,'large':n>16,'':True}.get(q.get('size',''),False):continue
         date_ar='/'.join(reversed(r['checked'].split('-')))
         rows.append([a('/ar'+r['scent'],scents[r['scent']]),a('/ar/suppliers/'+r['supplier'],r['name']),
             f'{n:g} '+units[r['unit']],f"{r['price_cents']/100:.2f} دولار",states[r['status']],a(r['source_url'],date_ar)])
@@ -128,7 +139,10 @@ def render(v):
                 FAMILIES.get(v.scents[k]['family'],v.scents[k]['family'])) for k in keys)
         return out+sub('لا توجد أسعار مسجلة لهذا البحث. يمكنك تصفّح الموردين.')+a('/ar/suppliers','دليل الموردين')
     if path in v.scents:
-        rows=[r for r in v.prices if r['scent']==path]
+        from catalogue import pack_matches
+        rows=[r for r in v.prices if pack_matches(r,path,v.q)]
+        out+='<form class="filters">'+select('size','حجم العبوة',{'':'كل الأحجام','small':'حتى ٤','mid':'أكثر من ٤ وأقل من ١٦','16':'١٦ بالضبط','large':'أكثر من ١٦'},v.q.get('size'))+select('unit','الوحدة',{'':'كل الوحدات','oz':'أونصة وزنية','fl oz':'أونصة سائلة'},v.q.get('unit'))+select('state','الحالة',{'':'كل الحالات',**STATES},v.q.get('state'))+'<button>مقارنة</button>'+a(v.path,'مسح الفلاتر')+'</form>'
+        if not rows:out+=sub('لا توجد عبوات مطابقة. جرّب تغيير الفلاتر.')
         out+=h(v.scents[path]['name'])+sub('قارن العبوات من الحجم والوحدة نفسيهما. الأونصة السائلة تقيس الحجم، والأونصة تقيس الوزن.')
         for unit,label in [('oz','أونصة بالوزن'),('fl oz','أونصة سائلة')]:
             group=[r for r in rows if r['unit']==unit]
@@ -136,7 +150,7 @@ def render(v):
             out+=h(label)+table('المورد|العبوة|سعر العبوة بالدولار|التاريخ|الحالة',(
                 [a('/ar/suppliers/'+r['supplier'],r['name']),e(r['pack']),
                  format(r['price_cents']/100,'.2f'),e(r['checked']),STATES[r['status']]] for r in group))
-        return out+action('/request-quote?'+urlencode({'item':path}),'طلب عرض سعر بالإنجليزية')
+        return out+action('/ar/request-quote?'+urlencode({'item':path}),'طلب عرض سعر')
     if path.startswith('/suppliers/'):
         key=path.split('/')[-1]
         s=v.shops[key]
@@ -148,7 +162,7 @@ def render(v):
             ['العائلات العطرية',e('، '.join(FAMILIES.get(f,f) for f in s['scents']) or 'غير محددة')]])
         out+=sub('بلد المورد لا يحدد وجهة التوصيل. تواصل معه للتأكد من الشحن إلى مدينتك.')
         if not accepts_quotes(s):return out+tag('طلبات التواصل متوقفة مؤقتاً')
-        return out+a(s['website'],'زيارة موقع المورد')+' · '+a('/request-quote?shop='+key,'طلب عرض سعر بالإنجليزية')
+        return out+a(s['website'],'زيارة موقع المورد')+' · '+a('/ar/request-quote?shop='+key,'طلب عرض سعر')
     country=next((c for c in v.countries if path=='/suppliers-in/'+slug(c)),None)
     if not country:return None
     shops=[s for s in v.shops.values() if country==s['country']]

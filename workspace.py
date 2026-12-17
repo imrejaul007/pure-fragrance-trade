@@ -235,9 +235,17 @@ def submit(v,f):
         check((kind=='updates' and (item=='/data'or item in EDIT and item.startswith('/guides/')))or(kind=='waitlist'and 'spec'in EDIT.get(item,{}))or(kind=='alert'and item in v.scents and any(r['scent']==item and r['pack']==f['pack']for r in v.prices)))
         subscribe(db,email(f['email']),kind,item,f['pack'] if kind=='alert'else '',cents(val('price'))if kind=='alert'else 0)
         return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
+    if op=='edit-quote' and p=='/ar/request-quote':
+        from bilingual import form
+        v.title='تعديل الطلب'
+        return form(v,f)
     if op=='preview-quote':
         k=f.get('shop','');check(not k or accepts_quotes(v.shops.get(k)),'This supplier is unavailable for direct enquiries.')
         fields=('email','subject','application','quantity','unit','destination','preference','body')
+        if p=='/ar/request-quote':
+            from bilingual import preview
+            check(f.get('consent')=='yes')
+            return preview(v,k,{key:f.get(key,'') for key in fields})
         details=table('Field|Your request',[[e(x.title()),e(f.get(x,''))]for x in fields])
         return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+'<button id="back">Edit request</button>'
     if op in ('ticket','delete'):
@@ -270,7 +278,10 @@ def submit(v,f):
                 enqueue(db,env('SUPPORT'),'Directory review required',
                         'Review the new '+kind+' request in the staff queue. '+origin()+('/admin/claims' if kind=='claim' else '/admin/enquiries'),
                         'staff-'+rid)
-        else:return sub('This request was already received. No duplicate was created.')
+        else:return sub('سُجّل هذا الطلب مسبقاً.' if v.ar else 'This request was already received. No duplicate was created.')
+        if v.ar and kind=='quote':
+            from bilingual import receipt
+            return receipt(v,rid,state,queued)
         v.title='Request received'
         return h('Reference '+rid)+sub('Directory status · '+state+'. '+('An email receipt is queued.'if configured() and queued else 'Keep your reference for follow-up.'))+a('/request-received','How to follow up')
     v.need()

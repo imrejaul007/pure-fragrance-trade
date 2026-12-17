@@ -11,7 +11,7 @@ with sync_playwright() as t:
     page=b.new_page()
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_viewport_size(dict(width=w,height=920))
-    for p in ['/','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
+    for p in ['/','/suppliers','/suppliers/bitter-creek','/suppliers/candle-deli','/oils/lavender','/fragrance-oil-calculator','/shop','/ar','/ar/oils?oil=/oils/amber&size=16','/ar/suppliers?country=India','/ar/uae','/ar/oils/lavender','/ar/suppliers/aldrome','/ar/request-quote?shop=aldrome','/ar/scents/floral','/request-quote','/recipes/rose-oud-perfume']:
         print(w,p,flush=True)
         go(p)
         if os.getenv('PFT_CAPTURES') and w in (390,1440) and p in ('/','/oils/lavender','/suppliers','/shop'):
@@ -76,6 +76,20 @@ with sync_playwright() as t:
  assert '$31.47' in plain.inner_text('main') and '400 oz' not in plain.locator('main table').first.inner_text()
  plain.goto("http://127.0.0.1:8133/ar/oils?oil=/oils/amber&size=16&unit=oz")
  assert '31.47' in plain.inner_text('main')
+ plain.goto('http://127.0.0.1:8133/ar/request-quote?shop=aldrome')
+ assert plain.input_value('[name=shop]')=='aldrome'
+ for name,val in dict(email='pilot@example.org',subject='الخزامى',application='شموع',quantity='5',destination='الهند').items():
+    plain.fill('[name='+name+']',val)
+ plain.check('[name=consent]')
+ plain.get_by_role('button',name='مراجعة الطلب').click()
+ assert 'Aldrome' in plain.inner_text('main')
+ plain.get_by_role('button',name='تعديل الطلب').click()
+ assert plain.input_value('[name=subject]')=='الخزامى'
+ plain.check('[name=consent]')
+ plain.get_by_role('button',name='مراجعة الطلب').click()
+ plain.check('[name=consent]')
+ plain.get_by_role('button',name='إرسال الطلب').click()
+ assert 'رقم الطلب' in plain.inner_text('main')
  context.close()
  print('Keyboard and script-free comparisons finished')
  assert not errors,errors
