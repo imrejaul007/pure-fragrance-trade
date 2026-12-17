@@ -159,3 +159,15 @@ class ReleaseGuard(unittest.TestCase):
                 rehearsal.bootstrap_legacy(state,installed)
             with closing(trade.connect(original)) as db:
                 self.assertEqual(db.execute('SELECT count(*) FROM outbox').fetchone()[0],1)
+
+    def test_public_price_csv_requires_distribution_approval(self):
+        from test_workflows import Client
+        c=Client(self)
+        with patch.dict(os.environ,PFT_PUBLIC='1',PFT_ORIGIN='https://example.org',
+                        PFT_OPERATOR='Fixture',PFT_SUPPORT='desk@example.org',PFT_PRICE_EXPORTS=''):
+            self.assertIn(b'distribution permission',c.call('/api/prices.csv',403))
+            self.assertNotIn(b'/api/prices.csv?',c.call('/oils/amber'))
+            c.call('/api/suppliers.csv')
+            with patch.dict(os.environ,PFT_PRICE_EXPORTS='approved'):
+                self.assertIn(b'price_cents',c.call('/api/prices.csv'))
+                self.assertIn(b'/api/prices.csv?',c.call('/oils/amber'))

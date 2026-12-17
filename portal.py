@@ -245,6 +245,8 @@ class RequestView:
             if p in ('/api/suppliers','/api/suppliers.csv'):
                 out=[row for _,row in filtered_shops(self.shops,q)]
             elif p in ('/api/prices','/api/prices/history','/api/prices.csv'):
+                if p=='/api/prices.csv' and live() and env('PRICE_EXPORTS')!='approved':
+                    raise Status(403,'Public pack CSV requires distribution permission.')
                 scent=q.get('scent','').casefold().removeprefix('/oils/')
                 supplier=q.get('supplier','').casefold()
                 if scent and '/oils/'+scent not in self.scents:
@@ -276,7 +278,7 @@ class RequestView:
                     'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
                     'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
-                    '/api/prices.csv':'Same filters, units and pagination as /api/prices. See X-Result-Version and X-Total-Count.',
+                    '/api/prices.csv':'Public bulk CSV requires distribution approval. Uses the filters and pagination of /api/prices.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
                     '/api/scents':'Name, path, family and description','/api/suppliers.csv':'Active supplier export',
                     '/api/search':'q = text','/api/countries':'Supplier locations','/api/families':'Scent families',
@@ -373,7 +375,7 @@ def serve(info,start,catfile):
                 else:
                     status=422;message=str(err) if type(err)==ValueError and len(str(err))<450 and 'invalid literal' not in str(err) else 'Check the supplied fields or existing records.'
                 if p=='/api' or p.startswith('/api/'):
-                    kind='application/json';result=json.dumps({'error':message if status==409 else 'Missing endpoint or invalid query','status':status})
+                    kind='application/json';result=json.dumps({'error':message if status in (403,409) else 'Missing endpoint or invalid query','status':status})
                     headers=v.headers
                 v.title={404:'Page not found',403:'Access restricted',503:'Temporarily unavailable'}.get(status,'Please review your request')
                 if p!='/api' and not p.startswith('/api/'):

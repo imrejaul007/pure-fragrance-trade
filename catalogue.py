@@ -158,7 +158,8 @@ def oils(v):
         csv_args={'scent':p[6:]}
         if q.get('unit'):csv_args['unit']=q['unit']
         if q.get('state'):csv_args['status']=q['state']
-        out+=a('/api/prices.csv?'+urlencode(csv_args),'Download scent prices across all sizes (CSV)')
+        if not live() or env('PRICE_EXPORTS')=='approved':
+            out+=a('/api/prices.csv?'+urlencode(csv_args),'Download scent prices across all sizes (CSV)')
         suppliers={r['supplier'] for r in rows}
         current_rows=[x for x in rows if x['current']]
         current_count=len(current_rows)
@@ -370,7 +371,7 @@ def public_page(v):
             out+=table('Download|File size|SHA-256 fingerprint',(
                 [a(info['path'],ext.upper()),str(info['bytes'])+' bytes','<code>'+e(info['sha256'])+'</code>']
                 for ext,info in record['files'].items()))
-            out+='<details><summary>Fields and method</summary>'+sub(', '.join(record['fields']))+sub(record['notes'])+'</details>'
+            out+='<details><summary>Fields and method</summary>'+table('Field|Meaning',([e(field),e(note)] for field,note in record['definitions'].items()))+sub(record['notes'])+'</details>'
         return out+sub('Skip the leading attribution lines starting with # when importing CSV. Empty fields are unknown. A listed country identifies the supplier location. Check delivery separately. For percentages, read the basis column first.')+h('Current directory')+sub(str(len(v.shops))+' active profiles. Published changes and source notes appear in the current exports. Check the result version before combining pages.')+a('/api','Fields, versions and filters')+' · '+a('/api/suppliers','Current JSON')+' · '+a('/api/suppliers.csv','Current CSV')+' · '+a('/data/changelog','Revision history')+' · '+a('/report-correction','Report a correction')+v.newsletter('updates',p)
     if p=='/data/changelog':
         return sub('Initial import · 61 active records, four removals and 15 usage rows. Prices dated 14 November 2026 are historical.')+table('Record|Reason|Date',([e(x['name']),e(x['delist_reason']),e(x['verified_at']or 'Unknown')]for x in load('fragrance-oil-suppliers')['suppliers'] if x['status']!='active'))+table('Revision|Section|Published',([r[0],e(r[1]),stamp(r[2])]for r in v.db.execute("SELECT id,kind,published FROM revisions WHERE state='published' ORDER BY id DESC")))+a('/report-correction','Request reconsideration')

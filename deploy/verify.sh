@@ -36,12 +36,18 @@ assert 'طلب عرض سعر' in get('/ar/request-quote').decode()
 assert 'تعديل الطلب' not in get('/ar/request-quote').decode()
 assert get('/ar/suppliers').decode().find('dir="rtl"')>=0
 assert b'<h1>' in get('/ar/oils/amber?size=16&unit=oz')
+from urllib.error import HTTPError
 for category in ('prices','suppliers'):
     url='http://127.0.0.1:18643/api/'+category+'?limit=2'
     with urlopen(url,timeout=10) as response:
         rows=json.load(response)
         version=response.headers['X-Result-Version']
-    data=get('/api/'+category+'.csv?limit=2&version='+version)
+    try:
+        data=get('/api/'+category+'.csv?limit=2&version='+version)
+    except HTTPError as error:
+        if category!='prices' or error.code!=403 or b'distribution permission' not in error.read():raise
+        print('Public price CSV is on hold')
+        continue
     exported=list(csv.DictReader(io.StringIO(data.decode())))
     assert len(rows)==len(exported) and all(a['name']==b['name'] for a,b in zip(rows,exported))
 if b'Disallow: /\n' in get('/robots.txt'):

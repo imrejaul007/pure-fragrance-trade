@@ -1,13 +1,13 @@
 # Pure Fragrance Trade · Acceptance register
 
-15 December 2026 · [Original criteria](PLAN.md) · [Release guide](RELEASE.md) · [Audit decisions](AUDIT-FIXES.md)
+17 December 2026 · [Original criteria](PLAN.md) · [Release guide](RELEASE.md) · [Audit decisions](AUDIT-FIXES.md)
 
 **Release decision — hold public launch.** The code supports a restricted pilot. Production indexing, payment collection and retail require separate evidence. The public crawl in CI uses a fictional domain with guides enabled.
 
 | Status | Tasks | How to read this register |
 |---|---:|---|
-| Tested | 30 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
-| Review | 21 | Code or content is available. People must still check evidence, usability or claims. |
+| Tested | 31 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
+| Review | 20 | Code or content is available. People must still check evidence, usability or claims. |
 | External | 15 | Acceptance depends on the host, provider, production data or real participants. |
 | Decision | 6 | The operator must choose or approve commercial, policy or launch details. |
 
@@ -20,7 +20,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 01 | Product | Name the operator, contact address, launch territory, domain and reporting currency | Decision | [launch.py](launch.py) · Supply the approved origin, operator, mailbox and launch territory. USD remains the comparison currency. |
 | 02 | Editor | Match the 164 reference URLs to the working build | Tested | [tests/test_directory.py](tests/test_directory.py) · The route ledger and all original action placements run against a disposable database. |
 | 03 | Product | Decide whether related brands can be listed | Decision | [catalogue.py](catalogue.py) · Declare ownership and any related suppliers. Commercial status is excluded from price sorting. |
-| 04 | Editor | Create a register for copy, photos, fonts, icons, marks, datasets, outbound redirects and code provenance | Review | [README.md](README.md) · Confirm source permissions, image ownership and the person responsible for replacements. |
+| 04 | Editor | Create a register for copy, photos, fonts, icons, marks, datasets, outbound redirects and code provenance | Review | [Source register](PROVENANCE.md) · Confirm source permissions, image ownership and the person responsible for replacements. |
 | 05 | Operations | Capture a baseline backup of the service configuration and database | External | [recovery.py](recovery.py) · Store an approved host configuration backup separately. Confirm the incident owner and recovery targets. |
 
 ## 1 · Build the production foundation
@@ -29,7 +29,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 |---|---|---|---|---|
 | 06 | Backend | Version migrations for suppliers, source evidence, products, pack variants, price observations, content revisions and change history | Tested | [tests/test_records.py](tests/test_records.py) · The legacy offer key migrates with rows preserved. Repeat imports retain previous versions. |
 | 07 | Backend | Keep the dedicated SQLite catalogue for the initial read workload | Tested | [tests/test_workflows.py](tests/test_workflows.py) · Concurrency, reseeding and restored activity are exercised with synthetic users. |
-| 08 | Operations | Create isolated staging and production services, restricted database accounts, secret injection, access logging and environment-specific configuration | External | [deploy/install.sh](deploy/install.sh) · Run the isolated build on the chosen host and confirm environment separation. |
+| 08 | Operations | Create isolated staging and production services, restricted database accounts, secret injection, access logging and environment-specific configuration | External | [deploy/install.sh](deploy/install.sh) · An isolated [rehearsal](rehearsal.py) checks the upgrade without provider settings. Confirm host-level isolation. |
 | 09 | Engineering | Add continuous integration for schema tests, seed validation, link checks, route coverage and browser smoke tests | Tested | [deploy/check.sh](deploy/check.sh) · Build, unit checks, recovery and browser journeys run in GitHub Actions. |
 | 10 | Operations | Set up off-host encrypted backups and restore drills | External | [offsite.py](offsite.py) · CI tests decryption with a disposable key when GnuPG is available and simulates remote transport. Configure an independent encrypted repository and conduct a timed restore. |
 | 11 | Backend | Define stable read APIs for suppliers, scents, offers and versioned datasets | Tested | [portal.py](portal.py) · JSON, CSV, scoped filters, date ranges and paginated results are covered by fixtures. |
@@ -50,7 +50,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 18 | Data | Normalize aliases, legal and trading names, country, city, dispatch site, product range, pack units, minimums, destinations and evidence status | Review | [workspace.py](workspace.py) · Confirm legal identity, aliases, source data, dispatch point and minimum conditions with merchants. |
-| 19 | Data | Prioritize the 19 records without verification dates | Review | [data/source-checks.json](data/source-checks.json) · Dated observations cover 61 listings. Nineteen original records still lack full verification dates. |
+| 19 | Data | Prioritize the 19 records without verification dates | Review | [data/source-checks.json](data/source-checks.json) · Dated observations cover 61 listings. The 19 previously undated catalogue sources were revisited on 17 December. Their original profile dates remain unknown. Confirm business terms separately. |
 | 20 | Editor | Write a distinct buyer summary for each supplier, including sampling, commercial fit, supported applications and exact published limitations | Review | [catalogue.py](catalogue.py) · Check each buyer summary against the specific seller. Unknown fields remain explicit. |
 | 21 | Frontend | Build search by business, country, family and alias | Tested | [tests/test_completion.py](tests/test_completion.py) · Location, family, evidence, alias and minimum filters share one server implementation. |
 | 22 | Data | Generate country pages from verified locations | Review | [catalogue.py](catalogue.py) · Fourteen country views separate named shipping destinations from listed locations. Confirm fulfilment independently. |
@@ -79,7 +79,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 35 | Technical reviewer | Review all ten concentrate formulas | Review | [tests/test_workflows.py](tests/test_workflows.py) · Ten concentrate studies total 100 percent. Specialist review and test results remain outstanding. |
 | 36 | Frontend | Keep the calculator’s nine starting presets and reconcile them to 15 usage-reference rows | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · The browser exercises all fifteen presets, both percentage bases and density conversion. |
 | 37 | Editor | Publish eight product concept pages with format, pack target, linked blend, research status and opt-in interest form | Tested | [catalogue.py](catalogue.py) · Eight interest-only concepts and the separate seller comparison retain their distinct purpose. |
-| 38 | Data | Maintain versioned supplier and usage-rate CSV and JSON, field definitions, attribution, missing-value rules, archive links and a corrections form | Review | [catalogue.py](catalogue.py) · Static attributed snapshots remain separate from current exports. Confirm syndication rights for any additional data. |
+| 38 | Data | Maintain versioned supplier and usage-rate CSV and JSON, field definitions, attribution, missing-value rules, archive links and a corrections form | Tested | [catalogue.py](catalogue.py) · The [snapshot manifest](datasets.py) checks all CSV and JSON values, file hashes, field definitions and counts. Original records have separate links. Public price CSV requires distribution approval. |
 | 39 | Editor | Prepare system copy for form errors, empty results, consent notices, alerts, delivery failures, claim decisions and content corrections | Review | [workspace.py](workspace.py) · Verify notices, receipt wording, failure states and support contact with the operator. |
 
 ## 6 · Enable enquiries, accounts and alerts
@@ -114,14 +114,14 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 55 | Search | Add visible answers, update dates, authors, cited methodology, comparison tables and suitable structured data for each template | Tested | [discovery.py](discovery.py) · Canonical links, linked entities, descriptions, dated sources and breadcrumbs are exercised in the release crawl. |
 | 56 | Editor | Finalize about, ownership, editorial standards, ranking, sponsorship, privacy, cookies, terms, correction process, accessibility and data licences with the operator | Decision | [editorial_review.py](editorial_review.py) · The visibility queue accepts versioned policy text and review dates. Operator sign-off is outstanding. |
 | 57 | Analytics | Measure searches, no results, filters, comparison changes, supplier clicks, quote steps, response, claims, alert confirmation and waitlist conversion | Tested | [web/assets/app.js](web/assets/app.js) · Only consented interactions enter the optional event store. Raw form text is excluded. |
-| 58 | Analytics | Create reports by market, family, source and device | External | [workspace.py](workspace.py) · Inspect aggregate searches, zero results, response times, interests and price freshness. Connect the real webmaster property. |
+| 58 | Analytics | Create reports by market, family, source and device | External | [workspace.py](workspace.py) · Time-window reports cover market, family, campaign and device. Restricted CSV and opt-in collection pass tests. Connect the real webmaster property. |
 
 ## 9 · Pilot and release the directory
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 59 | QA | Exercise all 166 existing routes and every added launch route, API, download and redirect | Tested | [tests/test_directory.py](tests/test_directory.py) · The historical route ledger covers 166 paths and 148 action placements. Extra screens and new workflows have separate tests. |
-| 60 | QA | Test phone, tablet, desktop, keyboard, screen reader, zoom, both themes and slow connections | Review | [tests/browser_smoke.py](tests/browser_smoke.py) · Four browser widths pass automated checks. Human screen-reader, zoom and network testing remain open. |
+| 60 | QA | Test phone, tablet, desktop, keyboard, screen reader, zoom, both themes and slow connections | Review | [tests/browser_smoke.py](tests/browser_smoke.py) · Four widths, a throttled mobile connection, dark mode, keyboard access and the Arabic quote journey without JavaScript are covered. Human screen-reader and zoom checks remain open. |
 | 61 | Engineering | Rehearse database recovery, mail outage, feed outage, delayed job, permissions checks and reversal to the prior release | External | [deploy/install.sh](deploy/install.sh) · The restore rehearsal is isolated. Exercise the full rollback with systemd, timers and real storage on staging. |
 | 62 | Operations | Run a closed pilot with consenting suppliers and buyers | External | [RELEASE.md](RELEASE.md) · Recruit consenting participants for the planned three-supplier and five-buyer pilot across two markets. |
 | 63 | Operations | Connect the approved domain to the Hostinger reverse proxy with TLS and redirects | External | [deploy/verify.sh](deploy/verify.sh) · Verify host, DNS, certificate, proxy, crawler access, canonical redirects and provider delivery. |
@@ -141,6 +141,6 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 69 | Data | Evaluate a UAE supplier-origin pilot alongside the source’s 14 countries | Review | [market.py](market.py) · Three public merchant observations inform the UAE study. Confirm pack, stock, terms and dispatch before a listing or rank. |
-| 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [market.py](market.py) · 121 Arabic routes include 61 supplier, 14 country, 10 family and 30 oil detail pages plus six entry points. Obtain native review before public search release. |
+| 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [market.py](market.py) · 122 Arabic routes include 61 supplier, 14 country, 10 family and 30 oil detail pages plus six entry points and a quote form. Obtain native review before public search release. |
 | 71 | Product | Use waitlist evidence to decide whether any of the eight concepts should become sellable SKUs | Decision | [workspace.py](workspace.py) · Use confirmed waitlist counts in staff reports. Product ownership, costing and retail eligibility remain undecided. |
 | 72 | Engineering | If retail is approved, estimate a separate release for stock, cart, checkout, payment, dispatch, tracking, cancellations, refunds and support | Decision | [RELEASE.md](RELEASE.md) · Retail is conditional on approval. No live cart or order acceptance is enabled. |

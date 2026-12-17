@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 · Scope | Brand, original assets, route inventory, licence notes, removal archive and USD methodology | Operator, domain, related companies, named contacts, rights sign-off and response owners |
 | 1 · Platform | Dedicated SQLite catalogue and activity store, migrations, isolated fixture test, automated checks, release rollback, local hourly backups and optional encrypted off-site replication | Separate always-on staging host if needed, encrypted off-host destination, recovery targets and monitored recovery exercise |
-| 2 · Interface | Shared responsive templates, search, keyboard navigation, theme control, error and empty states, local photography and new mark | Human screen reader, zoom and visual sign-off across devices |
+| 2 · Interface | Shared responsive templates, search, keyboard navigation, theme control, error and empty states, local illustration and new mark | Human screen reader, zoom and visual sign-off across devices |
 | 3 · Directory | 61 profiles, 14 country pages, ten families, conditional summaries, multi-filter queries, applications and correction intake | Scoped observations now cover all 61 records. Confirm trading terms separately, especially for 19 originally undated shops. Confirm dispatch, application and samples independently. Unknown fields remain unknown |
 | 4 · Offers | 499 dated observations, 92 seller and scent pairs, weight and volume separated, group ranks, delivered estimate, historical records, preview, withdrawal, approved local source intake and alerts | Confirm candidate matches against actual SKU evidence, merchant feed permissions, independent anomaly review and current price checks |
 | 5 · Resources | 15 rewritten guides and examples, ten scalable studies, eight concepts, seller comparison, 15 presets, 15 reference rows, downloads and editorial revisions | Specialist reviews, named approvals, scheduled release dates for reviewed copy, current source documents and claim clearance. No formula has approval for use |
@@ -17,7 +17,7 @@
 | 8 · Discovery | Origin-gated indexing, canonical URLs, schema, XML, noindex controls, dated policy releases, review queues, trust pages and optional aggregate counts | Production crawl, individual decisions on eight held oils, policy approval, Search Console and real market reports. No external pixels activated |
 | 9 · Release | Test suite, release identifier, loopback checks, service definitions and recovery scripts | DNS, TLS, external uptime checks, monitored rollback, five consenting buyers and three supplier participants, 24-hour, seven-day and 30-day reviews |
 | 10 · Supplier plans | Owner-only hosted billing, invoice access, paid export controls, event reconciliation, sponsor dates and consented impressions | Commercial terms and provider configuration, invoice, entitlement, payment, refund, downgrade, tax and reconciliation exercises. Live charging disabled |
-| 11 · Market pilots | English directory, 121 Arabic RTL pilot routes, three UAE merchant observations and confirmed interest reporting | Native Arabic review, full translation, verified UAE sellers, AED packs, dispatch evidence and demand review. No purchase, fulfilment or returns system is enabled |
+| 11 · Market pilots | English directory, 122 Arabic RTL pilot routes, three UAE merchant observations and confirmed interest reporting | Native Arabic review, full translation, verified UAE sellers, AED packs, dispatch evidence and demand review. No purchase, fulfilment or returns system is enabled |
 
 ## Verification
 

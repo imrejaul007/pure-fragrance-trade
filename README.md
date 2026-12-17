@@ -2,7 +2,7 @@
 
 [Acceptance register for all 72 tasks](ACCEPTANCE.md) · [Audit fixes, verification and launch controls](AUDIT-FIXES.md)
 
-A server-rendered fragrance directory for buyers, suppliers and reviewers. The service uses Python and two dedicated SQLite files. The brand mark and photography are local. The public deployment default is a private loopback preview.
+A server-rendered fragrance directory for buyers, suppliers and reviewers. The service uses Python and two dedicated SQLite files. The brand mark and illustration are local. The public deployment default is a private loopback preview.
 
 [Release coverage and outstanding decisions](RELEASE.md) · [Original task list and acceptance criteria](PLAN.md) · [New logo](web/assets/mark.png)
 
@@ -68,7 +68,7 @@ The verification command does not create accounts, submit quotes or send mail. A
 - In /admin/visibility, select an oil or policy, add a decision and evidence, then set the review deadline. A second reviewer must publish the change. Release text is visible to readers. Keep private notes out of this field. A hold or an expired release removes search eligibility. Withdrawing a revision returns to the previous effective version or base rules.
 - The /admin/enquiries and /admin/claims queues support named assignment and an overdue view after 48 hours. The matching desk can suggest an active team for an unassigned quote. A verified account with a matching email can approve in its own thread. Guests need a working mail connection to receive a one-use link. A new suggestion cancels the previous one. An expired, declined or unconfirmed suggestion sends no request to a supplier. Previously routed requests keep the original recipient.
 - Organic results and submissions remain independent of paid status. Only verified owners can manage the hosted billing portal or download paid aggregate activity. The subscription must be active with a matching paid period. Provider test and live events use separate plan views. Prior billing records need reconciliation before a new checkout. Check /admin/billing for late invoices, plan changes, duplicate subscriptions and refund reviews. Issue any authorized refunds in the provider dashboard. Never treat a hosted checkout redirect as a receipt.
-- Market research is separate from authorized offers. The 121 Arabic pilot pages include all baseline supplier, country, family and oil detail pages. The UAE research page is /ar/uae. Supported directory and price filters survive language changes. Application forms remain in English. Arabic pages stay out of the public search index pending review.
+- Market research is separate from authorized offers. The 122 Arabic pilot pages include all baseline supplier, country, family and oil detail pages. The UAE research page is /ar/uae. Supported directory and price filters survive language changes. The quote form includes Arabic preview, editing, consent and receipt. Account and supplier administration remain in English. Arabic pages stay out of the public search index pending review.
 
 ## Optional off-site recovery
 
@@ -93,3 +93,12 @@ Use this alternative only with the Restic option disabled. The hourly timer rehe
 Keep private decryption keys only with the recovery team. The remote upload is immutable and the downloaded ciphertext is hashed before success. A failed remote check leaves the local backup intact. Alert on a failed timer job or more than 90 minutes since a verified remote copy. No remote has been selected in source control.
 
 On a trusted, separate recovery host retrieve an approved archive, decrypt to a new private directory and check the three expected files. Run `python maintenance.py restore-check /path/to/restored` before any cutover. Rehearse with mail and billing disabled. Confirm the newest ticket, invoice, supplier and offer and record the measured recovery time. Restore live data only with the operator's explicit recovery decision, after preserving post-backup requests.
+
+## December release checks
+
+- Consult the [source register](PROVENANCE.md) before publication. The original datasets appear under /data. Check /api for field definitions, attribution, counts and SHA-256 fingerprints. Both /api/suppliers and /api/suppliers.csv support the same pagination and version checks as price queries. Follow the next link as provided. Restart on HTTP 409.
+- Keep the public price CSV disabled until the operator records distribution permission. Set PFT_PRICE_EXPORTS=approved only after review. The private preview can still reconcile the files. Review rights to display observations and offer read-only JSON independently before public launch.
+- The /admin/reports dashboard and /admin/traffic.csv support days=1, 7, 30 or 90. Markets describe listing locations or selected filters. Consent is required for traffic counts. These daily totals cannot identify a visitor or establish where a buyer lives.
+- Run `bash deploy/rehearse.sh` to exercise a disposable installation with no mail, billing or public settings. A service user can provide the directory containing both SQLite files to test upgrade compatibility. The test reads copies and checks the row counts before removing the temporary directory.
+- For the original six-table build only, use `bash deploy/install.sh --catalogue-only-upgrade` from the verified checkout. This checks the original schema, tests the migration on a copy and creates an empty operations file exclusively. It refuses to initialize over existing operations data or a newer release. If the bootstrap succeeded and a later step failed, use the ordinary upgrade command on retry after inspecting the existing pair.
+- The installer saves deployed unit files and the prior release path. It drains the workers before snapshotting both databases. A migration error before restart restores the stopped pair. Once the service is started, a failed check retains the current databases to protect new requests. Review the failure before a code rollback. Run `bash deploy/verify.sh` after a successful install to verify the revision, timers, SQLite integrity, recent backup, private crawler settings when restricted, bilingual pages and exports.
