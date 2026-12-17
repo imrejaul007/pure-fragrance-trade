@@ -21,7 +21,7 @@ class Market(unittest.TestCase):
 
     def test_language_pairs(self):
         paths=[p for p in portal.PATHS if p.startswith('/ar/') and '{' not in p]+['/ar']
-        self.assertEqual(len(paths),122)
+        self.assertEqual(len(paths),124)
         for p in paths:
             data=self.client.call(p).decode()
             self.assertIn('lang="ar" dir="rtl"',data,p)

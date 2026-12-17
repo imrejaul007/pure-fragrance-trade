@@ -27,17 +27,50 @@ def forms(v):
     kind={'/request-quote':'quote','/contact':'contact','/report-correction':'correction','/suppliers/claim':'claim'}.get(p)
     if not kind:return None
     controls=v.address()
-    pref=json.loads(v.user['preferences']) if v.uid else {}
-    if kind=='quote':
-        recipients={'':'Directory matching desk',**{k:s['name'] for k,s in v.shops.items() if accepts_quotes(s)}}
-        if q.get('shop') and q['shop'] not in recipients:
-            return sub('This supplier is unavailable for direct enquiries.')+a('/request-quote','Ask the directory for alternatives')
-        controls+=select('shop','Recipient',recipients,q.get('shop'))+inp('subject','Oil or brief',v=v.titles.get(q.get('item'),''))+inp('application','Intended application')+inp('quantity','Quantity','number','',True,'step="any" min=".001"')+select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],pref.get('unit'))+inp('destination','Destination',v=pref.get('destination',''))+select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'])
-    elif kind=='claim':
+    if kind=='quote':return quote_form(v,{'shop':q.get('shop',''),'subject':v.titles.get(q.get('item'),'')})
+    if kind=='claim':
         controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
     else:controls+=inp('subject','Subject or page',v=q.get('item',''))
-    controls+=area('body','Details',req=kind!='quote')+agree('Save and review my request'+(' and share my contact and brief with the selected supplier.' if kind=='quote' else '.'))
-    return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote' if kind=='quote'else 'ticket',controls,'Review request' if kind=='quote'else 'Submit request',kind=kind)+a('/privacy','Privacy notice')
+    controls+=area('body','Details')+agree('Save and review my request.')
+    return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('ticket',controls,'Submit request',kind=kind)+a('/privacy','Privacy notice')
+
+
+def quote_form(v,values):
+    if v.ar:
+        from bilingual import form
+        return form(v,values)
+    recipients={'':'Directory matching desk',**{k:s['name'] for k,s in v.shops.items() if accepts_quotes(s)}}
+    if values.get('shop','') not in recipients:
+        return sub('This supplier is unavailable for direct enquiries.')+a('/request-quote','Ask the directory for alternatives')
+    prefs=json.loads(v.user['preferences']) if v.uid else {}
+    controls=inp('email','Email','email',values.get('email',v.user['email'] if v.uid else ''))
+    controls+=select('shop','Recipient',recipients,values.get('shop'))
+    controls+=inp('subject','Oil or brief',v=values.get('subject',''))
+    controls+=inp('application','Intended application',v=values.get('application',''))
+    controls+=inp('quantity','Quantity','number',values.get('quantity',''),attrs='step="any" min=".001"')
+    controls+=select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],values.get('unit',prefs.get('unit')))
+    controls+=inp('destination','Destination',v=values.get('destination',prefs.get('destination','')))
+    controls+=select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'],values.get('preference'))
+    controls+=area('body','Details',values.get('body',''),False)
+    controls+=agree('Save and review my request and share my contact and brief with the selected supplier.')
+    return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote',controls,'Review request',kind='quote')+a('/privacy','Privacy notice')
+
+
+def validate_quote(v,f):
+    check(f.get('consent')=='yes','Confirm consent before continuing.')
+    shop=f.get('shop','')
+    check(not shop or accepts_quotes(v.shops.get(shop)),'This supplier is unavailable for direct enquiries.')
+    email(f.get('email',''))
+    for key in ('subject','application','destination'):
+        check(0<len(f.get(key,''))<=240,'Enter a '+key+' of up to 240 characters.')
+    check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
+    check(f.get('preference') in (('Email','Account thread') if v.uid else ('Email',)),'Choose an available contact method.')
+    qty=f.get('quantity','')
+    check(len(qty)<=15 and re.fullmatch(r'(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)',qty) and Decimal(qty)>=Decimal('.001'),
+          'Enter a quantity of at least 0.001 using digits and a decimal point.')
+    check(len(f.get('body',''))<=12000,'Shorten the details to 12,000 characters.')
+
+
 def thread(v,r,supplier=False):
     v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
     if supplier and r['state']=='closed':
@@ -113,7 +146,7 @@ def reports(v,shop=''):
         summary+=table('Offer status|Count',([k,sum(r['status']==k for r in v.prices)] for k in ('available','unavailable','historical','stale')))
     return summary+table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
 def profile_form(v,s):
-    return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Business'),('aliases','Aliases'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
+    return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Trading name'),('legal_name','Public legal name'),('aliases','Aliases, comma separated'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
 def import_form(v,k):
     return a('/api/template.csv','Download a CSV template')+sub('Use scent paths such as /oils/amber and pack labels such as 16 oz. Use available or unavailable. One row per scent, SKU and pack.')+v.form('preview',area('csv','Price CSV','sku,scent,pack,price_usd,checked,url,status'),'Preview import',shop=k)
 def admin(v,s):
@@ -141,11 +174,20 @@ def admin(v,s):
         out+=table('Coverage and exceptions|Count',([e(k),n] for k,n in counts.items()))
         out+=editorial_review.controls(v)+table('Route|Eligibility',([a(k,k) if '{' not in k else e(k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
     if s=='sources':
-        from reconciliation import exceptions,RESEARCH
+        from reconciliation import exceptions,RESEARCH,weekly_reviews
         from collections import Counter
         records=list(exceptions(v.cat,v.shops,v.prices))
         counts=Counter(row['review'] for row in records)
-        out=h('Historical pack review')+sub(RESEARCH['scope'])
+        queue=list(weekly_reviews(v.cat,v.shops,v.prices))
+        out=h('Weekly pack review')+sub('Check each exact product code seven days after observation. Historical packs need a product code first. Source candidates remain separate from approved observations.')
+        out+=table('Supplier|Due|Scheduled|On hold|Next scheduled check',(
+            [a('/admin/offers?shop='+k,v.shops[k]['name']),sum(x['state']=='due' for x in items),
+             sum(x['state']=='scheduled' for x in items),sum(x['state']=='hold' for x in items),
+             min((x['due_on'] for x in items if x['state']=='scheduled'),default='—')]
+            for k in sorted({x['supplier'] for x in queue})
+            for items in [[x for x in queue if x['supplier']==k]]))
+        out+=action('/admin/weekly-review.csv','Download weekly review with source links')
+        out+=h('Historical pack review')+sub(RESEARCH['scope'])
         out+=table('Check|Packs',([e(key),n] for key,n in sorted(counts.items())))
         out+=action('/admin/pack-review.csv','Download complete exception list')
         out+='<form class="filters">'+select('shop','Supplier',{'':'All',**{k:v.shops.get(k,{}).get('name',k) for k in sorted({r['supplier'] for r in records})}},q.get('shop'))+select('check','Check',['']+sorted(counts),q.get('check'))+'<button>Filter</button></form>'
@@ -237,31 +279,32 @@ def submit(v,f):
         check((kind=='updates' and (item=='/data'or item in EDIT and item.startswith('/guides/')))or(kind=='waitlist'and 'spec'in EDIT.get(item,{}))or(kind=='alert'and item in v.scents and any(r['scent']==item and r['pack']==f['pack']for r in v.prices)))
         subscribe(db,email(f['email']),kind,item,f['pack'] if kind=='alert'else '',cents(val('price'))if kind=='alert'else 0)
         return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
-    if op=='edit-quote' and p=='/ar/request-quote':
-        from bilingual import form
-        v.title='تعديل الطلب'
-        return form(v,f)
+    if op=='edit-quote' and p in ('/request-quote','/ar/request-quote'):
+        v.title='تعديل الطلب' if v.ar else 'Edit your request'
+        return quote_form(v,f)
+    if op=='preview-quote' or (op=='ticket' and f.get('kind')=='quote'):
+        try:validate_quote(v,f)
+        except ValueError as err:
+            if p not in ('/request-quote','/ar/request-quote'):raise
+            v.code=422
+            message='تحقّق من الحقول والموافقة والكمية (٠٫٠٠١ على الأقل) ثم أعد المحاولة.' if v.ar else str(err)
+            return '<div role="alert">'+sub(message)+'</div>'+quote_form(v,f)
     if op=='preview-quote':
-        k=f.get('shop','');check(not k or accepts_quotes(v.shops.get(k)),'This supplier is unavailable for direct enquiries.')
+        k=f.get('shop','')
         fields=('email','subject','application','quantity','unit','destination','preference','body')
         if p=='/ar/request-quote':
             from bilingual import preview
-            check(f.get('consent')=='yes')
             return preview(v,k,{key:f.get(key,'') for key in fields})
         details=table('Field|Your request',[[e(x.title()),e(f.get(x,''))]for x in fields])
-        return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+'<button id="back">Edit request</button>'
+        return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+v.form('edit-quote','','Edit request','inline',shop=k,**{key:f.get(key,'')for key in fields})
     if op in ('ticket','delete'):
         if op=='delete':
             v.need();f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
         check(f.get('consent')=='yes')
         kind=val('kind');check(kind in ('claim','quote','contact','correction')or op=='delete')
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
-        subject=val('subject');body=f.get('body','')[:12000];nonce=val('nonce')
+        subject=val('subject');body=f.get('body','');nonce=val('nonce')
         if kind=='quote':
-            check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
-            check(f.get('preference') in (('Email','Account thread') if uid else ('Email',)),'Choose an available contact method.')
-            check(not shop or accepts_quotes(v.shops[shop]),'This supplier is unavailable for direct enquiries.')
-            qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>0,'Enter a positive quantity.')
             body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
         else:
             val('body',12000)
@@ -366,6 +409,7 @@ def submit(v,f):
         if f.get('decision')=='published':
             payload=json.loads(r['payload'])
             if r['kind']=='profile':
+                business.check_profile(v,r['subject'],payload,approval=True)
                 if r['subject'] not in v.shops:
                     check(payload.get('slug')==r['subject'] and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',r['subject']),
                           'The business is inactive. Review the suspension before applying edits.')
@@ -393,15 +437,18 @@ def submit(v,f):
             if op=='preview':
                 return business.anomalies(v,payload)+table('Oil|Supplier|Pack|Cents|Date|SKU|Source|State',([e(x)for x in row]for row in payload))+v.form('import','','Submit batch for review',shop=k,csv=raw)
         elif kind=='profile':
-            payload={field:f.get(field,'')[:300]for field in ('aliases','min_order_qty','city','applications','dispatch','samples','affiliation')}
-            payload.update(name=val('name'),country=val('country'),website=url(val('website')),evidence=url(val('evidence')),verified_at=iso(val('verified_at')))
+            payload={field:' '.join(f.get(field,'').split()) for field in ('legal_name','aliases','min_order_qty','city','applications','dispatch','samples','affiliation')}
+            check(all(len(x)<=300 for x in payload.values()),'Use up to 300 characters in each profile field.')
+            payload.update(name=' '.join(val('name').split()),country=business.country_name(val('country'),v.countries),website=url(val('website')),evidence=url(val('evidence')),verified_at=iso(val('verified_at')))
             for field in ('ships_to','scents'):payload[field]=list(dict.fromkeys(x.strip()for x in f.get(field,'').split(',')if x.strip()))
+            payload['ships_to']=list(dict.fromkeys(destination(x).title() for x in payload['ships_to']))
             check(set(payload['scents'])<=set(v.families),'Use existing scent family names.')
             if not k:
                 k=re.sub('[^a-z0-9]+','-',payload['name'].lower()).strip('-');check(k and k!='claim'and k not in v.shops and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',k))
                 payload.update(slug=k,certifications=[],delist_reason='')
             else:check(k in v.shops)
             payload['status']=f.get('status','active') if staffed else 'active';check(payload['status']in ('active','suspended'))
+            business.check_profile(v,k,payload)
         elif kind in ('taxonomy','article'):
             k=val('item');check(k in (v.scents if kind=='taxonomy' else EDIT)and k!='calculator')
             payload=dict(text=val('text',12000),evidence=url(val('evidence')),due=str(date.fromisoformat(val('due'))))

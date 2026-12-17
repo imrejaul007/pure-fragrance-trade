@@ -13,7 +13,7 @@ EDIT=load('editorial')
 SCREENS=load('screens')
 CORE={'/faq':'Fragrance oil buying FAQ','/research':'Fragrance oil sourcing research','/':'Fragrance oil prices and suppliers','/suppliers':'Fragrance oil suppliers','/suppliers-in':'Suppliers by country','/scents':'Scent families','/guides':'Sourcing guides','/recipes':'Fragrance recipes','/fragrance-oil-calculator':'Fragrance calculator','/shop':'Perfume & gifts','/data':'Open data','/about':'About Pure Fragrance Trade','/terms':'Terms of use','/contact':'Contact the directory','/pricing':'Supplier plans','/suppliers/claim':'List or claim your business','/oils':'Compare oil prices','/drafts':'Device drafts','/audit.html':'Directory audit'}
 PATHS={x['path'] for x in load('pages')}|set(CORE)|set(SCREENS)
-PATHS.add('/ar/request-quote')
+PATHS.update(('/ar/request-quote','/ar/research','/ar/faq'))
 PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
               p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
               p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
@@ -138,7 +138,7 @@ class RequestView:
             if path.startswith('/suppliers/'):
                 shop=self.shops.get(path.split('/')[-1])
                 if not accepts_quotes(shop):continue
-                terms.extend([shop.get('aliases') or '',shop['country'],shop['city'] or '',*shop['scents']])
+                terms.extend([shop.get('legal_name') or '',shop.get('aliases') or '',shop['country'],shop['city'] or '',*shop['scents']])
             haystack=' '.join(terms).casefold()
             if all(word in haystack for word in words):yield path
     def links(self,group):
@@ -232,6 +232,12 @@ class RequestView:
             from reporting import export
             self.need(staff(self,'reports'))
             return export(self)
+        if p=='/admin/weekly-review.csv':
+            from workspace import staff
+            from reconciliation import as_csv,weekly_reviews
+            self.need(staff(self,'sources'))
+            self.headers.append(('Content-Disposition','attachment; filename="weekly-review.csv"'))
+            return 'text/csv',as_csv(weekly_reviews(self.cat,self.shops,self.prices))
         if p=='/admin/pack-review.csv':
             from workspace import staff
             from reconciliation import as_csv,exceptions
@@ -252,7 +258,14 @@ class RequestView:
             self.headers.append(('Content-Disposition','attachment; filename="offers.csv"'))
             return 'text/csv','sku,scent,pack,price_usd,checked,url,status\n'
         if p=='/api' or p.startswith('/api/'):
-            if p in ('/api/suppliers','/api/suppliers.csv'):
+            if p=='/api/research':
+                from research import coverage
+                out=[coverage(self,c) for c in self.countries if not q.get('country') or destination(q['country'])==destination(c)]
+            elif p=='/api/faq':
+                from research import questions
+                check(q.get('lang','en') in ('en','ar'))
+                out=questions(self,q.get('q',''),q.get('lang')=='ar')
+            elif p in ('/api/suppliers','/api/suppliers.csv'):
                 out=[row for _,row in filtered_shops(self.shops,q)]
             elif p in ('/api/prices','/api/prices/history','/api/prices.csv'):
                 if p=='/api/prices.csv' and live() and env('PRICE_EXPORTS')!='approved':
@@ -286,7 +299,9 @@ class RequestView:
                     'snapshot_format':'Skip leading # attribution lines in CSV. Empty means unknown. Lists are separated by semicolons.',
                     'result_version':'Use X-Result-Version as version on later supplier and price pages. Restart from page 1 after HTTP 409.',
                     'pagination':'page starts at 1. limit 1–500. See X-Total-Count.',
-                    'endpoints':{'/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
+                    'endpoints':{'/api/research':'Coverage by country. named_destination counts all listings that specify the destination.',
+                    '/api/faq':'Buyer questions with related paths. Filter by q and lang (en or ar).',
+                    '/api/suppliers':'country = listed location. ships = named destination. Filter JSON and CSV using name, family, use, moq, proof and since. source_check covers the linked observation only. hold pauses enquiries.',
                     '/api/prices':'Latest per merchant, scent, SKU and pack. Use status=available for current offers only.',
                     '/api/prices.csv':'Public bulk CSV requires distribution approval. Uses the filters and pagination of /api/prices.',
                     '/api/prices/history':'Published observations, newest first. Superseded rows are never current.',
@@ -324,7 +339,7 @@ class RequestView:
             start=(page-1)*size
             self.headers.append(('X-Total-Count',str(len(out))))
             next_query=dict(q,page=page+1,limit=size)
-            if p in ('/api/suppliers','/api/suppliers.csv','/api/prices','/api/prices/history','/api/prices.csv'):
+            if p in ('/api/faq','/api/research','/api/suppliers','/api/suppliers.csv','/api/prices','/api/prices/history','/api/prices.csv'):
                 version=digest(json.dumps(out,sort_keys=True,separators=(',',':')))
                 self.headers.append(('X-Result-Version',version))
                 if q.get('version') and q['version']!=version:
@@ -334,7 +349,7 @@ class RequestView:
                 self.headers.append(('Link','<'+p+'?'+urlencode(next_query)+'>; rel="next"'))
             if p=='/api/suppliers.csv':
                 buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
-                fields+=['aliases','applications','samples','dispatch','affiliation','evidence']
+                fields+=['legal_name','aliases','applications','samples','dispatch','affiliation','evidence']
                 details=['date','scope','url','note','hold']
                 w.writerow(fields+['source_'+key for key in details])
                 for r in out[start:start+size]:
