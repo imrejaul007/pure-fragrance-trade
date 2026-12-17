@@ -1,12 +1,20 @@
 """Optional hosted subscriptions. A provider session is never a payment confirmation."""
 from portal import *
-from urllib.error import URLError
-def enabled():
-    return bool(env('STRIPE_SECRET') and env('STRIPE_PRICE') and env('STRIPE_WEBHOOK') and env('PLAN_DESCRIPTION') and origin().startswith('https://') and (env('STRIPE_SECRET').startswith('sk_test_') or live() and env('CHARGES')=='approved'))
 from business import owner
 
+
 def mode():
-    return 'test' if env('STRIPE_SECRET').startswith('sk_test_') else 'live'
+    secret=env('STRIPE_SECRET')
+    if secret.startswith(('sk_test_','rk_test_')):return 'test'
+    if secret.startswith(('sk_live_','rk_live_')):return 'live'
+    return 'disabled'
+
+
+def enabled():
+    ready=env('STRIPE_PRICE') and env('STRIPE_WEBHOOK') and env('PLAN_DESCRIPTION').strip() and origin()
+    return bool(ready and (mode()=='test' and not live() or
+                           mode()=='live' and live() and env('CHARGES')=='approved'))
+
 
 def plan(v):
     return one(v.db,'SELECT * FROM plan_views WHERE mode=? AND shop=?',mode(),v.shop)
@@ -67,15 +75,20 @@ def checkout(v,op,consent=False):
     if op=='checkout':headers['Idempotency-Key']=digest(v.shop+env('STRIPE_PRICE')+str(now()//3600))
     try:
         with urlopen(Request('https://api.stripe.com/v1/'+path,urlencode(payload).encode(),headers),timeout=7)as r:dest=json.load(r)['url']
-    except URLError:raise Status(503,'Payment service unavailable.')
-    check(urlsplit(dest).hostname in ('checkout.stripe.com','billing.stripe.com'));v.redirect(url(dest))
+        expected='checkout.stripe.com' if op=='checkout' else 'billing.stripe.com'
+        if not isinstance(dest,str) or urlsplit(dest).netloc!=expected:
+            raise ValueError('Unexpected provider destination')
+        url(dest)
+    except (OSError,ValueError,KeyError,TypeError):
+        raise Status(503,'Payment service unavailable. Check your plan status before retrying.')
+    v.redirect(dest)
 def webhook(v,raw):
-    if not (env('STRIPE_WEBHOOK') and env('STRIPE_SECRET') and env('STRIPE_PRICE')):raise Status(503,'Billing is disabled.')
+    if not (env('STRIPE_WEBHOOK') and mode()!='disabled' and env('STRIPE_PRICE')):raise Status(503,'Billing is disabled.')
     parts=parse_qs(v.env.get('HTTP_STRIPE_SIGNATURE','').replace(',','&'));ts=parts['t'][0]
     sig=hmac.new(env('STRIPE_WEBHOOK').encode(),ts.encode()+b'.'+raw,hashlib.sha256).hexdigest()
     check(abs(now()-int(ts))<=300 and any(hmac.compare_digest(sig,s)for s in parts['v1']))
     data=json.loads(raw);obj=data['data']['object'];kind=data['type'];db=v.db
-    check(data['livemode']==(not env('STRIPE_SECRET').startswith('sk_test_')))
+    check(data['livemode'] is (mode()=='live'))
     db.execute('BEGIN IMMEDIATE')
     if not db.execute('INSERT OR IGNORE INTO billing_events VALUES(?,?,?)',(data['id'],kind,data['created'])).rowcount:return
     record(db,data,obj,kind)

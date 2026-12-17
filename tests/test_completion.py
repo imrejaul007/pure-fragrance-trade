@@ -114,7 +114,7 @@ class Completion(unittest.TestCase):
             self.assertEqual(one(self.db,'SELECT shop FROM tickets WHERE id=?',ref)[0],'')
 
     def test_billing_order_and_scope(self):
-        self.enterContext(patch.dict(os.environ,PFT_STRIPE_SECRET='sk_test_demo',PFT_STRIPE_PRICE='price_a',
+        self.enterContext(patch.dict(os.environ,PFT_PUBLIC='0',PFT_STRIPE_SECRET='sk_test_demo',PFT_STRIPE_PRICE='price_a',
                                     PFT_STRIPE_WEBHOOK='demo',PFT_PLAN_DESCRIPTION='Fixture only'))
         with self.db:
             self.db.execute("INSERT INTO owners SELECT shop,id FROM users WHERE role='supplier'")
@@ -136,6 +136,9 @@ class Completion(unittest.TestCase):
         self.assertEqual(one(self.db,'SELECT COUNT(*) FROM payment_log')[0],2)
         self.assertIn(b'day,event,count',self.vendor.call(export))
         self.assertIn(b'Open invoice',self.vendor.call('/supplier/billing'))
+        with patch.dict(os.environ,PFT_PUBLIC='1'):
+            self.vendor.call(export,403)
+            self.assertNotIn(b'Open invoice',self.vendor.call('/supplier/billing'))
         self.second.call(export,403)
         self.assertNotIn(b'invoice.stripe.com',self.second.call('/supplier/billing'))
         deliver(4,'invoice.payment_failed',**dict(invoice,id='in_two'))
@@ -294,3 +297,22 @@ class Completion(unittest.TestCase):
             trade.tick(directory.DB)
             notify.assert_not_called()
         self.assertEqual(one(self.db,'SELECT state FROM revisions WHERE id=?',ref)[0],'withdrawn')
+
+    def test_quote_edit_and_arabic_matching(self):
+        from trade import ships_to
+        from destinations import COUNTRIES
+        for country,label in COUNTRIES.items():
+            self.assertTrue(ships_to({'ships_to':[country]},label))
+        self.assertFalse(ships_to({'ships_to':['Worldwide']},'الهند'))
+        self.assertFalse(ships_to({'ships_to':['EU']},'فرنسا'))
+        self.assertTrue(ships_to({'ships_to':['USA']},'الولايات المتحدة'))
+        fields=dict(email='buyer@example.org',shop='aldrome',subject='Oil sample',body='First <test>',
+                    application='Candles',quantity='2',unit='L',destination='India',preference='Email')
+        for path in ('/request-quote','/ar/request-quote'):
+            self.guest.post(path,'preview-quote',422,consent='yes',**dict(fields,quantity='0'))
+            preview=self.guest.post(path,'preview-quote',consent='yes',**fields)
+            self.assertIn(b'value="edit-quote"',preview)
+            edited=self.guest.post(path,'edit-quote',**fields)
+            self.assertIn(b'First &lt;test&gt;',edited)
+            self.assertIn(b'value="buyer@example.org"',edited)
+        self.assertEqual(one(self.db,'SELECT count(*) FROM tickets')[0],0)

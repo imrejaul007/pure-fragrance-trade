@@ -90,3 +90,30 @@ class Billing(unittest.TestCase):
         client.post('/supplier/billing','checkout',403,consent='yes')
         with self.db:self.db.execute("INSERT INTO owners VALUES('aldrome',1)")
         client.post('/supplier/billing','checkout',422)
+
+    def test_billing_environment_and_checkout_recovery(self):
+        import io
+        with self.db:
+            self.db.execute("INSERT INTO users VALUES(1,'owner@example.org','disabled','supplier','aldrome',1,'{}',1,0)")
+            self.db.execute("INSERT INTO owners VALUES('aldrome',1)")
+            self.db.execute("INSERT INTO sessions VALUES(?,?,?)",(trade.digest('owner'),1,trade.now()+600))
+        owner=Client(self,'owner')
+        with patch.dict(os.environ,PFT_PUBLIC='1',PFT_OPERATOR='Test',PFT_SUPPORT='desk@example.org',PFT_CHARGES='approved'):
+            for key in ('invalid','sk_test_fixture','rk_test_fixture'):
+                with patch.dict(os.environ,PFT_STRIPE_SECRET=key):
+                    self.assertFalse(commerce.enabled())
+            with patch.dict(os.environ,PFT_STRIPE_SECRET='sk_live_fixture',PFT_CHARGES=''):
+                self.assertFalse(commerce.enabled())
+        with patch.dict(os.environ,PFT_STRIPE_SECRET='rk_test_fixture'):
+            self.assertTrue(commerce.enabled())
+            self.assertEqual(commerce.mode(),'test')
+        path='/supplier/billing'
+        with patch('commerce.urlopen',side_effect=TimeoutError):
+            owner.post(path,'checkout',503,consent='yes')
+        for body in (b'{}',b'not json',b'{"url":"https://billing.stripe.com/wrong-flow"}'):
+            with patch('commerce.urlopen',return_value=io.BytesIO(body)):
+                owner.post(path,'checkout',503,consent='yes')
+        with patch('commerce.urlopen',return_value=io.BytesIO(b'{"url":"https://checkout.stripe.com/session"}')):
+            owner.post(path,'checkout',303,consent='yes')
+            self.assertEqual(owner.headers['Location'],'https://checkout.stripe.com/session')
+        self.assertFalse(self.allowed())

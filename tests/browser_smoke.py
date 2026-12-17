@@ -86,6 +86,15 @@ with sync_playwright() as t:
  assert '31.47' in plain.inner_text('main')
  assert plain.locator('main .scroll').first.get_attribute('tabindex')=='0'
  assert plain.locator('main .scroll').first.get_attribute('aria-label')
+ plain.goto('http://127.0.0.1:8133/request-quote?shop=aldrome')
+ for name,val in dict(email='pilot@example.org',subject='Lavender',application='Candles',quantity='5',destination='India',body='Test brief').items():
+    plain.fill('[name='+name+']',val)
+ plain.check('[name=consent]')
+ plain.get_by_role('button',name='Review request').click()
+ plain.get_by_role('button',name='Edit request').click()
+ assert plain.input_value('[name=shop]')=='aldrome'
+ assert plain.input_value('[name=body]')=='Test brief'
+ assert not plain.is_checked('[name=consent]')
  plain.goto('http://127.0.0.1:8133/ar/request-quote?shop=aldrome')
  assert plain.input_value('[name=shop]')=='aldrome'
  for name,val in dict(email='pilot@example.org',subject='الخزامى',application='شموع',quantity='5',destination='الهند').items():

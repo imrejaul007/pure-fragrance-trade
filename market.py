@@ -5,9 +5,7 @@ UAE='/suppliers-in/united-arab-emirates'
 ARABIC={'/request-quote':'/ar/request-quote','/':'/ar','/suppliers':'/ar/suppliers','/oils':'/ar/oils',UAE:'/ar/uae','/scents':'/ar/scents','/suppliers-in':'/ar/suppliers-in'}
 ENGLISH={v:k for k,v in ARABIC.items()}
 LABELS={'/ar':'دليل زيوت العطور','/ar/suppliers':'مورّدو زيوت العطور','/ar/oils':'مقارنة أسعار الزيوت','/ar/uae':'التوريد من الإمارات'}
-COUNTRIES={'India':'الهند','Germany':'ألمانيا','United Kingdom':'المملكة المتحدة','France':'فرنسا','Australia':'أستراليا',
-           'United States':'الولايات المتحدة','New Zealand':'نيوزيلندا','South Africa':'جنوب أفريقيا','Brazil':'البرازيل',
-           'Italy':'إيطاليا','Spain':'إسبانيا','Netherlands':'هولندا','Poland':'بولندا','Canada':'كندا','United Arab Emirates':'الإمارات العربية المتحدة'}
+from destinations import COUNTRIES
 NAMES={'amber':'العنبر','banana':'الموز','bergamot':'البرغموت','brown-sugar':'السكر البني','cashmere':'الكشمير',
        'cherry':'الكرز','cinnamon':'القرفة','coconut':'جوز الهند','coffee':'القهوة','cotton-candy':'غزل البنات',
        'diva':'ديفا','gardenia':'الغاردينيا','honey':'العسل','honeysuckle':'زهر العسل','jasmine':'الياسمين','lavender':'الخزامى',
@@ -72,7 +70,7 @@ def arabic(v):
         families={'':'كل العائلات',**{f:{'Floral':'زهري','Woody':'خشبي','Musk':'مسكي','Oriental':'شرقي','Aquatic':'مائي','Citrus':'حمضي','Fruity':'فاكهي','Gourmand':'حلوي','Fresh':'منعش','Spicy':'متبّل'}.get(f,f) for f in v.families}}
         out+=sub('عنوان المورّد لا يضمن توفّر التوصيل إلى بلدك.')
         proof={'':'كل السجلات','Dated':'مؤرّخة','Undated':'بلا تاريخ','Documents':'مستندات','Shipping listed':'وجهات معلنة','Source linked':'مصدر مرفق','Enquiries paused':'التواصل متوقف'}
-        extra=(inp('ships','وجهة الشحن بالإنجليزية','search',q.get('ships',''),False)+
+        extra=(inp('ships','وجهة الشحن بالعربية أو الإنجليزية','search',q.get('ships',''),False)+
                inp('moq','الحد الأدنى للطلب','search',q.get('moq',''),False)+
                inp('use','الاستخدام','search',q.get('use',''),False)+
                select('proof','بيانات السجل',proof,q.get('proof'))+

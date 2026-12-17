@@ -4,6 +4,7 @@ from contextlib import closing
 from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from email.message import EmailMessage
+from destinations import destination
 from pathlib import Path
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, urlopen
@@ -244,12 +245,6 @@ def observations(db,cat,shops):
             x.update(flashpoint='',ifra_candle='',phthalate_free='')
         visible.append(x)
     return sorted(visible,key=lambda x:(x['checked'],x['revision'],x['supplier'],x['scent'],x['pack'],x['sku']))
-
-
-def destination(value):
-    value=' '.join(value.casefold().split())
-    return {'uae':'united arab emirates','usa':'united states','us':'united states',
-            'uk':'united kingdom'}.get(value,value)
 
 
 def ships_to(shop,query):

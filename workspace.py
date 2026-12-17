@@ -7,7 +7,7 @@ def staff(v,section):
     return v.admin or bool(v.user and v.user['verified'] and section in STAFF.get(v.user['role'],set()))
 def shop_options(v,first='Choose a supplier'):
     return {'':first,**{k:s['name']for k,s in v.shops.items()}}
-def forms(v):
+def forms(v,edited=None):
     p=v.path;q=v.q
     passwordfield=inp('password','Password · 12 characters minimum','password','',True,'minlength="12" maxlength="256"')
     mailnote=sub('Email delivery is offline. Verification and recovery require a configured sender.') if not configured() else ''
@@ -32,11 +32,19 @@ def forms(v):
         recipients={'':'Directory matching desk',**{k:s['name'] for k,s in v.shops.items() if accepts_quotes(s)}}
         if q.get('shop') and q['shop'] not in recipients:
             return sub('This supplier is unavailable for direct enquiries.')+a('/request-quote','Ask the directory for alternatives')
-        controls+=select('shop','Recipient',recipients,q.get('shop'))+inp('subject','Oil or brief',v=v.titles.get(q.get('item'),''))+inp('application','Intended application')+inp('quantity','Quantity','number','',True,'step="any" min=".001"')+select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],pref.get('unit'))+inp('destination','Destination',v=pref.get('destination',''))+select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'])
+        draft=edited or {}
+        if edited is not None:controls=inp('email','Email','email',draft.get('email',''))
+        controls+=select('shop','Recipient',recipients,draft.get('shop',q.get('shop')))
+        controls+=inp('subject','Oil or brief',v=draft.get('subject',v.titles.get(q.get('item'),'')))
+        controls+=inp('application','Intended application',v=draft.get('application',''))
+        controls+=inp('quantity','Quantity','number',draft.get('quantity',''),True,'step="any" min=".001"')
+        controls+=select('unit','Unit',['kg','g','ml','L','oz','fl oz','units'],draft.get('unit',pref.get('unit')))
+        controls+=inp('destination','Destination',v=draft.get('destination',pref.get('destination','')))
+        controls+=select('preference','Preferred contact',['Email','Account thread'] if v.uid else ['Email'],draft.get('preference'))
     elif kind=='claim':
         controls+=select('shop','Listing',shop_options(v,'New business'),q.get('shop'))+inp('subject','Business name')+inp('proof','Public business evidence','url')+sub('Sign in with a verified account for ownership review. Never paste credentials or identity documents.')
     else:controls+=inp('subject','Subject or page',v=q.get('item',''))
-    controls+=area('body','Details',req=kind!='quote')+agree('Save and review my request'+(' and share my contact and brief with the selected supplier.' if kind=='quote' else '.'))
+    controls+=area('body','Details',v=(edited or {}).get('body',''),req=kind!='quote')+agree('Save and review my request'+(' and share my contact and brief with the selected supplier.' if kind=='quote' else '.'))
     return sub('Requests are saved in the directory. This does not confirm delivery to an outside recipient.')+v.form('preview-quote' if kind=='quote'else 'ticket',controls,'Review request' if kind=='quote'else 'Submit request',kind=kind)+a('/privacy','Privacy notice')
 def thread(v,r,supplier=False):
     v.need(bool(r and r['kind']=='quote' and (v.shop and r['shop']==v.shop and r['state'] in ('routed','answered','follow-up','closed') if supplier else r['user']==v.uid)))
@@ -237,19 +245,31 @@ def submit(v,f):
         check((kind=='updates' and (item=='/data'or item in EDIT and item.startswith('/guides/')))or(kind=='waitlist'and 'spec'in EDIT.get(item,{}))or(kind=='alert'and item in v.scents and any(r['scent']==item and r['pack']==f['pack']for r in v.prices)))
         subscribe(db,email(f['email']),kind,item,f['pack'] if kind=='alert'else '',cents(val('price'))if kind=='alert'else 0)
         return sub('If eligible, confirm the request by email.'if configured()else 'Request saved. Email confirmation is pending while delivery is offline.')
+    if op=='edit-quote' and p=='/request-quote':
+        v.title='Edit request'
+        return forms(v,f)
     if op=='edit-quote' and p=='/ar/request-quote':
         from bilingual import form
         v.title='تعديل الطلب'
         return form(v,f)
+    if op=='preview-quote' or (op=='ticket' and f.get('kind')=='quote'):
+        shop=f.get('shop','')
+        email(val('email'))
+        for field in ('subject','application','destination'):val(field)
+        check(len(f.get('body',''))<=12000,'Shorten the request details.')
+        check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
+        check(f.get('preference') in (('Email','Account thread') if uid else ('Email',)),'Choose an available contact method.')
+        check(not shop or accepts_quotes(v.shops.get(shop)),'This supplier is unavailable for direct enquiries.')
+        qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>=Decimal('.001'),'Enter a quantity of at least 0.001.')
     if op=='preview-quote':
-        k=f.get('shop','');check(not k or accepts_quotes(v.shops.get(k)),'This supplier is unavailable for direct enquiries.')
+        k=shop
         fields=('email','subject','application','quantity','unit','destination','preference','body')
         if p=='/ar/request-quote':
             from bilingual import preview
             check(f.get('consent')=='yes')
             return preview(v,k,{key:f.get(key,'') for key in fields})
         details=table('Field|Your request',[[e(x.title()),e(f.get(x,''))]for x in fields])
-        return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+'<button id="back">Edit request</button>'
+        return h('Confirm recipient')+sub(v.shops[k]['name'] if k else 'Directory matching desk')+details+v.form('ticket',agree('Send this exact request to the selected recipient.'),'Submit request',kind='quote',shop=k,**{key:f.get(key,'')for key in fields})+v.form('edit-quote','','Edit request','inline',shop=k,**{key:f.get(key,'')for key in fields})
     if op in ('ticket','delete'):
         if op=='delete':
             v.need();f.update(email=v.user['email'],kind='deletion',subject='Delete account',body='Deletion requested')
@@ -258,10 +278,6 @@ def submit(v,f):
         address=email(val('email'));shop=f.get('shop','');check(not shop or shop in v.shops)
         subject=val('subject');body=f.get('body','')[:12000];nonce=val('nonce')
         if kind=='quote':
-            check(f.get('unit') in ('kg','g','ml','L','oz','fl oz','units'),'Choose a supported quantity unit.')
-            check(f.get('preference') in (('Email','Account thread') if uid else ('Email',)),'Choose an available contact method.')
-            check(not shop or accepts_quotes(v.shops[shop]),'This supplier is unavailable for direct enquiries.')
-            qty=val('quantity',15);check(re.fullmatch(r'\d+(\.\d+)?',qty)and Decimal(qty)>0,'Enter a positive quantity.')
             body=' · '.join(val(k)for k in ['application','quantity','unit','destination','preference'])+'\n'+body
         else:
             val('body',12000)
