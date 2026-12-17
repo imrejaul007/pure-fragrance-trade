@@ -23,3 +23,13 @@ jobs:
           name: directory-previews
           path: captures
           retention-days: 14
+      - name: Verify the private release archive
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: bash deploy/package.sh "$GITHUB_SHA" "$RUNNER_TEMP/pft-release"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: pft-release-${{ github.sha }}
+          path: ${{ runner.temp }}/pft-release/
+          if-no-files-found: error
+          retention-days: 14

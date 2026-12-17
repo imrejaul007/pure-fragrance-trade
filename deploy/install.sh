@@ -53,12 +53,16 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 else
   [[ ! -e .git ]] || { echo 'Git checkout could not be verified.' >&2; exit 1; }
   cp -r data web tests deploy *.py *.sql requirements.txt "$release/"
-  echo local > "$release/REVISION"
+  if [[ -f REVISION && $(cat REVISION) =~ ^[0-9a-f]{40}$ ]]; then
+    cp REVISION "$release/REVISION"
+  else
+    echo local > "$release/REVISION"
+  fi
 fi
 install -d -m 700 -o "$service" -g "$service" "$state/inbox"
 cd "$release"
 source deploy/release-checks.sh
-bash deploy/images.sh
+if [[ ! -s web/assets/studio-480.webp || ! -s web/assets/studio-768.webp ]]; then bash deploy/images.sh; fi
 python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests

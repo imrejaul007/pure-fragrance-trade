@@ -47,6 +47,8 @@ The supplier and usage-rate downloads preserve their original attribution and li
 
 ## Hostinger release
 
+For a host without a Git checkout, use the pft-release artifact from a successful main push. Match the commit in the archive filename and REVISION to the selected run. Check the archive digest against the SHA-256 printed by the packaging step, then run `sha256sum --check SHA256SUMS` and extract to a new empty directory outside any Git tree. Run the same installer there. The archive contains both browser-tested renditions and excludes live databases and settings. The packaging step extracts a copy and tests seed and maintenance against disposable data. Retention is 14 days. An artifact alone does not indicate a server deployment.
+
 The Git installer refuses tracked edits and stages the application from the committed tree. Ignored assets and local overrides are excluded. Install ImageMagick on the VPS for smaller WebP files. The verification script compares each available image with its loopback response and checks the advertised srcset.
 
 Run `bash deploy/install.sh` from the verified Git checkout as root on the designated Ubuntu server. The installer builds a separate release, runs isolated tests, backs up the existing catalogue and operational data, seeds the catalogue, then switches the current symlink and checks the web service and timers. It does not edit a shared reverse proxy or DNS. The deployment writes its commit to REVISION. Routes under /account, /supplier and /admin require the appropriate session. /audit.html requires an administrator. /healthz returns aggregate counts.
