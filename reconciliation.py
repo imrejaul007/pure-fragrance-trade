@@ -7,6 +7,24 @@ from trade import ROOT
 RESEARCH=json.loads((ROOT/'data'/'merchant-research.json').read_text())
 CANDIDATES={(r['supplier'],r['scent']):r for r in RESEARCH['rows']}
 
+FOLLOWUP=json.loads((ROOT/'data'/'pack-checks.json').read_text())
+CHECKS={(r['supplier'],r['scent'],r['url']):r for r in FOLLOWUP['rows']}
+
+def compare_pack(merchant,oil,pack,cents,source):
+    record=CHECKS.get((merchant,oil,source.get('url')))
+    amount=''
+    if not record:result='source changed'
+    elif record['heading_check']=='discontinued':result='discontinued'
+    elif record['heading_check']!='title consistent':result='check name'
+    elif pack in record['flags']:result=record['flags'][pack]
+    else:
+        amount=record['pack_cents'].get(pack,'')
+        result='unconfirmed pack' if amount=='' else 'amount consistent' if amount==cents else 'amount changed'
+    return dict(followup_date=FOLLOWUP['checked'] if record else '',
+                heading_check=record['heading_check'] if record else '',
+                observed_code=record['sku_seen'] if record else '',followup_usd_cents=amount,
+                followup_result=result)
+
 def exceptions(cat,shops,prices):
     active={}
     for row in prices:
@@ -26,7 +44,8 @@ def exceptions(cat,shops,prices):
                    candidate=source.get('candidate',''),product_code=source.get('product_code',''),
                    candidate_url=source.get('url',''),research_date=RESEARCH['researched'] if source else '',
                    candidate_usd_cents=seen if seen is not None else '',review=state,
-                   current_skus=' / '.join(active.get((merchant,oil,pack),[])))
+                   current_skus=' / '.join(active.get((merchant,oil,pack),[])),
+                   **compare_pack(merchant,oil,pack,cents,source))
 
 def as_csv(rows):
     output=io.StringIO()
@@ -64,4 +83,5 @@ def weekly_reviews(cat,shops,prices):
                    due_on=due.isoformat() if row['sku'] else '',state=state,task=task,
                    observation_url=row['url'] if row['sku'] else '',
                    revision=row['revision'] or '',has_historical_pack=(shop,oil,pack) in tracked,
-                   candidate_url=source.get('url',''))
+                   candidate_url=source.get('url',''),
+                   historical_followup=compare_pack(shop,oil,pack,row['price_cents'],source)['followup_result'] if not row['sku'] else '')

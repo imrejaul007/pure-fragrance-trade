@@ -362,7 +362,7 @@ class RequestView:
             if p=='/api/suppliers.csv':
                 buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
                 fields+=['buyer_summary','buyer_summary_ar','minimum_type','minimum_quantity','minimum_unit','legal_name','aliases','applications','samples','dispatch','affiliation','evidence']
-                details=['date','scope','url','note','hold']
+                details=['date','scope','url','note','hold','link_reviewed','review_method']
                 w.writerow(fields+['source_'+key for key in details])
                 for r in out[start:start+size]:
                     vals=['; '.join(r[k]) if isinstance(r.get(k),list) else str(r.get(k) or '') for k in fields]

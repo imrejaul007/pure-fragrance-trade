@@ -213,15 +213,19 @@ def admin(v,s):
         out+=table('Check|Packs',([e(key),n] for key,n in sorted(counts.items())))
         out+=action('/admin/pack-review.csv','Download complete exception list')
         out+='<form class="filters">'+select('shop','Supplier',{'':'All',**{k:v.shops.get(k,{}).get('name',k) for k in sorted({r['supplier'] for r in records})}},q.get('shop'))+select('check','Check',['']+sorted(counts),q.get('check'))+'<button>Filter</button></form>'
-        showing=[r for r in records if (not q.get('shop') or r['supplier']==q['shop']) and (not q.get('check') or r['review']==q['check'])]
+        out+=h('Merchant recheck')+sub('The second check compares displayed packs with historical totals. Confirm currency, exact variant and rights before publishing. A matching title or amount does not establish stock.')
+        followups=Counter(r['followup_result'] for r in records)
+        out+=table('Latest result|Packs',([a('/admin/sources?'+urlencode({'followup':label}),label),n] for label,n in sorted(followups.items())))
+        out+=a('/admin/sources','Show all pack checks')
+        showing=[r for r in records if (not q.get('followup') or r['followup_result']==q['followup']) and (not q.get('shop') or r['supplier']==q['shop']) and (not q.get('check') or r['review']==q['check'])]
         out+=sub(str(len(showing))+' rows · amounts in USD before freight or tax. A current SKU in the same pack is a separate observation.')
-        out+=table('Supplier|Oil|Pack|History|Candidate page|Amount seen|Check|Current SKUs',(
+        out+=table('Supplier|Oil|Pack|History|Candidate page|First amount|Initial check|Current SKUs|Follow-up|Recheck amount|Observed code',(
             [a('/admin/offers?shop='+r['supplier'],r['supplier']),a(r['scent'],r['scent'][6:]),e(r['pack']),cash(r['history_usd_cents']),
              a(r['candidate_url'],r['candidate']) if r['candidate_url'] else 'Unknown',
-             cash(r['candidate_usd_cents']) if r['candidate_usd_cents'] else '—',e(r['review']),e(r['current_skus'] or '—')]
+             cash(r['candidate_usd_cents']) if r['candidate_usd_cents'] else '—',e(r['review']),e(r['current_skus'] or '—'),e(r['followup_date']+' · '+r['followup_result']),cash(r['followup_usd_cents']) if r['followup_usd_cents']!='' else '—',e(r['observed_code'] or '—')]
             for r in showing))
-        return out+h('Listing evidence')+table('Supplier|Original check|Source observation',(
-            [a('/suppliers/'+k,z['name']),e(z['verified_at'] or 'Unknown'),a(doc['url'],doc['scope']+' · '+doc['date']) if doc else 'Needs research']
+        return out+h('Listing evidence')+table('Supplier|Original check|Source observation|Link review',(
+            [a('/suppliers/'+k,z['name']),e(z['verified_at'] or 'Unknown'),a(doc['url'],doc['scope']+' · '+doc['date']) if doc else 'Needs research',e(doc.get('link_reviewed','')+' · '+doc.get('review_method','')) if doc else '—']
             for k,z in v.shops.items() for doc in [z.get('source_check')]))
     if s=='messages':
         out=sub('Sent means the mail server accepted the message. Delivery requires a separate receipt. Check uncertain submissions with the provider before any resend.')

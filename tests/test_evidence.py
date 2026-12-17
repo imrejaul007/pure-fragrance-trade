@@ -66,6 +66,14 @@ class Evidence(unittest.TestCase):
         self.assertEqual(len(rows),len(directory.load('prices')))
         self.assertEqual(len(CANDIDATES),len(RESEARCH['rows']))
         self.assertEqual(set(CANDIDATES),{(r['supplier'],r['scent']) for r in rows})
+        self.assertEqual(Counter(r['followup_result'] for r in rows),{
+            'discontinued':5,'amount consistent':303,'amount changed':29,
+            'unconfirmed pack':134,'ambiguous or promotional amount':28})
+        self.assertEqual({r['followup_date'] for r in rows},{'2026-12-17'})
+        self.assertTrue(all(r['supplier']=='candlescience' and r['scent']=='/oils/cinnamon'
+                            for r in rows if r['followup_result']=='discontinued'))
+        self.assertIn(b'Red Hot Cinnamon',client.call('/admin/sources?followup=discontinued'))
+        client.call('/data/pack-checks.json',404)
         print('Candidate coverage:',len(CANDIDATES),dict(Counter(x['review'] for x in rows)))
         merchants={r['slug']:urlsplit(r['website']).hostname.removeprefix('www.') for r in directory.load('fragrance-oil-suppliers')['suppliers']}
         for r in rows:

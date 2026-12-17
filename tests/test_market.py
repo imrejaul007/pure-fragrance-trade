@@ -89,3 +89,12 @@ class Market(unittest.TestCase):
             self.assertIn(brief,self.client.call('/ar/scents/'+family.lower()).decode())
         for key,source in trade.SOURCE_CHECKS.items():
             self.assertIn(escape(source['url']),self.client.call('/ar/suppliers/'+key).decode())
+
+    def test_local_research_is_separate_from_quotes(self):
+        for path in (market.UAE,'/ar/uae'):
+            page=self.client.call(path).decode()
+            for name,link,en,ar in market.RESEARCH:
+                self.assertIn(link,page)
+                self.assertIn(ar if path.startswith('/ar/') else en,page)
+            self.assertIn('8605610001137',page)
+            self.assertIn('noindex',self.client.headers['X-Robots-Tag'])
