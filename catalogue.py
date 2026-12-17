@@ -49,6 +49,8 @@ def directory(v):
         out=tag('Profile date · '+(s['verified_at'] or 'unknown'))+' '+a('/suppliers-in/'+slug(s['country']),where)+h('Buying from '+s['name'])+sub(f"{s['name']} lists {', '.join(s['scents'][:3]) or 'no specific scent categories'}. Published minimum — {minimum}. Confirm sample stock, dispatch point and the application for your exact SKU before ordering.")
         out+='<div class="tabs">'+''.join(a('/scents/'+slug(c),c)for c in s['scents'])+'</div>'
         out+=table('Record|Evidence',[['Shipping destinations',e(', '.join(s['ships_to'])or 'Unknown')],['Reported documentation',e(', '.join(s['certifications'])or 'Unknown')],['Minimum order',e(minimum)],['Samples',e(s.get('samples')or 'Unknown')],['Dispatch point',e(s.get('dispatch')or 'Unknown')],['Applications',e(s.get('applications')or 'Ask for product-specific evidence')],['Source',a(s.get('evidence')or 'https://fragranceoils.com'+p,'Source record')],['Affiliation',e(s.get('affiliation')or 'Undeclared')]])
+        if s.get('legal_name'):out+=sub('Legal name · '+s['legal_name'])
+        if s.get('aliases'):out+=sub('Also listed as · '+s['aliases'])
         evidence=s.get('source_check')
         if evidence:
             if not s['verified_at']:

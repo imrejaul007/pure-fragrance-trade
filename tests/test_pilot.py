@@ -41,3 +41,29 @@ class Pilot(TestCase):
                     self.assertIn(b'Rose &amp; Oud',error)
                     self.assertIn(b'value="preview-quote"',error)
         self.assertEqual(self.db.execute('SELECT COUNT(*) FROM tickets').fetchone()[0],0)
+
+    def test_duplicate_and_country_review(self):
+        path='/admin/suppliers'
+        admin=Client(self,'admin')
+        reviewer=Client(self,'reviewer')
+        fields=dict(shop='',kind='profile',name='Test House',legal_name='Limited Trading Example',aliases='Test Muse, Test Bay',
+                    country='uk',website='https://test.example.org',evidence='https://test.example.org/about',
+                    verified_at=str(trade.today()),ships_to='USA, United States, UAE',scents='Floral')
+        for bad in (dict(aliases='Aldro-me'),dict(website='https://www.aldrome.com/path'),dict(country='US/NY')):
+            admin.post(path,'propose',422,**(fields|bad))
+        admin.post(path,'propose',**fields)
+        other=fields|dict(name='Different Shop',aliases='',legal_name='')
+        admin.post(path,'propose',422,**other)
+        ref=self.db.execute("SELECT id FROM revisions WHERE kind='profile'").fetchone()[0]
+        reviewer.post(path,'review',303,ref=ref,decision='published',reason='Test')
+        self.assertIn(b'/suppliers/test-house',self.client.call('/search?q=Limited+Trading'))
+        row,=json.loads(self.client.call('/api/suppliers?name=test+bay'))
+        self.assertEqual(row['country'],'United Kingdom')
+        self.assertEqual(row['ships_to'],['United States','United Arab Emirates'])
+        self.assertIn(b'Limited Trading Example',self.client.call('/api/suppliers.csv?name=Limited+Trading'))
+        self.assertIn(b'Test Bay',self.client.call('/suppliers/test-house'))
+        admin.post(path,'propose',422,**(other|dict(website='https://other.example.org',name='Test.Bay')))
+        with self.db:
+            ref=trade.revision(self.db,1,'profile','second-house',row|dict(slug='second-house'))
+        reviewer.post(path,'review',422,ref=ref,decision='published',reason='Test')
+        self.client.call('/suppliers/second-house',404)

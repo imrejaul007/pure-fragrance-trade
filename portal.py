@@ -128,7 +128,7 @@ class RequestView:
             if path.startswith('/suppliers/'):
                 shop=self.shops.get(path.split('/')[-1])
                 if not accepts_quotes(shop):continue
-                terms.extend([shop.get('aliases') or '',shop['country'],shop['city'] or '',*shop['scents']])
+                terms.extend([shop.get('legal_name') or '',shop.get('aliases') or '',shop['country'],shop['city'] or '',*shop['scents']])
             haystack=' '.join(terms).casefold()
             if all(word in haystack for word in words):yield path
     def links(self,group):
@@ -319,7 +319,7 @@ class RequestView:
                 self.headers.append(('Link','<'+p+'?'+urlencode(next_query)+'>; rel="next"'))
             if p=='/api/suppliers.csv':
                 buf=io.StringIO();w=csv.writer(buf);fields=list(load('fragrance-oil-suppliers')['suppliers'][0])
-                fields+=['aliases','applications','samples','dispatch','affiliation','evidence']
+                fields+=['legal_name','aliases','applications','samples','dispatch','affiliation','evidence']
                 details=['date','scope','url','note','hold']
                 w.writerow(fields+['source_'+key for key in details])
                 for r in out[start:start+size]:

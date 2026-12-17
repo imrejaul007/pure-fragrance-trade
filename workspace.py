@@ -146,7 +146,7 @@ def reports(v,shop=''):
         summary+=table('Offer status|Count',([k,sum(r['status']==k for r in v.prices)] for k in ('available','unavailable','historical','stale')))
     return summary+table('Day|Event|Page|Count',([e(x)for x in r]for r in allrows(v.db,'SELECT * FROM events'+where+' ORDER BY day DESC LIMIT 500',*args)))+table('Lead state|Count',([e(r[0]),r[1]]for r in allrows(v.db,"SELECT state,count(*) FROM tickets WHERE kind='quote' AND (?='' OR shop=?) GROUP BY state",shop,shop)))
 def profile_form(v,s):
-    return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Business'),('aliases','Aliases'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
+    return v.form('propose',''.join(inp(k,l,v=', '.join(s[k])if isinstance(s.get(k),list)else s.get(k,'')or '',req=k in ('name','country','website'))for k,l in [('name','Trading name'),('legal_name','Public legal name'),('aliases','Aliases, comma separated'),('country','Country'),('city','City'),('website','Website'),('min_order_qty','Order minimum'),('ships_to','Destinations, comma separated'),('scents','Families, comma separated'),('applications','Supported applications'),('dispatch','Dispatch point'),('samples','Sampling terms'),('affiliation','Ownership disclosure')])+inp('evidence','Source URL','url')+inp('verified_at','Evidence date','date')+ (select('status','Listing',['active','suspended'])if staff(v,'suppliers')else ''),'Send for review',kind='profile',shop=s['slug'])
 def import_form(v,k):
     return a('/api/template.csv','Download a CSV template')+sub('Use scent paths such as /oils/amber and pack labels such as 16 oz. Use available or unavailable. One row per scent, SKU and pack.')+v.form('preview',area('csv','Price CSV','sku,scent,pack,price_usd,checked,url,status'),'Preview import',shop=k)
 def admin(v,s):
@@ -400,6 +400,7 @@ def submit(v,f):
         if f.get('decision')=='published':
             payload=json.loads(r['payload'])
             if r['kind']=='profile':
+                business.check_profile(v,r['subject'],payload,approval=True)
                 if r['subject'] not in v.shops:
                     check(payload.get('slug')==r['subject'] and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',r['subject']),
                           'The business is inactive. Review the suspension before applying edits.')
@@ -427,15 +428,18 @@ def submit(v,f):
             if op=='preview':
                 return business.anomalies(v,payload)+table('Oil|Supplier|Pack|Cents|Date|SKU|Source|State',([e(x)for x in row]for row in payload))+v.form('import','','Submit batch for review',shop=k,csv=raw)
         elif kind=='profile':
-            payload={field:f.get(field,'')[:300]for field in ('aliases','min_order_qty','city','applications','dispatch','samples','affiliation')}
-            payload.update(name=val('name'),country=val('country'),website=url(val('website')),evidence=url(val('evidence')),verified_at=iso(val('verified_at')))
+            payload={field:' '.join(f.get(field,'').split()) for field in ('legal_name','aliases','min_order_qty','city','applications','dispatch','samples','affiliation')}
+            check(all(len(x)<=300 for x in payload.values()),'Use up to 300 characters in each profile field.')
+            payload.update(name=' '.join(val('name').split()),country=business.country_name(val('country'),v.countries),website=url(val('website')),evidence=url(val('evidence')),verified_at=iso(val('verified_at')))
             for field in ('ships_to','scents'):payload[field]=list(dict.fromkeys(x.strip()for x in f.get(field,'').split(',')if x.strip()))
+            payload['ships_to']=list(dict.fromkeys(destination(x).title() for x in payload['ships_to']))
             check(set(payload['scents'])<=set(v.families),'Use existing scent family names.')
             if not k:
                 k=re.sub('[^a-z0-9]+','-',payload['name'].lower()).strip('-');check(k and k!='claim'and k not in v.shops and not one(v.cat,'SELECT slug FROM suppliers WHERE slug=?',k))
                 payload.update(slug=k,certifications=[],delist_reason='')
             else:check(k in v.shops)
             payload['status']=f.get('status','active') if staffed else 'active';check(payload['status']in ('active','suspended'))
+            business.check_profile(v,k,payload)
         elif kind in ('taxonomy','article'):
             k=val('item');check(k in (v.scents if kind=='taxonomy' else EDIT)and k!='calculator')
             payload=dict(text=val('text',12000),evidence=url(val('evidence')),due=str(date.fromisoformat(val('due'))))
