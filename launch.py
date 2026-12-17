@@ -17,6 +17,9 @@ def readiness(v):
         'Oils on editorial hold':sum(p not in v.published for p in v.scents),
         'Profiles with enquiries paused':sum(not accepts_quotes(s) for s in v.shops.values()),
         'Profiles without original check dates':sum(not s.get('verified_at') for s in v.shops.values()),
+        'Historical packs without a replacement SKU':sum(not row['sku'] for row in v.prices),
+        'Stale offers':sum(row['status']=='stale' for row in v.prices),
+        'Messages held or failed':one(db,"SELECT COUNT(*) FROM outbox WHERE state IN ('held','failed')")[0],
         'Current offers':sum(row['current'] for row in v.prices),
         'Messages awaiting provider reconciliation':one(db,"SELECT COUNT(*) FROM outbox WHERE state IN ('sent','uncertain')")[0],
         'Feeds requiring attention':one(db,"SELECT COUNT(*) FROM jobs WHERE job LIKE 'Feed %' AND (detail LIKE '%overdue%' OR detail LIKE '%stale%' OR detail LIKE 'Invalid%' OR detail LIKE 'Missing%' OR detail LIKE 'Review listing%' OR detail LIKE '%rejected%' OR detail LIKE '%withdrawn%')")[0]

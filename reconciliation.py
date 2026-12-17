@@ -35,3 +35,33 @@ def as_csv(rows):
         if not i:writer.writerow(row)
         writer.writerow(["'"+v if isinstance(v,str) and v.lstrip().startswith(('=','+','-','@')) else v for v in row.values()])
     return output.getvalue()
+
+
+def weekly_reviews(cat,shops,prices):
+    """Include every historical pack and every visible SKU, including expired offers."""
+    from datetime import date,timedelta
+    from trade import today,accepts_quotes
+    as_of=today()
+    tracked={(r['supplier'],r['scent'],r['pack']) for r in cat.execute('SELECT supplier,scent,pack FROM prices')}
+    for row in prices:
+        shop,oil,pack=row['supplier'],row['scent'],row['pack']
+        source=CANDIDATES.get((shop,oil),{})
+        if not accepts_quotes(shops.get(shop)):
+            task='listing on hold'
+        elif not row['sku']:
+            task='identify variant'
+        elif row['status']=='stale':
+            task='refresh price'
+        elif row['status']=='unavailable':
+            task='recheck stock'
+        else:
+            task='confirm terms'
+        due=date.fromisoformat(row['checked'])+timedelta(days=7)
+        if task=='listing on hold':state='hold'
+        elif not row['sku'] or due<=as_of:state='due'
+        else:state='scheduled'
+        yield dict(supplier=shop,scent=oil,pack=pack,sku=row['sku'],checked=row['checked'],
+                   due_on=due.isoformat() if row['sku'] else '',state=state,task=task,
+                   observation_url=row['url'] if row['sku'] else '',
+                   revision=row['revision'] or '',has_historical_pack=(shop,oil,pack) in tracked,
+                   candidate_url=source.get('url',''))

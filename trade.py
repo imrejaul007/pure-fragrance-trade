@@ -351,6 +351,9 @@ def tick(catfile):
                 announce(db,row,row['id'])
             shops,prices,_=current(db,cat)
             alerts(db,prices)
+            from reconciliation import weekly_reviews
+            due=sum(row['state']=='due' for row in weekly_reviews(cat,shops,prices))
+            db.execute("INSERT OR REPLACE INTO jobs VALUES('weekly pack review',?,?)",(f'{due} due for review',now()))
             seen=set()
             incoming=Path(catfile).parent/'inbox'
             if incoming.is_dir():

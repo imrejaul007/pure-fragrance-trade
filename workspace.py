@@ -174,11 +174,20 @@ def admin(v,s):
         out+=table('Coverage and exceptions|Count',([e(k),n] for k,n in counts.items()))
         out+=editorial_review.controls(v)+table('Route|Eligibility',([a(k,k) if '{' not in k else e(k), 'Eligible' if k in v.published else 'Held']for k in sorted(v.titles)))
     if s=='sources':
-        from reconciliation import exceptions,RESEARCH
+        from reconciliation import exceptions,RESEARCH,weekly_reviews
         from collections import Counter
         records=list(exceptions(v.cat,v.shops,v.prices))
         counts=Counter(row['review'] for row in records)
-        out=h('Historical pack review')+sub(RESEARCH['scope'])
+        queue=list(weekly_reviews(v.cat,v.shops,v.prices))
+        out=h('Weekly pack review')+sub('Check each exact product code seven days after observation. Historical packs need a product code first. Source candidates remain separate from approved observations.')
+        out+=table('Supplier|Due|Scheduled|On hold|Next scheduled check',(
+            [a('/admin/offers?shop='+k,v.shops[k]['name']),sum(x['state']=='due' for x in items),
+             sum(x['state']=='scheduled' for x in items),sum(x['state']=='hold' for x in items),
+             min((x['due_on'] for x in items if x['state']=='scheduled'),default='—')]
+            for k in sorted({x['supplier'] for x in queue})
+            for items in [[x for x in queue if x['supplier']==k]]))
+        out+=action('/admin/weekly-review.csv','Download weekly review with source links')
+        out+=h('Historical pack review')+sub(RESEARCH['scope'])
         out+=table('Check|Packs',([e(key),n] for key,n in sorted(counts.items())))
         out+=action('/admin/pack-review.csv','Download complete exception list')
         out+='<form class="filters">'+select('shop','Supplier',{'':'All',**{k:v.shops.get(k,{}).get('name',k) for k in sorted({r['supplier'] for r in records})}},q.get('shop'))+select('check','Check',['']+sorted(counts),q.get('check'))+'<button>Filter</button></form>'

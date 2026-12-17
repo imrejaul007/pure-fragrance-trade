@@ -223,6 +223,12 @@ class RequestView:
             from reporting import export
             self.need(staff(self,'reports'))
             return export(self)
+        if p=='/admin/weekly-review.csv':
+            from workspace import staff
+            from reconciliation import as_csv,weekly_reviews
+            self.need(staff(self,'sources'))
+            self.headers.append(('Content-Disposition','attachment; filename="weekly-review.csv"'))
+            return 'text/csv',as_csv(weekly_reviews(self.cat,self.shops,self.prices))
         if p=='/admin/pack-review.csv':
             from workspace import staff
             from reconciliation import as_csv,exceptions

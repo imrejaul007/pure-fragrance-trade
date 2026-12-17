@@ -101,3 +101,33 @@ class Pilot(TestCase):
         self.assertIn(b'No answers found',client.call('/faq?q=impossibleword'))
         with patch.dict(os.environ,PFT_GUIDES='approved'):
             self.assertEqual(len(json.loads(client.call('/api/faq'))),45)
+
+    def test_source_schedule_and_withdrawal(self):
+        import csv,io
+        path='/admin/weekly-review.csv'
+        c=Client(self,'pricing')
+        self.client.call(path,303)
+        Client(self,'reviewer').call(path,403)
+        def queue():
+            return list(csv.DictReader(io.StringIO(c.call(path).decode())))
+        initial=queue()
+        self.assertEqual(len(initial),499)
+        self.assertTrue(all(r['task']=='identify variant' and not r['observation_url'] for r in initial))
+        sample=initial[0]
+        date=trade.today()
+        offer=[sample['scent'],sample['supplier'],sample['pack'],500,date.isoformat(),'PFT1','https://example.org/pack','available']
+        with self.db:
+            ref=trade.revision(self.db,1,'import',sample['supplier'],[offer])
+            trade.review(self.db,ref,3,'published','test only')
+        trade.tick(directory.DB)
+        self.assertEqual(self.db.execute("SELECT detail FROM jobs WHERE job='weekly pack review'").fetchone()[0],'498 due for review')
+        row,=[r for r in queue() if r['sku']]
+        self.assertEqual(row['state'],'scheduled')
+        self.assertEqual(row['observation_url'],offer[-2])
+        self.assertEqual(row['revision'],str(ref))
+        with patch.object(trade,'today',return_value=date+trade.timedelta(days=7)):
+            self.assertEqual(next(r for r in queue() if r['sku'])['state'],'due')
+        with patch.object(trade,'today',return_value=date+trade.timedelta(days=8)):
+            self.assertEqual(next(r for r in queue() if r['sku'])['task'],'refresh price')
+        with self.db:trade.review(self.db,ref,3,'withdrawn','test only')
+        self.assertEqual(queue(),initial)
