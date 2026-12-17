@@ -19,6 +19,13 @@
 | 10 · Supplier plans | Owner-only hosted billing, invoice access, paid export controls, event reconciliation, sponsor dates and consented impressions | Commercial terms and provider configuration, invoice, entitlement, payment, refund, downgrade, tax and reconciliation exercises. Live charging disabled |
 | 11 · Market pilots | English directory, 124 Arabic RTL pilot routes, three UAE merchant observations and confirmed interest reporting | Native Arabic review, full translation, verified UAE sellers, AED packs, dispatch evidence and demand review. No purchase, fulfilment or returns system is enabled |
 
+## Evidence from the December follow-up
+
+- **Directory and markets.** All 61 active profiles retain the published minimum and have a dated source link in both languages. The [country checks](tests/test_pilot.py) reconcile the 14 markets separately from shipping destinations. The 499 imported pack records are historical. No current merchant price was established by the rehearsal.
+- **Search and editorial.** The [oil review](OIL-REVIEW.md) records a separate hold for each of eight pages. The [guide tests](tests/test_guide_evidence.py) compare 15 visible source lists with structured citations. All ten concentrate studies have review questions and arithmetic checks. Specialist approval remains open.
+- **Pilot.** [Five fictional buyers and three fictional suppliers](tests/test_operations_report.py) exercise duplicate submissions, access controls and replies across two markets. The test sends no external mail. The [operations report](reporting.py) separates receipt status from sent mail and current workload from period totals.
+- **Recovery.** A local check with the earlier application code from `ae97b85` and disposable stores verified the restored reference price, one held receipt and five endpoints. A separate upgrade, rollback and return preserved two enquiries and their individual receipts. The local private crawl checked 313 pages. These exercises do not establish the revision, uptime or timer state on Hostinger.
+
 ## Verification
 
 The 17 December changes add two routes to the public-mode test crawl. The test data contains 143 eligible pages when all guide drafts are enabled. The actual sitemap depends on operator settings, suspensions and dated decisions. The [research view](research.py) reports historical and current coverage separately. The [browser tests](tests/browser_smoke.py) check the FAQ filter and fragments, country totals and English and Arabic quote edits without JavaScript.
