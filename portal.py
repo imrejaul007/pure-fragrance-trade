@@ -229,6 +229,11 @@ class RequestView:
             return 'application/xml',sitemap(self.published if live() else set())
         if p=='/healthz':return 'application/json',json.dumps(dict(status='ok',scents=one(self.cat,'SELECT count(*) FROM scents')[0],prices=one(self.cat,'SELECT count(*) FROM prices')[0],operations=one(self.db,'PRAGMA user_version')[0]))
         self.catalog()
+        if p=='/admin/operations.csv':
+            from workspace import staff
+            from reporting import operations_csv
+            self.need(staff(self,'reports'))
+            return operations_csv(self)
         if p=='/admin/traffic.csv':
             from workspace import staff
             from reporting import export
