@@ -8,3 +8,5 @@ __pycache__/
 .venv/
 var/
 *.log
+/web/assets/studio-480.webp
+/web/assets/studio-768.webp

@@ -14,6 +14,7 @@ for setting in ${!PFT_@}; do
  case "$setting" in PFT_DB|PFT_CAPTURES) ;; *) unset "$setting" ;; esac
 done
 for script in deploy/*.sh; do bash -n "$script"; done
+if [[ ${BROWSER_TEST:-0} == 1 ]]; then bash deploy/images.sh --required; fi
 python3 -m compileall -q -x '/(venv|[.]venv)/' *.py tests
 python3 -m unittest discover -s tests
 bash deploy/rollback-drill.sh "$PWD"

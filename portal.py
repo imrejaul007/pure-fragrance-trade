@@ -18,7 +18,7 @@ PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
               p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
               p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
 HOLD=set(editorial_review.QUESTIONS)
-ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp')}
+ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp','studio-480.webp','studio-768.webp')}
 ASSETS.update({'/data/'+p.name:p for p in (ROOT/'data').glob('fragrance-oil-*')})
 def e(x):return escape(str(x),quote=True)
 def a(url,label,cls=''):return f'<a class="{cls}" href="{e(url)}">{e(label)}</a>'

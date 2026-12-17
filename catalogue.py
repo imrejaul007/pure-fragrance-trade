@@ -33,7 +33,12 @@ def oilcard(v,k,pack=''):
 def home(v):
     v.desc='Find fragrance oil suppliers by country and scent. Compare dated pack prices, scale fragrance blends and request quotes.'
     v.schema='WebSite'
-    hero='<section class="hero"><div><small>Fragrance sourcing directory</small><h1>Find your next<br><em>fragrance oil.</em></h1><p>Compare pack prices, explore scent families and connect with suppliers across '+str(len(v.countries))+' countries.</p>'+search(v)+'<div class="popular">Popular &nbsp; '+''.join(a('/oils/'+x,x.title())for x in ('lavender','vanilla','sandalwood'))+'</div></div><figure class="studio"><figcaption>Fragrance oil sourcing<br>Compare packs by weight or volume</figcaption><img src="/studio.webp" width="1200" height="800" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></figure></section>'
+    variants=[f'/studio-{w}.webp {w}w' for w in (480,768) if f'/studio-{w}.webp' in ASSETS]
+    responsive=''
+    if variants:
+        candidates=', '.join(variants+['/studio.webp 1200w'])
+        responsive=f' srcset="{candidates}" sizes="(max-width: 740px) 91vw, (max-width: 1070px) 42vw, (max-width: 1340px) 46vw, 616px"'
+    hero='<section class="hero"><div><small>Fragrance sourcing directory</small><h1>Find your next<br><em>fragrance oil.</em></h1><p>Compare pack prices, explore scent families and connect with suppliers across '+str(len(v.countries))+' countries.</p>'+search(v)+'<div class="popular">Popular &nbsp; '+''.join(a('/oils/'+x,x.title())for x in ('lavender','vanilla','sandalwood'))+'</div></div><figure class="studio"><figcaption>Fragrance oil sourcing<br>Compare packs by weight or volume</figcaption><img src="/studio.webp"'+responsive+' width="1200" height="800" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></figure></section>'
     shortcuts=grid([card('/suppliers',str(len(v.shops))+' suppliers','Find a source by country and minimum order','01  /  Directory'),card('/scents',str(len(v.families))+' scent families','Explore notes from aquatic to woody','02  /  Discover'),card('/fragrance-oil-calculator','Fragrance calculator','Scale a batch by weight or volume','03  /  Maker tools')])
     return hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16&unit=oz','All oils →')+'</div>'+sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')+grid(oilcard(v,k,'16 oz')for k in ('/oils/lavender','/oils/amber','/oils/rose'))+h('Start sourcing')+a('/research','Compare country data')+' · '+a('/faq','Buyer questions')+grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items()if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils'))
 def directory(v):

@@ -52,6 +52,7 @@ git rev-parse HEAD > "$release/REVISION" || echo local > "$release/REVISION"
 install -d -m 700 -o "$service" -g "$service" "$state/inbox"
 cd "$release"
 source deploy/release-checks.sh
+bash deploy/images.sh
 python3 -m venv venv
 venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
 env -i PATH="$PATH" HOME="$release" venv/bin/python -m unittest discover -s tests
