@@ -1,14 +1,14 @@
 # Pure Fragrance Trade · Acceptance register
 
-17 December 2026 · [Original criteria](PLAN.md) · [Release guide](RELEASE.md) · [Audit decisions](AUDIT-FIXES.md)
+17 December 2026 · [32-item follow-up](RECHECK.md) · [Original criteria](PLAN.md) · [Release guide](RELEASE.md) · [Audit decisions](AUDIT-FIXES.md)
 
 **Release decision — hold public launch.** The code supports a restricted pilot. Production indexing, payment collection and retail require separate evidence. The public crawl in CI uses a fictional domain with guides enabled.
 
 | Status | Tasks | How to read this register |
 |---|---:|---|
-| Tested | 40 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
-| Review | 13 | Code or content is available. People must still check evidence, usability or claims. |
-| External | 13 | Acceptance depends on the host, provider, production data or real participants. |
+| Tested | 43 | The implementation is present and automated checks cover the relevant behaviour. Scope is limited to those checks. |
+| Review | 11 | Code or content is available. People must still check evidence, usability or claims. |
+| External | 12 | Acceptance depends on the host, provider, production data or real participants. |
 | Decision | 6 | The operator must choose or approve commercial, policy or launch details. |
 
 Each row follows the order of the 72 tasks in the plan. The evidence column records the most relevant file for inspection. An automated test cannot certify a supplier or establish traffic, rankings or real payment delivery.
@@ -38,10 +38,10 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
-| 12 | Design | Create an original logo and visual system | Review | [web/assets/app.css](web/assets/app.css) · Review final typography, colour and spacing on real devices, including zoom. |
+| 12 | Design | Create an original logo and visual system | Tested | [Browser checks](tests/browser_smoke.py) · Four widths from 320 to 1440 pixels, long names, focus, theme and reflow tested. Complete physical device and rights review separately. |
 | 13 | Frontend | Build a shared header, mobile menu, global search, country shortcut, footer, breadcrumbs and account navigation | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · Keyboard menu, theme and four viewport widths run in Chrome. |
 | 14 | Frontend | Replace repeated HTML with data-driven templates for directories, profiles, country, family, price table, article, recipe, product, form and dashboard views | Tested | [catalogue.py](catalogue.py) · Shared templates consume approved records. Filtered CSV and JSON use the same matching logic. |
-| 15 | Design | Replace externally hosted source imagery with owned or licensed files | Review | [web/assets/studio.webp](web/assets/studio.webp) · The hero has local dimensions and CSS cropping. Check transfer size and visual quality on slow connections. |
+| 15 | Design | Replace externally hosted source imagery with owned or licensed files | Review | [Image fallback](web/assets/app.css) · The local studio image now preserves layout when blocked. Browser tests check intrinsic dimensions and blocked-CDN behaviour. Separate renditions and rights approval are outstanding. |
 | 16 | Frontend | Implement waiting, no match, error, stale, unavailable, permission denied and success states | Tested | [Recovery tests](tests/test_recovery_duty.py) and [quote tests](tests/test_pilot.py) cover contact, correction, claim, dispute and bilingual quote validation. Errors identify the field, preserve editable text and require renewed consent. Network loss is outside response-based recovery. Human assistive technology checks remain under task 60. |
 | 17 | Frontend | Rebuild the homepage around a scent search, comparable pack selection, dated examples, family navigation, supplier lookup, guides and calculator | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · Home, directory, price detail, calculator and request flow are exercised. |
 
@@ -50,7 +50,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 18 | Data | Normalize aliases, legal and trading names, country, city, dispatch site, product range, pack units, minimums, destinations and evidence status | Tested | [Supplier terms](supplier_terms.py) · [Tests](tests/test_guide_evidence.py) compare minimums in CSV and JSON for 61 profiles. Explicit quantities convert only within the same dimension. Ambiguous units, sample tiers and missing quantities retain their meaning. Seller identity and dispatch evidence require separate review. |
-| 19 | Data | Prioritize the 19 records without verification dates | Review | [data/source-checks.json](data/source-checks.json) · Dated observations cover 61 listings. The 19 previously undated catalogue sources were revisited on 17 December. Their original profile dates remain unknown. Confirm business terms separately. |
+| 19 | Data | Prioritize the 19 records without verification dates | Review | [Link review](data/source-checks.json) · Rechecked all 61 sources, with four relying on indexed excerpts. The 19 undated profiles remain undated. Obtain named human review and seller confirmation. |
 | 20 | Editor | Write a distinct buyer summary for each supplier, including sampling, commercial fit, supported applications and exact published limitations | Review | [Profile summaries](supplier_terms.py) · [Tests](tests/test_guide_evidence.py) compare 61 distinct English and 61 Arabic summaries across pages, JSON and CSV. Reviewed pack changes and withdrawals update the copy. Check commercial fit and intended applications with each seller. |
 | 21 | Frontend | Build search by business, country, family and alias | Tested | [tests/test_completion.py](tests/test_completion.py) · Location, family, evidence, alias and minimum filters share one server implementation. |
 | 22 | Data | Generate country pages from verified locations | Tested | [Country reconciliation](tests/test_pilot.py) · The 14 country pages reconcile to 61 listings and 499 historical packs. English and Arabic pages separate listed location from named delivery destinations. Confirm actual fulfilment directly. |
@@ -61,7 +61,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
-| 25 | Data | Map the 92 supplier–scent combinations to exact products and variants | Review | [reconciliation.py](reconciliation.py) · All 499 historical rows have a review disposition. None has been accepted solely because an amount matched. |
+| 25 | Data | Map the 92 supplier–scent combinations to exact products and variants | Review | [Pack review](RECHECK.md) · All 499 rows have explicit outcomes. Five refer to a discontinued formula. Seller-level SKU and supply confirmation remain outstanding. |
 | 26 | Backend | Store quantity, mass or volume, gross pack price, original currency, evidence, stock claim, timestamp and a stable offer key | Tested | [trade.py](trade.py) · Offer records carry merchant, scent, SKU, date, pack, amount, URL and availability. |
 | 27 | Pricing | Compare like quantities and units | Tested | [tests/test_records.py](tests/test_records.py) · Volume and weight remain separate. Only compatible current packs enter rankings. |
 | 28 | Frontend | Implement small, middle, 16 oz and all-size views, mobile tables, per-shop ranks, no-stock handling, and a shareable comparison with current selections | Tested | [catalogue.py](catalogue.py) · Size boundaries exclude 15 oz from the exact 16 oz group. Tables show pack and unit prices. |
@@ -75,8 +75,8 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
 | 33 | Editor | Implement content briefs, drafts, preview, editorial and technical review, version history, scheduling and rollback | Tested | [Editorial desk](editorial_desk.py) · Draft ownership, version history, update previews, evidence, dated technical checks, editorial decisions, scheduling and withdrawal are covered by [tests](tests/test_editorial_desk.py). Real bylines and qualifications still need verification. |
-| 34 | Editor | Expand all 15 guides into original answers with a worked example, decision criteria, sources, FAQs, limitations and related directory links | Review | [Guide evidence](guide_evidence.py) · All 15 drafts have decision criteria, worked examples, distinct follow-up questions, scope limits and related links. [Tests](tests/test_guide_evidence.py) reconcile HTML, JSON and article citations. Check overlapping advice, confirm claims and assign qualified bylines before publication. |
-| 35 | Technical reviewer | Review all ten concentrate formulas | Review | [studies.py](studies.py) · All ten studies have arithmetic checks and individual review questions. No specialist test results or finished-use approvals are recorded. |
+| 34 | Editor | Expand all 15 guides into original answers with a worked example, decision criteria, sources, FAQs, limitations and related directory links | Tested | [Guide exercises](guide_evidence.py) · Fifteen distinct cases and no duplicate body paragraphs. The India shortlist is consolidated. Publication still needs verified bylines and editorial approval. |
+| 35 | Technical reviewer | Review all ten concentrate formulas | Review | [Study checks](tests/browser_smoke.py) · All ten studies passed scaling, rounding and minimum mass checks. Practical approvals and specialist test results remain open. |
 | 36 | Frontend | Keep the calculator’s nine starting presets and reconcile them to 15 usage-reference rows | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · The browser exercises all fifteen presets, both percentage bases and density conversion. |
 | 37 | Editor | Publish eight product concept pages with format, pack target, linked blend, research status and opt-in interest form | Tested | [catalogue.py](catalogue.py) · Eight interest-only concepts and the separate seller comparison retain their distinct purpose. |
 | 38 | Data | Maintain versioned supplier and usage-rate CSV and JSON, field definitions, attribution, missing-value rules, archive links and a corrections form | Tested | [catalogue.py](catalogue.py) · The [snapshot manifest](datasets.py) checks all CSV and JSON values, file hashes, field definitions and counts. Original records have separate links. Public price CSV requires distribution approval. |
@@ -86,7 +86,7 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
-| 40 | Backend | Add optional buyer accounts, account verification, sign-in, recovery, session expiry, logout, export and deletion requests | External | [tests/test_workflows.py](tests/test_workflows.py) · Registration and recovery pass over [loopback STARTTLS](tests/test_mail_transport.py). Export is tested separately. Verify mail delivery and erasure handling. |
+| 40 | Backend | Add optional buyer accounts, account verification, sign-in, recovery, session expiry, logout, export and deletion requests | Tested | [Account tests](tests/test_workflows.py) · Registration, verification, recovery, logout, expired sessions, device revocation, export isolation and duplicate deletion requests covered. Live provider acceptance is tracked in 46. |
 | 41 | Frontend | Create saved shops, comparison lists, saved searches and settings for units, destinations and notifications | Tested | [workspace.py](workspace.py) · Saved items belong to the account. Import of old drafts requires a user action. |
 | 42 | Backend | Replace 85 quote placements with one validated flow | Tested | [tests/browser_smoke.py](tests/browser_smoke.py) · Desktop and mobile checks reach confirmation. A repeated nonce does not create another case. |
 | 43 | Operations | Build a queue for acknowledgement, matching, supplier responses, follow-up, rejection, expiry and closure | Tested | [matching.py](matching.py) · An unassigned enquiry requires explicit approval of the proposed recipient. Decline, expiry and account scope are enforced. |
@@ -134,13 +134,13 @@ Each row follows the order of the 72 tasks in the plan. The evidence column reco
 | 65 | Product | Choose free and paid entitlements, currency, invoice issuer, taxes, trial, cancellation and refund rules | Decision | [commerce.py](commerce.py) · Confirm rate card, billing entity, currency, taxes, trial and cancellation terms. Charging stays disabled by default. |
 | 66 | Backend | Implement plan selection, hosted payment, verified payment events, renewal, failed-payment handling, downgrade, cancellation, refunds and downloadable invoices | External | [commerce.py](commerce.py) · Owner-only plan management, invoice access and payment reconciliation use simulated signed events. A public launch disables test entitlements. Hosted checkout recovery is tested against timeout and malformed replies. Test the provider sandbox. |
 | 67 | Frontend | Add clearly identified sponsor placement, reporting and campaign dates | Tested | [tests/test_completion.py](tests/test_completion.py) · Sponsored placement has distinct dates, a visible label and consented impression counts. [Paid eligibility checks](tests/test_billing.py) cover renewal failure, replay and refund holds. Organic results remain independent. |
-| 68 | Operations | Reconcile provider events with invoices and run a customer-support exercise for cancellation and refund | External | [commerce.py](commerce.py) · Compare actual invoices, refunds and cancellations to the provider ledger. Refund processing remains with the provider. |
+| 68 | Operations | Reconcile provider events with invoices and run a customer-support exercise for cancellation and refund | External | [Read-only comparison](billing_check.py) · Reconcile an independent event export by mode and time. Actual provider records, linked refunds and a support exercise remain necessary. |
 
 ## 11 · Optional market and commerce pilots
 
 | ID | Owner | Task | Status | Evidence and remaining work |
 |---|---|---|---|---|
-| 69 | Data | Evaluate a UAE supplier-origin pilot alongside the source’s 14 countries | Review | [market.py](market.py) · Three public merchant observations inform the UAE study. Confirm pack, stock, terms and dispatch before a listing or rank. |
+| 69 | Data | Evaluate a UAE supplier-origin pilot alongside the source’s 14 countries | Review | [UAE pilot](market.py) · Updated three merchant observations in both languages. Confirm sample charges, freight and live availability before admitting offers. |
 | 70 | Editor | Pilot English and Arabic versions of the highest-intent pages with regional terminology, right-to-left layouts, currency, unit and date conventions | Review | [Arabic buying guidance](arabic_buying.py) · 124 pilot routes include individual questions for all 30 oils and ten families. All 61 profiles link to dated evidence. Native review, regional units and current AED offers remain open. |
 | 71 | Product | Use waitlist evidence to decide whether any of the eight concepts should become sellable SKUs | Decision | [workspace.py](workspace.py) · Use confirmed waitlist counts in staff reports. Product ownership, costing and retail eligibility remain undecided. |
 | 72 | Engineering | If retail is approved, estimate a separate release for stock, cart, checkout, payment, dispatch, tracking, cancellations, refunds and support | Decision | [RELEASE.md](RELEASE.md) · Retail is conditional on approval. No live cart or order acceptance is enabled. |

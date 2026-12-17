@@ -68,6 +68,25 @@ class Billing(unittest.TestCase):
         self.assertFalse(self.allowed())
         self.assertEqual(trade.one(self.db,"SELECT count(*) FROM payment_log WHERE invoice<>'' OR result='refund_review'")[0],2)
 
+    def test_export_reconciliation(self):
+        import billing_check,io
+        self.send(2,'invoice.paid',self.invoice)
+        self.send(3,'charge.refunded',dict(id='ch1',customer='cust1',amount_refunded=500,currency='usd'))
+        header=','.join(billing_check.FIELDS)+'\n'
+        invoice='test,evt2,invoice.paid,2,cust1,sub1,inv1,usd,2000\n'
+        refund='test,evt3,charge.refunded,3,cust1,,,usd,500\n'
+        def check(rows,end=4):
+            return billing_check.compare(self.db,io.StringIO(header+rows),'test',1,end)
+        before=self.db.total_changes
+        self.assertTrue(check(invoice,3)['matched'])
+        self.assertFalse(check('',2)['matched'])
+        self.assertEqual(check(invoice+refund)['issues'][0]['check'],['unlinked refund'])
+        self.assertEqual(check(invoice.replace('2000','1'),3)['issues'][0]['check'],['amount'])
+        self.assertEqual(len(check(invoice.replace('evt2','evt7'),3)['issues']),2)
+        for invalid in (invoice+invoice,invoice.replace('test','live'),invoice.replace('2000','0.2')):
+            with self.assertRaises(ValueError):check(invalid)
+        self.assertEqual(before,self.db.total_changes)
+
     def test_campaign_stays_out_of_results_and_ranking(self):
         key='/api/prices?scent=amber'
         before=self.client.call(key)
