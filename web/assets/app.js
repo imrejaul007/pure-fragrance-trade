@@ -51,9 +51,29 @@ if(calc){
  calc.oninput=update;f.preset.onchange=preset;calc.onsubmit=e=>{e.preventDefault();update()};preset()
 }
 if(el('#recipe')){
- const mass=el('[name=mass]');
- const scale=()=>document.querySelectorAll('#recipe output').forEach(o=>{o.value=mass.checkValidity()?(parseFloat(o.closest('td').previousElementSibling.textContent)*Number(mass.value)/100).toFixed(3):'—'});
- mass.oninput=scale;scale()
+ const mass=el('#recipe [name=mass]'),status=el('#scale-status');
+ const outputs=[...document.querySelectorAll('#recipe output')];
+ function invalid(message){
+  outputs.forEach(o=>o.value='—');status.textContent=message;
+ }
+ function scale(){
+  const mg=Math.round(mass.valueAsNumber*1000);
+  if(!mass.checkValidity()||!Number.isSafeInteger(mg*100)||mg<1){
+   invalid('Enter a positive mass in grams with up to three decimal places.');return;
+  }
+  const parts=outputs.map((o,i)=>{
+   const numerator=mg*Number(o.dataset.share);
+   return {i,whole:Math.floor(numerator/100),rest:numerator%100};
+  });
+  const left=mg-parts.reduce((n,p)=>n+p.whole,0);
+  if(parts.some(p=>p.whole===0)){
+   invalid('A component is below one milligram. Increase the total to see a rounded breakdown.');return;
+  }
+  parts.sort((a,b)=>b.rest-a.rest||a.i-b.i);
+  parts.forEach(({i,whole},rank)=>outputs[i].value=((whole+(rank<left?1:0))/1000).toFixed(3));
+  status.textContent='Total '+(mg/1000).toFixed(3)+' g';
+ }
+ mass.disabled=false;mass.oninput=scale;scale()
 }
 if(el('#drafts')){
  const box=el('#drafts');

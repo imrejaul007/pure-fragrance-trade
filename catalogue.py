@@ -279,13 +279,26 @@ def editorial(v):
         if approval and approval.get('due','')<str(today()):
             linked+=sub('The review date has passed. This page is awaiting another editorial check.')
         label='Buying guide' if p in v.published else 'Buying guide · editorial draft'
-        return '<article>'+tag(label)+sub(x['summary'])+''.join('<'+t+'>'+e(text)+'</'+t+'>'for t,text in x['body'] if text!='Before ordering' or p!='/guides/fragrance-oil-usage-rates')+linked+h('Worked example')+sub(ex)+h(question)+sub(answer)+a('/faq','More buying questions')+h('Check the evidence')+sub('Examples illustrate buying decisions. Confirm current specifications with the manufacturer. No finished-use approval is implied.')+a('/data','Reference data')+' · '+a('/methodology','Price methodology')+' · '+a('/editorial-policy','How we review corrections')+' · '+a('/suppliers','Find a supplier')+' · '+a('/fragrance-oil-calculator','Batch calculator')+'</article>'+v.save(p)+v.newsletter('updates',p)
+        from guide_evidence import article
+        return article(v,x,ex,question,answer,linked,label)
     if 'sellers'in x:
         return sub('Historical seller descriptions and USD per ml, before delivery. Check the latest ingredients, price and shipping directly.')+table('Seller|Product|Size|Price|USD/ml|Format|US delivery',([e(z['name']),a(z['url'],z['product']),e(z['fields'].get('Size','')),e(z['fields'].get('Price','')),e(z['unit']),e(z['fields'].get('Format','')),e(z['fields'].get('US shipping',''))]for z in x['sellers']))
     if 'spec'in x:
         out=tag('Interest only')+h(x['spec'][0])+sub('Proposed format · '+x['spec'][1])+sub(NOTES.get(x['spec'][2].title(),''))+sub('In development. The scent study below is a creative reference only. No release date, price or order has been confirmed.')+v.newsletter('waitlist',p)
     else:
-        out=tag('Concentrate study')+sub('Scale the scent concept by mass. Percentages total 100% of the concentrate. Values are rounded to three decimal places. No application or finished-product limit has been assessed.')+'<section class="panel" id="recipe">'+inp('mass','Total concentrate in grams','number',100,True,'step="any" min="0.001"')+table('Accord|Share|Grams',([e(part.rsplit(' ',1)[0]),part.split()[-1],'<output>'+part.split()[-1][:-1]+'</output>']for part in x['parts']))+'</section>'+sub('For review, record supplier, lot, base and dated observations of colour, stability and scent. No test results are on file.')+v.save(p)
+        from studies import review
+        audit=review(p,x['parts'])
+        out=(tag('Concentrate study')+sub('Shares total 100% of the concentrate by mass. The initial table shows a 100 g study. For each row multiply total grams by its share and divide by 100.')+
+             '<section class="panel" id="recipe">'+
+             inp('mass','Total concentrate in grams','number',100,True,'step="0.001" min="0.001" disabled')+
+             '<noscript>Automatic scaling needs JavaScript. The table stays at 100 g.</noscript>'+
+             table('Accord|Share|Grams',([e(part.rsplit(' ',1)[0]),str(share)+'%',
+                '<output data-share="'+str(share)+'">'+str(share)+'.000</output>']
+                for part,share in zip(x['parts'],audit['shares'],strict=True)))+
+             '<p id="scale-status" role="status">Total 100.000 g</p></section>'+
+             sub('The table assigns whole milligrams first, then distributes remaining milligrams to the largest fractional remainders in row order. Small batches can distort the intended proportions.')+
+             h('What still needs review')+sub(audit['question'])+
+             sub('No test results are on file. No application or finished-product limit has been assessed. Record the material code, supplier, lot, base and observation dates separately.')+v.save(p))
         if x['links']:out+=h('Interested in '+v.titles[x['links'][0]]+'?')+v.newsletter('waitlist',x['links'][0])
     return out+h('Related reading')+grid(card(k,v.titles[k]) for k in x['links']+['/guides/what-is-ifra','/fragrance-oil-calculator'])
 def calculator_presets():

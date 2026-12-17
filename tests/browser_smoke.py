@@ -64,6 +64,13 @@ with sync_playwright() as t:
                 assert page.input_value('[name=mode]')==('finished' if i in (8,9,10,11,12,13) else 'base')
         if p=='/recipes/rose-oud-perfume':
             page.fill('[name=mass]','200');assert '90.000' in page.locator('output').first.inner_text()
+            page.fill('[name=mass]','1.005')
+            grams=page.locator('#recipe output').all_inner_texts()
+            assert sum(round(float(g)*1000) for g in grams)==1005
+            for bad in ('0.001','0.0001',''):
+                page.fill('[name=mass]',bad)
+                assert set(page.locator('#recipe output').all_inner_texts())=={'—'}
+                assert page.inner_text('#scale-status')
  go('/request-quote?shop=aldrome')
  for name,val in dict(email='buyer@example.org',subject='A test',application='Candle',quantity='2',destination='India').items():page.fill('[name='+name+']',val)
  page.check('[name=consent]');page.click('button:text("Review request")')

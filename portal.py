@@ -132,7 +132,9 @@ class RequestView:
                 terms.extend(q+' '+answer for _,q,answer,_ in QUESTIONS)
             if path.startswith('/guides/'):
                 from catalogue import GUIDES
-                terms.extend([EDIT[path]['summary'],*GUIDES[path]])
+                from guide_evidence import evidence
+                brief=evidence(path)
+                terms.extend([EDIT[path]['summary'],*GUIDES[path],brief['question'],brief['answer']])
                 if path in self.articles:terms.append(self.articles[path]['text'])
             if path in self.scents:terms.append(self.scents[path]['family'])
             if path.startswith('/suppliers/'):
@@ -321,12 +323,16 @@ class RequestView:
                 for key,item in EDIT.items():
                     if not key.startswith(p[4:]+'/'):continue
                     data=dict(path=key,**item)
+                    if key.startswith('/recipes/'):
+                        from studies import review
+                        data['assessment']=review(key,item['parts'])
                     if key in self.articles:
                         data['editorial_update']=self.articles[key]
                     if key.startswith('/guides/'):
                         from catalogue import GUIDES
                         example,question,answer=GUIDES[key]
-                        data.update(example=example,question=question,answer=answer,
+                        from guide_evidence import evidence
+                        data.update(example=example,question=question,answer=answer,evidence=evidence(key),
                                     review_state='reviewed' if key in self.articles else
                                     'approved' if key in self.published else 'held')
                     data['search_eligible']=live() and key in self.published

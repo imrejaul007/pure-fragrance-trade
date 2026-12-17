@@ -93,11 +93,13 @@ def metadata(v,brand):
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}
+        from guide_evidence import evidence
+        entity['citation']=[r['url'] for r in evidence(v.path)['sources']]
         approval=v.articles.get(v.path,{})
         if approval.get('byline') and approval.get('release'):
             entity['author']={'@type':'Person','name':approval['byline']}
             entity['dateModified']=approval['release']
-            entity['citation']=approval['evidence']
+            if approval['evidence'] not in entity['citation']:entity['citation'].append(approval['evidence'])
     elif getattr(v,'listing',None):
         page['@type']='CollectionPage'
         entity={'@type':'ItemList','itemListElement':[
