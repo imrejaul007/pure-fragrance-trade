@@ -38,6 +38,9 @@ class Completion(unittest.TestCase):
             self.assertIn(question.encode(),self.guest.call(path))
             self.assertIn('noindex',self.guest.headers['X-Robots-Tag'])
         path='/admin/visibility'
+        audit=self.admin.call(path)
+        self.assertIn(b'With SKU',audit)
+        for question,_ in QUESTIONS.values():self.assertIn(question.encode(),audit)
         for item in ('/oils/banana','/privacy'):
             args=dict(item=item,text='Reviewed release example.',decision='release',
                       evidence='https://example.org/evidence',due=str(today()+timedelta(days=4)))
@@ -50,6 +53,11 @@ class Completion(unittest.TestCase):
             self.assertIn(item.encode(),self.guest.call('/sitemap.xml'))
             self.assertIn(b'Reviewed release example.',self.guest.call(item))
             self.assertNotIn('X-Robots-Tag',self.guest.headers)
+            if item in QUESTIONS:
+                rendered=self.guest.call(item)
+                self.assertEqual(rendered.count(b'href="https://example.org/evidence"'),1)
+                self.assertIn(b'Next review ',rendered)
+                self.assertIn(b'https://example.org/evidence',rendered.split(b'application/ld+json">')[1].split(b'</script>')[0])
             with patch('editorial_review.today',return_value=today()+timedelta(days=5)):
                 self.assertNotIn(item.encode(),self.guest.call('/sitemap.xml'))
                 self.assertNotIn(b'Reviewed release example.',self.guest.call(item))

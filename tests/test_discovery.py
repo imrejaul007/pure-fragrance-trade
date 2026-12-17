@@ -32,6 +32,34 @@ class DiscoveryTests(unittest.TestCase):
         self.addCleanup(config.stop)
         self.client=Client(self)
 
+    def test_archived_routes_get_original_distinct_metadata(self):
+        from html import unescape
+        from portal import load
+        from editorial_review import QUESTIONS
+        records=load('pages')
+        self.assertEqual([sum(flag in row['review'] for row in records)
+                          for flag in ('Duplicate title','Review title length','Review snippet length')],[2,70,6])
+        self.assertEqual({r['path'] for r in records if r['robots']!='default'},set(QUESTIONS))
+        titles=set()
+        descriptions=set()
+        with patch.dict(os.environ,PFT_REVIEWED_OILS=','.join(QUESTIONS),PFT_GUIDES='approved'):
+            sitemap=self.client.call('/sitemap.xml')
+            for row in records:
+                path=row['path']
+                raw=self.client.call(path).decode()
+                title=unescape(re.search(r'<title>(.*?)</title>',raw)[1])
+                desc=unescape(re.search(r'<meta name="description" content="([^"]*)"',raw)[1])
+                for value,seen,limit in [(title,titles,60),(desc,descriptions,160)]:
+                    self.assertTrue(value.strip(),path)
+                    self.assertLessEqual(len(value),limit,path)
+                    self.assertNotIn(value,seen,path)
+                    seen.add(value)
+                self.assertNotEqual(title,row['title'],path)
+                if path in QUESTIONS:
+                    self.assertNotIn(path.encode(),sitemap)
+                    self.assertIn('noindex',self.client.headers['X-Robots-Tag'])
+                    self.assertIn(QUESTIONS[path][0],unescape(raw))
+
     def test_scope(self):
         c=self.client
         self.assertIn(b'Allow: /',c.call('/robots.txt'))

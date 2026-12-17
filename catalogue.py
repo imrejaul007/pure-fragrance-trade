@@ -72,6 +72,10 @@ def directory(v):
             v.desc=s['name']+'. '+evidence['note']
             out='<p class="notice" role="status">Direct enquiries paused. '+e(evidence['note'])+'</p>'+out
             inquiry=a('/request-quote?item=/oils','Ask the directory for alternatives','button')
+        if len(v.desc)>160:
+            detail=('Check sample terms, minimums and dispatch with the supplier.' if accepts_quotes(s)
+                    else 'Direct enquiries paused. Review the source note and ask for alternatives.')
+            v.desc=s['name']+' in '+where+'. '+detail
         out+='<div class="line">'+a(s['website'],'Visit supplier ↗','button outline')+inquiry+v.save(p)+'</div>'
         from business import evidence_for
         for doc in evidence_for(v,k):
@@ -181,12 +185,15 @@ def oils(v):
         suppliers={r['supplier'] for r in rows}
         current_rows=[x for x in rows if x['current']]
         current_count=len(current_rows)
-        summary=f"{len(rows)} pack records from {len(suppliers)} suppliers. {current_count} currently listed as available."
+        coverage=f"{len(rows)} pack record{'s' if len(rows)!=1 else ''} from {len(suppliers)} supplier{'s' if len(suppliers)!=1 else ''}"
+        summary=f"{coverage}. {current_count} currently listed as available."
         if rows:
             summary+=" Latest observation "+max(x['checked'] for x in rows)+"."
         if not current_rows:
             summary+=' Request a new quote before purchasing.'
-        v.desc=v.title+'. '+summary
+        v.desc=f"{v.title}. {coverage}. {current_count} listed as available."
+        if rows:v.desc+=' Last checked '+max(x['checked'] for x in rows)+'.'
+        if not current_count:v.desc+=' Request a fresh quote.'
         out+=sub(summary)
         if len(suppliers)==1:
             out+=tag('Single supplier')+sub('This selection has no competing seller. Use the price as a reference only.')

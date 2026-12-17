@@ -17,7 +17,7 @@ PATHS.update(('/ar/request-quote','/ar/research','/ar/faq'))
 PATHS.update({'/ar'+p for p in PATHS if p in ('/scents','/suppliers-in') or
               p.startswith(('/oils/','/scents/','/suppliers-in/','/suppliers/')) and
               p not in ('/suppliers/claim','/suppliers-in/united-arab-emirates')})
-HOLD={x['path'] for x in load('pages') if x['robots']!='default'}
+HOLD=set(editorial_review.QUESTIONS)
 ASSETS={'/'+p.name:p for p in (ROOT/'web/assets').iterdir() if p.name in ('app.css','app.js','mark.png','studio.webp')}
 ASSETS.update({'/data/'+p.name:p for p in (ROOT/'data').glob('fragrance-oil-*')})
 def e(x):return escape(str(x),quote=True)
@@ -161,7 +161,7 @@ class RequestView:
             parent='/'+path.split('/')[1];extra=' / '+a(parent,self.titles[parent])if parent!=path and parent in self.titles else ''
             crumbs='<div class="crumb">'+a('/','Home')+extra+' / '+e(self.title)+'</div><h1>'+e(self.title)+'</h1>'
         if self.q.get('ok')=='1':crumbs+='<p class="notice" role="status">Changes saved.</p>'
-        head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(self.title)} | {BRAND}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
+        head=f'<!doctype html><html lang="{"ar" if ar else "en"}"><head><meta charset="utf-8"><meta name="csrf" content="{e(self.csrf)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(discovery.document_title(self.title,BRAND))}</title><meta property="og:title" content="{e(self.title)}"><meta name="description" content="{e(desc)}">{meta}<link rel="icon" href="/mark.png"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>'
         metrics='yes' if self.cookies.get('pft_metrics')=='yes' else 'no'
         if ar:
             head=head.replace('<html lang="ar">','<html lang="ar" dir="rtl">')

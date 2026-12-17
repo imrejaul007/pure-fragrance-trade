@@ -32,7 +32,7 @@ def allowed(path, screens, held):
         return False
     if path.startswith('/guides/') and env('GUIDES')!='approved':
         return False
-    if path in held and path not in env('REVIEWED_OILS').split(','):
+    if path in held:
         return False
     return screens.get(path,('', ''))[1] in ('','Trust','Resources')
 
@@ -40,6 +40,12 @@ def allowed(path, screens, held):
 def indexed(v):
     return (live() and v.method in ('GET','HEAD') and v.code==200 and
             not v.env.get('QUERY_STRING') and v.path in getattr(v,'published',set()))
+
+
+def document_title(title,brand):
+    # Keep full product and merchant names even if the optional suffix does not fit.
+    full=title+' | '+brand
+    return title if len(full)>60 or brand in title else full
 
 
 def description(v):
@@ -90,6 +96,9 @@ def metadata(v,brand):
         entity={'@type':'DefinedTerm','name':scent['name'],'description':scent['description'],
                 'termCode':v.path.split('/')[-1],'url':url,'inDefinedTermSet':base+'/oils'}
         page['citation']=base+'/methodology'
+        from editorial_review import active
+        release=v.changes.get(('release',v.path),{})
+        if active(release):page['citation']=[page['citation'],release['evidence']]
     elif v.schema=='Article':
         entity={'@type':'Article','headline':v.title,'publisher':publisher,'description':description(v),
                 'mainEntityOfPage':{'@id':page['@id']}}
