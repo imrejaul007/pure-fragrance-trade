@@ -211,6 +211,7 @@ def admin(v,s):
         out+=action('/admin/weekly-review.csv','Download weekly review with source links')
         out+=h('Historical pack review')+sub(RESEARCH['scope'])
         out+=table('Check|Packs',([e(key),n] for key,n in sorted(counts.items())))
+        out+=action('/admin/supplier-review.csv','Download supplier verification worksheet')
         out+=action('/admin/pack-review.csv','Download complete exception list')
         out+='<form class="filters">'+select('shop','Supplier',{'':'All',**{k:v.shops.get(k,{}).get('name',k) for k in sorted({r['supplier'] for r in records})}},q.get('shop'))+select('check','Check',['']+sorted(counts),q.get('check'))+'<button>Filter</button></form>'
         out+=h('Merchant recheck')+sub('The second check compares displayed packs with historical totals. Confirm currency, exact variant and rights before publishing. A matching title or amount does not establish stock.')

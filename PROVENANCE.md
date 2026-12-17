@@ -5,7 +5,7 @@ Reviewed 17 December 2026. Each path is versioned in Git. Owners below are the r
 | Material | Source and version | Use and limits | Replacement owner |
 |---|---|---|---|
 | Brand mark | Project-generated [mark.png](web/assets/mark.png), SHA-256 prefix `f4ad9d6a70f6` | Local brand illustration. Confirm the final mark and rights with the operator. | Design |
-| Studio image | Project-generated [studio.webp](web/assets/studio.webp), SHA-256 prefix `cf4b18b7b45f` | Local illustration, 143,052 bytes. Does not depict an authenticated seller product. | Design |
+| Studio image | Project-generated [studio.webp](web/assets/studio.webp), SHA-256 prefix `cf4b18b7b45f` | Local illustration, 143,052 bytes. [Image build](deploy/images.sh) uses ImageMagick to create 480 × 320 and 768 × 512 derivatives with the same rights restrictions. Does not depict an authenticated seller product. | Design |
 | Typography and controls | [CSS](web/assets/app.css), system fonts and inline text symbols | No hosted font service or imported icon pack. Review fallbacks in English and Arabic. | Frontend |
 | Original supplier snapshot | [Source](https://fragranceoils.com/data) and [citation](https://doi.org/10.5281/zenodo.22157303), 65 records | Source metadata identifies CC BY 4.0. Retain creator, link, licence and change notice. | Data editor |
 | Original usage snapshot | [Source](https://fragranceoils.com/guides/fragrance-oil-usage-rates), 15 rows | Source metadata identifies CC BY 4.0. Retain attribution. A range is an editorial reference. | Technical reviewer |

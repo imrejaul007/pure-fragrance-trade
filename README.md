@@ -21,12 +21,23 @@ Use a clean virtual environment with Python 3.12 or later. The unit tests and se
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+bash deploy/images.sh
 python directory.py seed
 python directory.py tick
 gunicorn --bind 127.0.0.1:18643 directory:application
 ```
 
 Run `bash deploy/check.sh` against a temporary database. To include the browser suite, install Playwright 1.51.0 and its Chromium build in the test environment and set `BROWSER_TEST=1`. Set `CHROMIUM` if using a local browser binary. The suite uses an isolated HTTP fixture on loopback port 8133. Never use deployment credentials in the test runner.
+
+Install ImageMagick with WebP support on the build host to generate 480 and 768 pixel versions of the studio illustration. The browser suite requires both. Without the tool the server installer retains the 1200 pixel original. Build before launching the server so its asset list includes the generated files.
+
+## Supplier verification
+
+Staff with source access can download /admin/supplier-review.csv from the sources desk. Preserve a private original. Review a copy in text mode so dates and identifiers stay intact. Work through undated listings first. Separate sample terms, dispatch, minimum quantity, applications and shipping coverage. A link check alone cannot establish any of those facts.
+
+Keep the first nine columns unchanged. Enter confirmed, unknown, correction or hold in finding. Record the actual observation date (YYYY-MM-DD), public HTTPS evidence URL, accountable reviewer and a short explanation in the remaining columns. Never include private correspondence, signed links or contact details. Use the existing moderated profile revision process for corrections.
+
+Run `python supplier_review.py original.csv reviewed.csv` outside the shared repository. The checker rejects missing fields, duplicate decisions, changed evidence and future dates. Exit 2 indicates unresolved rows, including paused profiles. Exit 0 means the worksheet is complete with no flagged exceptions. Neither outcome publishes or verifies seller data. Keep both files private.
 
 ## Data and rights
 

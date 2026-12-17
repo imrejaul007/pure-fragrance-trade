@@ -56,6 +56,26 @@ class Evidence(unittest.TestCase):
             c.post('/request-quote',op,422,kind='quote',shop='bitter-creek',subject='test',email='fixture@example.org',
                    quantity='4',unit='g',application='soap',destination='USA',preference='Email',consent='yes')
 
+    def test_supplier_worksheet(self):
+        from datetime import date
+        from supplier_review import check, FIELDS
+        path='/admin/supplier-review.csv'
+        Client(self).call(path,303)
+        Client(self,'buyer').call(path,403)
+        rows=list(csv.DictReader(io.StringIO(Client(self,'pricing').call(path).decode())))
+        self.assertEqual(len(rows),61*len(FIELDS))
+        self.assertEqual([bool(r['profile_date']) for r in rows],[False]*95+[True]*210)
+        self.assertTrue(all(r['source_url'] and r['link_checked'] and not r['reviewer'] for r in rows))
+        today=date(2026,12,18)
+        answers=[dict(r,reviewer='Fixture',finding='unknown',notes='Missing confirmation',
+                      observed_on='2026-12-18',evidence_url='https://example.org/') for r in rows]
+        self.assertEqual(check(rows,reversed(answers),today),305)
+        for invalid in (answers[:-1],answers+answers[:1],rows):
+            with self.assertRaises(ValueError):check(rows,invalid,today)
+        for change in (dict(field='other'),dict(listed='altered'),dict(observed_on='2026-12-19'),
+                       dict(evidence_url='http://example.org'),dict(reviewer='  ')):
+            with self.assertRaises(ValueError):check(rows,[dict(answers[0],**change)]+answers[1:],today)
+
     def test_source_queue(self):
         path='/admin/pack-review.csv'
         Client(self).call(path,303)

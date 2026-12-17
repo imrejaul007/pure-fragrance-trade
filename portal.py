@@ -246,6 +246,13 @@ class RequestView:
             self.need(staff(self,'sources'))
             self.headers.append(('Content-Disposition','attachment; filename="weekly-review.csv"'))
             return 'text/csv',as_csv(weekly_reviews(self.cat,self.shops,self.prices))
+        if p=='/admin/supplier-review.csv':
+            from workspace import staff
+            from reconciliation import as_csv
+            from supplier_review import worksheet
+            self.need(staff(self,'sources'))
+            self.headers.append(('Content-Disposition','attachment; filename="supplier-review.csv"'))
+            return 'text/csv',as_csv(worksheet(self.shops))
         if p=='/admin/pack-review.csv':
             from workspace import staff
             from reconciliation import as_csv,exceptions
