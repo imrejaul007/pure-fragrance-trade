@@ -131,3 +131,16 @@ class Pilot(TestCase):
             self.assertEqual(next(r for r in queue() if r['sku'])['task'],'refresh price')
         with self.db:trade.review(self.db,ref,3,'withdrawn','test only')
         self.assertEqual(queue(),initial)
+
+    def test_local_questions_and_scent_briefs(self):
+        import research,editorial_review
+        self.assertEqual(set(json.loads(self.client.call('/api/countries'))),set(research.MARKET_QUESTIONS))
+        for r in json.loads(self.client.call('/api/research')):
+            for lang,prefix in enumerate(('','/ar')):
+                self.assertIn(research.MARKET_QUESTIONS[r['country']][lang],self.client.call(prefix+r['path']).decode())
+        pairs={'/oils/'+key:pair for key,pair in research.BRIEFS.items()}|editorial_review.QUESTIONS
+        self.assertEqual(len(set(q for q,a in pairs.values())),30)
+        for path,(question,answer) in pairs.items():
+            page=self.client.call(path).decode()
+            for item in (question,answer,'Set a price alert','Explore this family','No merchant SKU on file'):
+                self.assertIn(item,page)

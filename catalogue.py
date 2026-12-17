@@ -98,7 +98,7 @@ def directory(v):
         explicit=sum(ships_to(s,c) for s in matches)
         v.desc=f'{len(matches)} suppliers based in {c}. {count} list a minimum and {dated} have a source check date. Confirm stock and delivery directly.'
         out+=h('What the records show')+sub(v.desc)+sub(f'{explicit} explicitly mention {c} as a destination. Worldwide claims are separate.')
-        out+=research.location(v,c)
+        out+=research.local_terms(v,c)+research.location(v,c)
         out+=a('/suppliers?'+urlencode({'ships':c}),'Find listings that name '+c+' as a destination')+' · '+a('/guides/where-to-buy-fragrance-oils-wholesale','How to compare wholesale terms')
     if p=='/suppliers':
         active_filters={k:q[k] for k in ('country','family','ships','name','moq','use','proof','since') if q.get(k)}

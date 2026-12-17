@@ -149,3 +149,32 @@ def page(v):
     if ar:return out+a('/ar/faq','الأسئلة الشائعة')+' · '+a('/ar/uae','دراسة الإمارات')+' · '+a('/data','المصادر بالإنجليزية')
     return out+' · '.join(a(p,t) for p,t in [('/faq','Buyer FAQ'),('/data','Data sources'),('/methodology','Price methodology'),
                                             ('/api/research','Coverage in JSON'),('/suppliers-in/united-arab-emirates','UAE research pilot')])
+
+MARKET_QUESTIONS={
+    'Australia':('Can the same warehouse send a sample and a carton to my state? Ask for both freight quotes using your postcode.','هل يرسل المستودع نفسه العيّنة والكرتون إلى ولايتي؟ اطلب تكلفة الشحنتين حسب الرمز البريدي.'),
+    'Brazil':('Is the minimum per scent or per order? Ask for separate prices in grams and millilitres if both formats are sold.','هل الحد الأدنى لكل رائحة أم للطلب؟ اطلب سعراً منفصلاً للغرام والملليلتر إن توفّرت الوحدتان.'),
+    'Canada':('Which province will the oil ship from? Ask whether the ounce shown is a unit of weight or volume before comparing courier quotes.','من أي مقاطعة تنطلق الشحنة؟ تحقّق من نوع الأونصة قبل مقارنة تكاليف النقل.'),
+    'France':('Does the listed address identify a sales office, a dispatch site or the manufacturer? Ask for the origin of the particular reference you sampled.','هل العنوان لمكتب مبيعات أم لموقع الشحن أم للمصنع؟ اسأل عن منشأ العيّنة المحددة.'),
+    'Germany':('Does a waived order value minimum also cover a single test bottle? Ask for the smallest pack and the total to your delivery address.','هل يشمل إلغاء الحد الأدنى لقيمة الطلب عبوة تجريبية واحدة؟ اسأل عن أصغر عبوة والتكلفة حتى عنوانك.'),
+    'India':('Can I order a small sample against the same code as a kilogram quote? Ask for the dispatch city, bulk lead time and sample credit separately.','هل رمز العيّنة الصغيرة يطابق رمز عبوة الكيلوغرام؟ اسأل عن مدينة الشحن ومدة التجهيز وخصم قيمة العيّنة.'),
+    'Italy':('Can the seller quote a weighed sample and a repeat pack in the same unit? Ask whether the price covers packaging.','هل يمكن تسعير العيّنة والعبوة التالية بوحدة وزن واحدة؟ اسأل عن تكلفة التغليف.'),
+    'Netherlands':('Can mixed fragrance codes count toward the opening order? Confirm which warehouse handles a cross-border reorder.','هل تُجمع عدة روائح لبلوغ الحد الأدنى للطلب الأول؟ اسأل عن مستودع إعادة الطلب عبر الحدود.'),
+    'New Zealand':('What is the smallest sample dispatch, and does the carrier quote include delivery to my island and postcode?','ما أصغر شحنة عيّنات؟ وهل يشمل السعر التوصيل إلى جزيرتي ورمزي البريدي؟'),
+    'Poland':('Can a trial bottle and a production pack be reserved together? Ask whether the quoted amount is per scent or for a mixed set.','هل يمكن حجز عبوة تجريبية وعبوة إنتاج معاً؟ وهل السعر للرائحة الواحدة أم للمجموعة؟'),
+    'South Africa':('Where can I collect samples, and which products qualify for courier delivery to my suburb? Ask for both totals.','أين يمكن استلام العيّنات؟ وما الأصناف المتاحة للتوصيل إلى الحي؟ اطلب التكلفة في الحالتين.'),
+    'Spain':('Is the dispatch point on the mainland or an island? Ask the seller to confirm the route and delivery time to your postcode.','هل نقطة الشحن في البر الرئيسي أم في جزيرة؟ اطلب تأكيد المسار ومدة التوصيل إلى عنوانك.'),
+    'United Kingdom':('Does the quoted delivery service reach my postcode? Ask for separate sample and trade-carton dispatch dates.','هل تشمل خدمة الشحن رمزي البريدي؟ اسأل عن موعد إرسال العيّنة وموعد شحن الكرتون التجاري.'),
+    'United States':('Which warehouse serves my ZIP code, and is the 16 oz pack sold by weight? Ask for a separate freight total for each warehouse.','أي مستودع يخدم رمزي البريدي؟ وهل تباع عبوة ١٦ أونصة بالوزن؟ اطلب تكلفة الشحن من كل مستودع.')
+}
+
+
+def local_terms(v,c):
+    ar=v.ar
+    prompt=MARKET_QUESTIONS.get(c)
+    out=h('قبل طلب العيّنات' if ar else 'Before you order samples')
+    if prompt:out+=sub(prompt[int(ar)])
+    items=sorted((s for s in v.shops.values() if s['country']==c),key=lambda s:s['name'].casefold())
+    missing='غير محدد' if ar else 'Ask supplier'
+    return out+table('المورّد|المدينة المدرجة|الحد الأدنى|مكان الشحن' if ar else 'Supplier|Listed city|Order minimum|Dispatch site',
+                     ([a(('/ar' if ar else '')+'/suppliers/'+s['slug'],s['name']),e(s.get('city') or missing),
+                       e(s.get('min_order_qty') or missing),e(s.get('dispatch') or missing)] for s in items))

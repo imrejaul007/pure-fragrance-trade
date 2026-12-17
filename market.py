@@ -169,6 +169,6 @@ def render(v):
     country=next((c for c in v.countries if path=='/suppliers-in/'+slug(c)),None)
     if not country:return None
     shops=[s for s in v.shops.values() if country==s['country']]
-    from research import location
-    return out+sub('عدد الموردين المسجلين '+str(len(shops)))+location(v,country)+grid(card('/ar/suppliers/'+s['slug'],s['name'],
+    from research import location,local_terms
+    return out+sub('عدد الموردين المسجلين '+str(len(shops)))+local_terms(v,country)+location(v,country)+grid(card('/ar/suppliers/'+s['slug'],s['name'],
         COUNTRIES.get(s['country'],s['country'])) for s in shops)
