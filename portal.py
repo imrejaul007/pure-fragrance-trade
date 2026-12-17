@@ -217,6 +217,11 @@ class RequestView:
             return 'application/xml',sitemap(self.published if live() else set())
         if p=='/healthz':return 'application/json',json.dumps(dict(status='ok',scents=one(self.cat,'SELECT count(*) FROM scents')[0],prices=one(self.cat,'SELECT count(*) FROM prices')[0],operations=one(self.db,'PRAGMA user_version')[0]))
         self.catalog()
+        if p=='/admin/traffic.csv':
+            from workspace import staff
+            from reporting import export
+            self.need(staff(self,'reports'))
+            return export(self)
         if p=='/admin/pack-review.csv':
             from workspace import staff
             from reconciliation import as_csv,exceptions
@@ -331,13 +336,10 @@ class RequestView:
                 self.headers.append(('Content-Disposition','attachment; filename="pack-prices.csv"'))
                 return 'text/csv',buf.getvalue()
             return 'application/json',json.dumps(out[start:start+size])
-        if self.cookies.get('pft_metrics')=='yes' and p in self.published and method=='GET':
-            event(self.db,'view',p)
-            device='mobile' if re.search('mobile|android',self.env.get('HTTP_USER_AGENT',''),re.I) else 'desktop'
-            event(self.db,device,p)
-            for key,values in [('country',self.countries),('family',self.families),('utm_source',['google','bing','newsletter','partner','social'])]:
-                if q.get(key)in values:event(self.db,key+' · '+q[key],p)
-        return self.read()
+        from reporting import record_view
+        result=self.read()
+        record_view(self)
+        return result
 
 def serve(info,start,catfile):
     p=info.get('PATH_INFO','/')

@@ -222,3 +222,31 @@ class Completion(unittest.TestCase):
         self.assertEqual(one(self.db,'SELECT count(*) FROM subscriptions')[0],1)
         self.assertEqual(one(self.db,'SELECT count(*) FROM outbox')[0],1)
         self.assertIn(b'Product interest',self.admin.call('/admin/reports'))
+
+    def test_reporting_does_not_collect_free_text_or_mix_periods(self):
+        import csv,io
+        path='/admin/traffic.csv?days=7'
+        self.vendor.call(path,403)
+        self.buyer.call(path,403)
+        self.guest.call(path,303)
+        self.editor.call('/admin/traffic.csv?days=365',422)
+        self.guest.call('/suppliers-in/india?utm_source=google')
+        self.assertFalse(one(self.db,"SELECT count FROM events WHERE event='view'"))
+        self.guest.cookies['pft_metrics']='yes'
+        self.guest.call('/suppliers-in/india?utm_source=google')
+        self.guest.call('/scents/floral?utm_source=secret%40example.org')
+        self.guest.call('/suppliers?country=unknowncity&name=PrivateBuyer')
+        with self.db:
+            self.db.execute("INSERT INTO events VALUES(?,?,?,?)",(str(today()-timedelta(days=7)),'mobile','/',18))
+        records=list(csv.DictReader(io.StringIO(self.editor.call(path).decode())))
+        groups={(r['group'],r['label']):int(r['count']) for r in records}
+        self.assertEqual(groups['Supplier market','India'],1)
+        self.assertEqual(groups['Scent family','Floral'],1)
+        self.assertEqual(groups['Campaign source','google'],1)
+        self.assertEqual(groups['Activity','view'],3)
+        self.assertNotIn(('Device','mobile'),groups)
+        self.assertIn(b'mobile,18',self.admin.call('/admin/traffic.csv?days=30'))
+        self.assertIn(b'Download traffic CSV',self.admin.call('/admin/reports?days=7'))
+        for raw in ('secret','PrivateBuyer','unknowncity'):
+            self.assertNotIn(raw,str(records))
+            self.assertFalse(one(self.db,"SELECT 1 FROM events WHERE route LIKE ? OR event LIKE ?",'%'+raw+'%','%'+raw+'%'))

@@ -102,6 +102,8 @@ def reports(v,shop=''):
     args=(route,)if shop else ()
     summary=business.stats(v,shop)
     if not shop:
+        from reporting import panel
+        summary=panel(v)+summary
         total,empty=one(v.db,"SELECT COALESCE(SUM(count),0),COALESCE(SUM(CASE WHEN event='empty search' THEN count ELSE 0 END),0) FROM events WHERE event IN ('search','empty search')")
         summary+=sub(f'{empty} of {total} consented searches returned no results ({empty*100/total:.1f}%).' if total else 'No consented searches yet.')
         summary+=h('Product interest')+sub('Only confirmed subscriptions count as active interest. No orders are created.')
