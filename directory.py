@@ -1,10 +1,10 @@
 """Seed the directory and initialize the separate operations store. No third-party Python imports."""
 from pathlib import Path
-from decimal import Decimal
 from contextlib import closing
 from urllib.parse import parse_qs
 from html import escape, unescape
 import hashlib, json, mimetypes, os, re, sqlite3, sys
+from price_observation import money
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT/'web'
@@ -36,10 +36,6 @@ def page_rows():
     yield '/audit.html','report','Website audit',(WEB/'audit.html').read_text().replace('[[datasets]]',data)
 
 
-def money(value):
-    return int(Decimal(value.strip('≈$').replace(',',''))*100)
-
-
 def seed():
     import trade
     activity=trade.opsfile(DB)
@@ -62,7 +58,7 @@ def seed():
             raise ValueError('Observation lacks a matching scent or supplier')
         if not re.fullmatch(r'[1-9][0-9]*(?:[.][0-9]+)? (?:fl oz|oz)',record['pack']):
             raise ValueError('Invalid historical pack')
-        if date.fromisoformat(record['check'])>trade.today() or money(record['price'])<=0:
+        if date.fromisoformat(record['check'])>trade.today() or money(record['price'],allow_approx=False)<=0 or money(record['per unit'])<=0:
             raise ValueError('Invalid historical date or amount')
     revision=hashlib.sha256(json.dumps([pages,docs,oils,observations],sort_keys=True).encode()).hexdigest()
     with closing(sqlite3.connect(DB, timeout=30)) as db:
@@ -87,7 +83,7 @@ def seed():
             db.executemany('INSERT OR REPLACE INTO scents VALUES (?,?,?,?)',[
                 (k,v[0],v[1].split(' ·')[0],v[3]) for k,v in oils.items()])
             db.executemany('INSERT OR REPLACE INTO prices VALUES (?,?,?,?,?,?,?,?,?,?)',[
-                (x['path'],slugs[x['shop']],x['pack'],money(x['price']),money(x['per unit']),int('≈' in x['per unit']),x['check'],x['flashpoint'],x['IFRA Cat 12'],x['PF']) for x in observations])
+                (x['path'],slugs[x['shop']],x['pack'],money(x['price'],allow_approx=False),money(x['per unit']),int('≈' in x['per unit']),x['check'],x['flashpoint'],x['IFRA Cat 12'],x['PF']) for x in observations])
             db.execute('DELETE FROM internal_links')
             db.execute('DELETE FROM pages')
             db.executemany('INSERT INTO pages VALUES (?,?,?,?)',pages)
