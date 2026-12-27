@@ -55,3 +55,9 @@ form [role=status]{color:var(--color-primary)}
 @media(max-width:600px){.size-switch .size-tab{padding-inline:.55rem;font-size:.8rem}.size-switch .join{max-width:100%}}
 
 .trade{font-weight:600;letter-spacing:-.04em}.trade em{font-weight:300;font-style:normal}.trade i{font-style:normal;color:var(--color-primary)}
+
+.hero{gap:clamp(20px,4vw,65px);padding-block:clamp(32px,5vw,80px)}
+.hero h1{font-size:clamp(38px,5.5vw,80px);line-height:1.07;max-width:21ch;letter-spacing:-.045em;text-wrap:balance}
+.hero p{font-size:clamp(17px,1.35vw,21px);max-width:54ch;line-height:1.6}
+main form :is(input:not([type=checkbox],[type=radio]),select,button){font-size:16px;min-height:46px;max-width:100%}
+@media(max-width:680px){.hero{display:grid;grid-template-columns:1fr}.hero-img{max-height:230px;object-fit:contain;max-width:100%}.hero>*{min-width:0}.hero form{display:grid;gap:9px;grid-template-columns:1fr}}
