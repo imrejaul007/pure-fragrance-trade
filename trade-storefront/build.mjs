@@ -51,8 +51,48 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
   const moq=code==='C05'?t('Finished perfumes in multiples of 48 pieces. Oils start at 5 litres.','العطور الجاهزة بمضاعفات ٤٨ قطعة. تبدأ الزيوت من ٥ لترات.'):code==='C02'?t('Catalogue oils start at 100 ml per fragrance. Request finished perfume minimums by item.','تبدأ زيوت الكتالوج من ١٠٠ مل لكل عطر. اطلب الحد الأدنى للعطور الجاهزة لكل صنف.'):code==='C12'?t('Minimum 48 testers per SKU.','الحد الأدنى ٤٨ قطعة اختبار لكل صنف.'):t('Request the minimum for each item and pack separately. A calculator result is not an accepted order.','اطلب الحد الأدنى لكل صنف وعبوة على حدة. نتيجة الحاسبة ليست طلباً معتمداً.')
   const faq='<h2>'+t('How much can I order?','ما الكمية التي يمكن طلبها؟')+'</h2><p>'+moq+'</p><h2>'+t('When will it arrive?','متى يصل الطلب؟')+'</h2><p>'+t('Send the destination city, required date and quantity. Confirm stock, carrier acceptance, dispatch date and any excluded charges in writing before committing.','أرسل المدينة والتاريخ المطلوب والكمية. تأكد كتابياً من المخزون وقبول الناقل وموعد الشحن والرسوم المستثناة قبل الاتفاق.')+'</p>'
   const comparison=t('Compare two quotations','مقارنة عرضي سعر')
-  const terms=t('Use the same currency, unit, specification and delivery point. Include freight, fees and any excluded costs in each total.','استخدم نفس العملة والوحدة والمواصفات ونقطة التسليم. أضف الشحن والرسوم وأي تكاليف مستثناة لكل إجمالي.')
-  const calculator='<section class="compare"><h2>'+comparison+'</h2><p>'+terms+'</p><form oninput="compareQuotes(this)">'+[1,2].map(i=>'<fieldset><legend>'+t('Quote ','العرض ')+i+'</legend><label>'+t('Total cost','التكلفة الإجمالية')+' <input type="number" required step="any" min="0" inputmode="decimal"></label> <label>'+t('Quantity','الكمية')+' <input type="number" required step="any" min="0" inputmode="decimal"></label><output aria-live="polite"></output></fieldset>').join('')+'<button type="reset">'+t('Clear','مسح')+'</button></form></section><script>function compareQuotes(form){for(const row of form.querySelectorAll("fieldset")){const [a,b]=Array.from(row.querySelectorAll("input"),el=>el.valueAsNumber);const price=a/b;row.querySelector("output").value=a>0&&b>0&&Number.isFinite(price)&&price>0?new Intl.NumberFormat(document.documentElement.lang,{maximumSignificantDigits:8}).format(price)+" '+t('per unit','لكل وحدة')+'":""}}</script>'
+  const terms=t('Use the same currency, unit, specification and delivery point. Account for each cost once.','استخدم نفس العملة والوحدة والمواصفات ونقطة التسليم. احسب كل تكلفة مرة واحدة فقط.')
+  // Compare the cost of usable units. All numbers stay in this page.
+  function compareQuotes(form){
+   const ar=document.documentElement.lang==='ar'
+   const t=(en,arabic)=>ar?arabic:en
+   const fmt=n=>new Intl.NumberFormat(ar?'ar':'en',{maximumSignificantDigits:9}).format(n)
+   const prices=Array.from(form.querySelectorAll('fieldset'),row=>{
+    const fields=Array.from(row.querySelectorAll('input'))
+    const [total,quantity,extra,loss,minimum]=fields.map((el,i)=>i>1&&!el.value&&!el.validity.badInput?0:el.valueAsNumber)
+    const out=row.querySelector('output')
+    out.value=''
+    if(!fields.some(el=>el.value||el.validity.badInput))return null
+    if(!fields.every(el=>el.validity.valid)||!(total>0&&quantity>0&&loss<100)){
+     out.value=t('Enter a positive total and quantity. Check fees, minimum and loss (0 to under 100%).','أدخل إجمالياً وكمية أكبر من صفر. تحقق من الرسوم والحد الأدنى والفقد من صفر إلى أقل من ١٠٠٪.')
+     return null
+    }
+    if(quantity<minimum){
+     out.value=t('Below the minimum by ','الكمية أقل من الحد الأدنى بمقدار ')+fmt(minimum-quantity)
+     return null
+    }
+    const usable=quantity*(1-loss/100),cost=(total+extra)/usable
+    if(!Number.isFinite(cost)||cost<=0){out.value=t('Check the amounts','تحقق من المبالغ');return null}
+    out.value=fmt(cost)+t(' per usable unit · ',' لكل وحدة صالحة · ')+fmt(usable)+t(' usable units',' وحدة صالحة')
+    return cost
+   })
+   const [a,b]=prices
+   const result=form.querySelector('[data-difference]')
+   result.value=''
+   if(a&&b){
+    const gap=100*((Math.max(a,b)-Math.min(a,b))/Math.max(a,b))
+    result.value=gap<0.000001?t('Unit costs differ by less than 0.000001%','فرق التكلفة أقل من 0.000001٪'):
+     t('Quote ','العرض ')+fmt(a<b?1:2)+t(' costs less per usable unit by ',' أقل تكلفة لكل وحدة صالحة بنسبة ')+fmt(gap)+'%'
+   }
+  }
+  const inputs=[
+   [t('Quoted total','إجمالي العرض'),true],
+   [t('Quantity in the quote','الكمية في العرض'),true],
+   [t('Extra freight, duties and fees','الشحن والرسوم الإضافية')],
+   [t('Expected loss (%)','الفقد المتوقع (%)')],
+   [t('Minimum order quantity','الحد الأدنى للطلب')]
+  ]
+  const calculator='<section class="compare"><h2>'+comparison+'</h2><p>'+terms+'</p><p>'+t('Add only charges excluded from the total. Leave optional fields blank for zero. Results are estimates and do not reserve stock.','أضف فقط الرسوم غير المشمولة في الإجمالي. تُحسب الحقول الاختيارية الفارغة بصفر. النتائج تقديرية ولا تحجز المخزون.')+'</p><form onsubmit="return false" onreset="this.querySelectorAll(\'output\').forEach(o=>o.value=\'\')" oninput="compareQuotes(this)">'+[1,2].map(i=>'<fieldset><legend>'+t('Quote ','العرض ')+i+'</legend>'+inputs.map(([label,required])=>'<label>'+label+(required?' *':'')+' <input type="number" '+(required?'required':'')+' step="any" min="0" inputmode="decimal"></label>').join('')+'<output aria-live="polite"></output></fieldset>').join('')+'<output data-difference aria-live="polite"></output><button type="reset">'+t('Clear','مسح')+'</button></form></section><script>'+compareQuotes.toString()+'</script>'
   const questions=[...faq.matchAll(/<h2>(.*?)<\/h2><p>(.*?)<\/p>/g)].map(([,question,answer])=>({question,answer}))
   questions.push({question:t('Does a listed destination confirm delivery?','هل إدراج الوجهة يؤكد التوصيل؟'),answer:t('No. The list is for enquiries. Request written acceptance for the exact goods, quantity and route.','لا. القائمة للاستفسارات فقط. اطلب موافقة خطية تخص البضاعة والكمية والمسار المحدد.')})
   const routeAnswer='<h2>'+questions.at(-1).question+'</h2><p>'+questions.at(-1).answer+'</p>'
