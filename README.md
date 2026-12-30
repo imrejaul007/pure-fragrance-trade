@@ -6,6 +6,12 @@ A server-rendered fragrance directory for buyers, suppliers and reviewers. The s
 
 [Release coverage and outstanding decisions](RELEASE.md) · [Original task list and acceptance criteria](PLAN.md) · [New logo](web/assets/mark.png)
 
+## Checking outstanding work
+
+Run `node tools/phase-report.mjs` from the repository root with Node 22 or later to list the owner and status of each outstanding item across phases 0–11. Add `--json` to include the evidence and remaining requirements. This reads the register and checks its totals. It does not repeat the original tests or approve a launch.
+
+Run `node trade-storefront/check.mjs` for isolated preview and simulated public builds. The test uses a reserved example domain and checks the transition back to private mode. With Node installed, the browser suite also checks storefront filters, product selection and quotation comparison in English and Arabic. These checks do not contact the external enquiry desk.
+
 ## Buying and review tools
 
 - `/research` shows the coverage of the current directory by listed country, with original profile dates, reported minimums, enquiry availability and current pack evidence. Country counts describe the directory only.

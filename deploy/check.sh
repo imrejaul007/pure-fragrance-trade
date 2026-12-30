@@ -53,6 +53,7 @@ if [[ ${BROWSER_TEST:-0} == 1 ]]; then
  kill -0 "$server"
  python3 tests/browser_smoke.py
  if command -v node >/dev/null; then
+  node tools/phase-report.mjs --json >/dev/null
   node tools/editorial-review/directory-reconcile.test.mjs
   node trade-storefront/check.mjs
   python3 tests/storefront_browser.py
