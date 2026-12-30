@@ -33,7 +33,9 @@ def check(original, edited, today):
     expected = {}
     for row in original:
         key = row['supplier'], row['field']
-        if key in expected or not key[0] or key[1] not in FIELDS:
+        if (None in row or not (key[0] or '').strip() or key in expected
+                or key[1] not in FIELDS or row.get('routing') not in ('open','hold')
+                or any(row.get(k) is None for k in HEADER[:9])):
             raise ValueError('Invalid baseline')
         expected[key] = row
     if not expected or len(expected) != len({k[0] for k in expected}) * len(FIELDS):
@@ -49,7 +51,12 @@ def check(original, edited, today):
         if not all((row[k] or '').strip() for k in HEADER[10:]):
             raise ValueError(f'Row {line}: missing evidence or attribution')
         stamp = date.fromisoformat(row['observed_on'])
-        url = urlsplit(row['evidence_url'])
+        raw = row['evidence_url']
+        if any(c.isspace() or ord(c)<32 or c=='\\' for c in raw):
+            raise ValueError(f'Row {line}: invalid evidence link')
+        url = urlsplit(raw)
+        if url.port == 0 or url.netloc.endswith(':'):
+            raise ValueError(f'Row {line}: invalid evidence port')
         if stamp > today or stamp.isoformat() != row['observed_on'] or url.scheme != 'https' or not url.hostname or url.username is not None:
             raise ValueError(f'Row {line}: check evidence date and URL')
         if status == 'confirmed' and not row['listed'].strip():

@@ -29,6 +29,12 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
   const topic=t('Buying guide','دليل الشراء'),catalog=t('Fragrance enquiries','استفسارات العطور')
   const guide=t(...advice)
   const briefs={
+   Ingredients:['Specify oil code, grade, application and quantity by mass or volume. Request a dated sample and batch documents.','حدد رمز الزيت ودرجته والاستخدام والكمية بالوزن أو الحجم. اطلب عينة مؤرخة ووثائق التشغيلة.'],
+   Bottles:['Specify fill volume, glass colour and neck finish. Check a sample with your pump against the dimensioned drawing.','حدد حجم التعبئة ولون الزجاج ومواصفات العنق. طابق عينة مع المضخة والرسم بالأبعاد.'],
+   Closures:['Match cap and pump to the bottle. Request dip tube length, spray output and leak test results for the assembled pack.','طابق الغطاء والمضخة مع الزجاجة. اطلب طول أنبوب السحب وكمية الرش ونتائج اختبار التسرب للعبوة المجمعة.'],
+   Boxes:['Send bottle dimensions, insert style and artwork version. Separate tooling and printing costs and approve a physical proof.','أرسل أبعاد الزجاجة ونوع الحشوة وإصدار التصميم. افصل تكلفة القالب عن الطباعة واعتمد نموذجاً فعلياً.'],
+   Filling:['Quote units per batch and fill volume. Agree who supplies components, how losses are measured and how rejects are recorded.','حدد عدد الوحدات لكل دفعة وحجم التعبئة. اتفق على مورّد المكونات وطريقة قياس الفاقد وتسجيل الوحدات المرفوضة.'],
+   Manufacturing:['Define formula ownership, sample approval and batch size. Request separate lead times for development, sourcing and production.','حدد ملكية التركيبة وآلية اعتماد العينة وحجم الدفعة. اطلب مدة مستقلة للتطوير والتوريد والإنتاج.'],
    'Retail stores':['List outlets by city and show the proposed shelf allocation.','حدد الفروع حسب المدينة والمساحة المخصصة على الأرفف.'],
    'Online retail':['Name the marketplace and clarify who handles returns and local fulfilment.','حدد المنصة والمسؤول عن الإرجاع والتنفيذ المحلي.'],
    'Wholesale network':['Separate confirmed reseller orders from forecast demand.','افصل طلبات الموزعين المؤكدة عن توقعات الطلب.'],
@@ -81,7 +87,7 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
    result.value=''
    if(a&&b){
     const gap=100*((Math.max(a,b)-Math.min(a,b))/Math.max(a,b))
-    result.value=gap<0.000001?t('Unit costs differ by less than 0.000001%','فرق التكلفة أقل من 0.000001٪'):
+    result.value=a===b?t('Equal cost per usable unit','التكلفة متساوية لكل وحدة صالحة'):gap<0.000001?t('Unit costs differ by less than 0.000001%','فرق التكلفة أقل من 0.000001٪'):
      t('Quote ','العرض ')+fmt(a<b?1:2)+t(' costs less per usable unit by ',' أقل تكلفة لكل وحدة صالحة بنسبة ')+fmt(gap)+'%'
    }
   }
@@ -92,20 +98,44 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
    [t('Expected loss (%)','الفقد المتوقع (%)')],
    [t('Minimum order quantity','الحد الأدنى للطلب')]
   ]
-  const calculator='<section class="compare"><h2>'+comparison+'</h2><p>'+terms+'</p><p>'+t('Add only charges excluded from the total. Leave optional fields blank for zero. Results are estimates and do not reserve stock.','أضف فقط الرسوم غير المشمولة في الإجمالي. تُحسب الحقول الاختيارية الفارغة بصفر. النتائج تقديرية ولا تحجز المخزون.')+'</p><form onsubmit="return false" onreset="this.querySelectorAll(\'output\').forEach(o=>o.value=\'\')" oninput="compareQuotes(this)">'+[1,2].map(i=>'<fieldset><legend>'+t('Quote ','العرض ')+i+'</legend>'+inputs.map(([label,required])=>'<label>'+label+(required?' *':'')+' <input type="number" '+(required?'required':'')+' step="any" min="0" inputmode="decimal"></label>').join('')+'<output aria-live="polite"></output></fieldset>').join('')+'<output data-difference aria-live="polite"></output><button type="reset">'+t('Clear','مسح')+'</button></form></section><script>'+compareQuotes.toString()+'</script>'
+  const calculator='<section class="compare"><h2>'+comparison+'</h2><p>'+terms+'</p><p>'+t('Add only charges excluded from the total. Leave optional fields blank for zero. Results are estimates and do not reserve stock.','أضف فقط الرسوم غير المشمولة في الإجمالي. تُحسب الحقول الاختيارية الفارغة بصفر. النتائج تقديرية ولا تحجز المخزون.')+'</p><form onsubmit="return false" onreset="this.querySelectorAll(\'output\').forEach(o=>o.value=\'\')" oninput="compareQuotes(this)">'+[1,2].map(i=>'<fieldset><legend>'+t('Quote ','العرض ')+i+'</legend>'+inputs.map(([label,required])=>'<label>'+label+(required?' *':'')+' <input type="number" '+(required?'required':'')+' step="any" min="0" inputmode="decimal"></label>').join('')+'<output aria-live="polite"></output></fieldset>').join('')+'<output data-difference aria-live="polite"></output><button type="reset">'+t('Clear','مسح')+'</button></form></section><script>'+compareQuotes.toString()+';window.addEventListener("pageshow",()=>compareQuotes(document.querySelector(".compare form")))</script>'
   const questions=[...faq.matchAll(/<h2>(.*?)<\/h2><p>(.*?)<\/p>/g)].map(([,question,answer])=>({question,answer}))
   questions.push({question:t('Does a listed destination confirm delivery?','هل إدراج الوجهة يؤكد التوصيل؟'),answer:t('No. The list is for enquiries. Request written acceptance for the exact goods, quantity and route.','لا. القائمة للاستفسارات فقط. اطلب موافقة خطية تخص البضاعة والكمية والمسار المحدد.')})
   const routeAnswer='<h2>'+questions.at(-1).question+'</h2><p>'+questions.at(-1).answer+'</p>'
   const list=desk==='Scentvance'?categories.map(x=>x[lang]):choices[+ar]
   const tiles=list.map((v,i)=>'<a href="'+url('service-'+i)+'"><small>0'+(i+1)+'</small>'+esc(v)+' →</a>').join('')
-  const products=items.map(([id,b,n,size])=>'<a href="'+url(id)+'"><small>'+esc(b)+'</small><bdi>'+esc(n)+'</bdi> · '+esc(size)+'</a>').join('')
+  function filterCatalogue(){
+   const box=document.getElementById('scents')
+   const search=document.getElementById('scent-query')
+   const house=document.getElementById('scent-house')
+   const status=document.getElementById('scent-count')
+   const ar=document.documentElement.lang==='ar'
+   function update(){
+    const words=search.value.trim().toLowerCase().split(/\s+/)
+    let count=0
+    for(const card of box.children){
+     const text=[card.dataset.house,card.querySelector('bdi').textContent,card.textContent,card.dataset.family].join(' ').toLowerCase()
+     card.hidden=!!((house.value&&house.value!==card.dataset.house)||!words.every(w=>text.includes(w)))
+     if(!card.hidden)count++
+    }
+    status.textContent=count?(ar?'عدد النتائج ':'Matches ')+count+' / '+box.children.length:
+      (ar?'لا توجد نتائج. جرّب اسماً آخر أو امسح عوامل التصفية.':'No matches. Try another name or clear the filters.')
+   }
+   search.addEventListener('input',update)
+   house.addEventListener('change',update)
+   document.getElementById('scent-reset').onclick=()=>{search.value=house.value='';update();search.focus()}
+   window.addEventListener('pageshow',update)
+   update()
+  }
+  const filters='<div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:12px"><label>'+t('Perfume, family or size','العطر أو العائلة أو الحجم')+'<br><input type="search" id="scent-query" aria-controls="scents"></label><label>'+t('Brand','العلامة التجارية')+'<br><select id="scent-house" aria-controls="scents"><option value="">'+t('All brands','جميع العلامات')+'</option>'+[...new Set(items.map(x=>x[1]))].map(b=>'<option>'+esc(b)+'</option>').join('')+'</select></label><button type="button" id="scent-reset">'+t('Clear filters','مسح عوامل التصفية')+'</button><span role="status" id="scent-count"></span></div>'
+  const products=items.map(([id,b,n,size,family])=>'<a data-house="'+esc(b)+'" data-family="'+esc(family)+'" href="'+url(id)+'"><small>'+esc(b)+'</small><bdi>'+esc(n)+'</bdi> · '+esc(size)+'</a>').join('')
   function head(key,title,desc,type){
    const path=url(key),link=k=>origin+'/'+(k==='index.html'?'':k)
    paths.push(path)
    const schema={'@context':'https://schema.org','@type':type,name:title,inLanguage:lang,description:desc,publisher:{'@type':'Organization',name:brand}}
    if(!key)schema.hasPart={'@type':'FAQPage',inLanguage:lang,mainEntity:questions.map(({question,answer})=>({'@type':'Question',name:question,acceptedAnswer:{'@type':'Answer',text:answer}}))}
    if(live)schema.url=link(path)
-   return '<link rel="alternate" type="application/json" href="catalogue.json"><meta name="description" content="'+esc(desc)+'">'+(live?'<link rel="canonical" href="'+link(path)+'">'+['en','ar'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+link(url(key,l==='ar'))+'">').join(''):'')+'<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'+css
+   return '<link rel="alternate" type="application/json" href="catalogue.json"><meta name="description" content="'+esc(desc)+'">'+(live?'<link rel="canonical" href="'+link(path)+'">'+['en','ar','x-default'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+link(url(key,l==='ar'))+'">').join(''):'')+'<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>'+css
   }
   function page(key,title,desc,body,type='WebPage'){
    const full=title+' · '+brand
@@ -113,7 +143,7 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
    put(url(key),html)
   }
   const area=destinations.length&&destinations.length<25?'<p>'+t('Enquiry destinations','وجهات الاستفسار')+' · '+destinations.map(x=>x[2]).join(' / ')+'</p>':''
-  const block='<div class="desk" id="buying"><h2>'+topic+'</h2><p>'+esc(guide)+'</p>'+area+'<div class="tiles">'+tiles+'</div>'+faq+routeAnswer+(items.length?'<h2 id="perfumes">'+catalog+'</h2><label>'+t('Filter by brand or perfume','ابحث بالعلامة أو العطر')+' <input type="search" oninput="for(const a of document.querySelectorAll(&quot;#scents a&quot;))a.hidden=!a.textContent.toLowerCase().includes(this.value.trim().toLowerCase())"></label><div class="tiles" id="scents">'+products+'</div>':'')+'</div>'
+  const block='<div class="desk" id="buying"><h2>'+topic+'</h2><p>'+esc(guide)+'</p>'+area+'<div class="tiles">'+tiles+'</div>'+faq+routeAnswer+(items.length?'<h2 id="perfumes">'+catalog+'</h2>'+filters+'<div class="tiles" id="scents">'+products+'</div><script>('+filterCatalogue.toString()+')()</script>':'')+'</div>'
   const header=head('',brand,brand+' · '+guide,'CollectionPage')
   let html=raw.replace('</head>',()=>header+'</head>').replace('</main>',()=>block+'</main>').replace('</h1>',()=>'</h1><a style="color:inherit;text-decoration:underline;display:block;padding:8px 0" href="#buying">'+topic+'</a>'+(items.length?'<a style="color:inherit;text-decoration:underline" href="#perfumes">'+catalog+'</a>':''))
   if(live)html=html.replace(/<meta name="?robots"? content=(?:"noindex[^"]*"|noindex)>/,'<meta name="robots" content="index,follow">').replaceAll("document.querySelector('[hreflang]')","document.querySelector('a[hreflang]')")
@@ -122,7 +152,7 @@ function publishDesk({desk,brand,region,code,choices,items,advice}) {
   list.forEach((name,i)=>page('service-'+i,name,brand+' · '+name+' — '+(briefs[choices[0][i]]?t(...briefs[choices[0][i]])+' ':'')+guide,area+(desk==='Scentvance'?'<a href="'+home+'?pick='+categories[i].id+'#range">'+t('Choose application','اختر التطبيق')+'</a>':form('pick',i))+faq+routeAnswer+calculator+'<div class="tiles">'+tiles+'</div>','Service'))
   for(const [id,b,n,size,family,description] of items){
    const detail=t(description,b+' · '+n+' · '+size+' — اطلب تأكيد التوافر والسعر والكمية المتاحة لوجهتك.')
-   page(id,b+' · '+n,detail,'<p><bdi>'+esc(size)+' · '+esc(family)+'</bdi></p><p>'+t('Catalogue reference only. Confirm price and availability by quotation.','مرجع من الكتالوج فقط. يُحدد السعر والتوافر بعرض سعر.')+'</p>'+form('product',id)+faq+'<a href="'+home+'#perfumes">'+catalog+'</a>')
+   page(id,b+' · '+n+t('',' · استفسار عن العطر'),detail,'<p><bdi>'+esc(size)+' · '+esc(family)+'</bdi></p><p>'+t('Catalogue reference only. Confirm price and availability by quotation.','مرجع من الكتالوج فقط. يُحدد السعر والتوافر بعرض سعر.')+'</p>'+form('product',id)+faq+'<a href="'+home+'#perfumes">'+catalog+'</a>')
   }
   pages.push({lang,questions,guide,home,services:list.map((name,i)=>({name,path:url('service-'+i)})),destinations:destinations.map(x=>x[1])})
  }

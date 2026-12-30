@@ -17,8 +17,8 @@ def compare(db,stream,mode,start,end):
         raise ValueError('Expected '+','.join(FIELDS))
     expected={}
     for n,row in enumerate(source,2):
-        if (None in row or None in row.values() or row['mode']!=mode or not row['customer']
-            or not row['event'] or not row['kind'] or row['event'] in expected
+        if (None in row or None in row.values() or row['mode']!=mode or not row['customer'].strip()
+            or not row['event'].strip() or not row['kind'].strip() or row['event'] in expected
             or not re.fullmatch('[0-9]+',row['created']) or not start<=int(row['created'])<end
             or not re.fullmatch('[0-9]+',row['amount'])):
             raise ValueError('Invalid or repeated event on row '+str(n))
@@ -27,14 +27,18 @@ def compare(db,stream,mode,start,end):
     query="""SELECT p.mode,p.event,b.event,b.created,p.customer,p.subscription,p.invoice,p.currency,p.amount
              FROM payment_log p JOIN billing_events b ON b.id=p.event
              WHERE p.mode=? AND b.created>=? AND b.created<?"""
-    local={r[1]:dict(zip(FIELDS,map(str,r))) for r in db.execute(query,(mode,start,end))}
+    local={}
+    for r in db.execute(query,(mode,start,end)):
+        if r[1] in local:
+            raise ValueError('Repeated local event in reconciliation window')
+        local[r[1]]=dict(zip(FIELDS,('' if v is None else str(v) for v in r)))
     issues=[]
     for key in sorted(set(expected)|set(local)):
         if key not in local:fields=['missing locally']
         elif key not in expected:fields=['missing in export']
         else:
             fields=[k for k in FIELDS if expected[key][k]!=local[key][k]]
-            if local[key]['kind']=='charge.refunded' and not local[key]['invoice']:
+            if local[key]['kind']=='charge.refunded' and not local[key]['invoice'].strip():
                 fields.append('unlinked refund')
         if fields:issues.append(dict(event=key,check=fields))
     return dict(mode=mode,start=start,end=end,provider=len(expected),recorded=len(local),
