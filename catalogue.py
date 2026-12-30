@@ -14,7 +14,7 @@ NOTES={
 'Citrus':'Bergamot, mandarin and lemon range from bitter peel to sweet pulp. Distinguish a composed fragrance from a specific botanical extract.',
 'Spicy':'Cinnamon, clove and cardamom can read warm or cool. Specify spice intensity and ask for the exact composition reference.'}
 def search(v):
-    return '<form class="search" action="/search"><input aria-label="Search scents, suppliers or guides" type="search" name="q" list="suggestions" autocomplete="off" placeholder="Search lavender, oud, a supplier…" value="'+e(v.q.get('q',''))+'"><datalist id="suggestions"></datalist><button>Search</button></form>'
+    return '<form class="search" role="search" action="/search"><input aria-label="Search scents, suppliers or guides" type="search" name="q" list="suggestions" autocomplete="off" placeholder="Search oils or suppliers…" value="'+e(v.q.get('q',''))+'"><datalist id="suggestions"></datalist><button>Search</button></form>'
 def quote_link(shop='',item=''):
     return action('/request-quote?'+urlencode(dict(shop=shop,item=item)),'Request a quote')
 def oilcard(v,k,pack=''):
@@ -38,9 +38,30 @@ def home(v):
     if variants:
         candidates=', '.join(variants+['/studio.webp 1200w'])
         responsive=f' srcset="{candidates}" sizes="(max-width: 740px) 91vw, (max-width: 1070px) 42vw, (max-width: 1340px) 46vw, 616px"'
-    hero='<section class="hero"><div><small>Fragrance sourcing directory</small><h1>Find your next<br><em>fragrance oil.</em></h1><p>Compare pack prices, explore scent families and connect with suppliers across '+str(len(v.countries))+' countries.</p>'+search(v)+'<div class="popular">Popular &nbsp; '+''.join(a('/oils/'+x,x.title())for x in ('lavender','vanilla','sandalwood'))+'</div></div><figure class="studio"><figcaption>Fragrance oil sourcing<br>Compare packs by weight or volume</figcaption><img src="/studio.webp"'+responsive+' width="1200" height="800" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></figure></section>'
-    shortcuts=grid([card('/suppliers',str(len(v.shops))+' suppliers','Find a source by country and minimum order','01  /  Directory'),card('/scents',str(len(v.families))+' scent families','Explore notes from aquatic to woody','02  /  Discover'),card('/fragrance-oil-calculator','Fragrance calculator','Scale a batch by weight or volume','03  /  Maker tools')])
-    return hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16&unit=oz','All oils →')+'</div>'+sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')+grid(oilcard(v,k,'16 oz')for k in ('/oils/lavender','/oils/amber','/oils/rose'))+h('Start sourcing')+a('/research','Compare country data')+' · '+a('/faq','Buyer questions')+grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items()if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils'))
+    scope='Compare pack prices' if any(r['current'] for r in v.prices) else 'Compare historical pack prices'
+    popular=''.join(a('/oils/'+x,x.title()) for x in ('lavender','vanilla','sandalwood'))
+    hero=f"""<section class="hero"><div><small>Fragrance oil directory</small>
+        <h1>Compare oils.<br><em>Find suppliers.</em></h1>
+        <p>{scope} for {len(v.scents)} fragrance oils. Find suppliers across {len(v.countries)} countries and request a fresh quote.</p>
+        {search(v)}<div class="popular">Try {popular}</div></div>
+        <figure class="studio"><figcaption>Fragrance oil sourcing<br>Compare packs by weight or volume</figcaption>
+        <img src="/studio.webp"{responsive} width="1200" height="800" alt="Perfume bottles with jasmine flowers and citrus" fetchpriority="high"></figure></section>"""
+    tools=[
+        ('/suppliers',f'{len(v.shops)} suppliers','Browse by location and minimum order','<circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M6 8q10 5 20 0M6 24q10-5 20 0"/>'),
+        ('/scents',f'{len(v.families)} scent families','Explore notes from citrus to woody','<path d="M16 28Q2 28 2 13Q16 14 16 28ZM16 28Q30 28 30 13Q16 14 16 28ZM11 14Q10 8 16 3Q22 8 21 14M16 12v15"/>'),
+        ('/fragrance-oil-calculator','Batch calculator','Scale a blend by weight or volume','<path d="M10 3h12M13 3v10L4 26q-1 3 3 3h18q4 0 3-3l-9-13V3M9 20h14"/><circle cx="15" cy="24" r="1"/>')]
+    shortcuts='<div class="sourcing">'+''.join(
+        f'<a href="{url}"><svg aria-hidden="true" viewBox="0 0 32 32">{icon}</svg><span><strong>{title}</strong>{note}</span></a>'
+        for url,title,note,icon in tools)+'</div>'
+    answers=''.join(f'<details><summary>{e(question)}</summary><p>{e(answer)}</p>{a(path,v.titles[path])}</details>'
+        for _,question,answer,path in research.QUESTIONS[:3])
+    return (hero+shortcuts+'<div class="row">'+h('Compare 16 oz bottles')+a('/oils?size=16&unit=oz','All oils →')+'</div>'
+        +sub('USD per bottle by weight, before delivery. Historical prices need a fresh quote.')
+        +grid(oilcard(v,k,'16 oz') for k in ('/oils/lavender','/oils/amber','/oils/rose'))
+        +'<div class="row">'+h('Buyer questions')+a('/faq','All answers →')+'</div>'+answers
+        +h('Start sourcing')+a('/research','Compare country data')+' · '+a('/request-quote','Request a quote')
+        +grid(card(k,x['title'],x['summary'],'Guide') for k,x in EDIT.items() if k in ('/guides/what-is-ifra','/guides/how-to-choose-fragrance-oil-supplier','/guides/bulk-fragrance-oils')))
+
 def directory(v):
     p=v.path;q=v.q
     if p=='/suppliers-in':return grid(card('/suppliers-in/'+slug(c),c,str(sum(i['country']==c for i in v.shops.values()))+' listed','Supplier location')for c in v.countries)+a('/suppliers-in/united-arab-emirates','UAE research pilot')
@@ -179,7 +200,7 @@ def oils(v):
             out+=h(question)+sub(answer)
         out+=a('/faq','More buyer questions')+' · '+a('/research','Check coverage')
     filters=select('oil','Scent',{'':'All oils',**{k:x['name']for k,x in v.scents.items()}},item) if p not in v.scents else ''
-    filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 and under 16','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',['','oz','fl oz'],q.get('unit'))+select('state','Status',['','available','historical','stale','unavailable'],q.get('state'))
+    filters+=select('size','Pack size',{'':'All sizes','small':'Up to 4','mid':'Over 4 and under 16','16':'Exactly 16','large':'Over 16'},size)+select('unit','Unit',{'':'All units','oz':'oz · weight','fl oz':'fl oz · volume'},q.get('unit'))+select('state','Status',{'':'All statuses','available':'Available','historical':'Historical','stale':'Stale','unavailable':'Unavailable'},q.get('state'))
     out+='<form class="filters">'+filters+'<button>Compare</button>'+a(p,'Clear')+'</form>'
     if p=='/oils':out+=sub('Check total spend first. A 400 oz pack and a 16 oz bottle have very different purchase costs.')
     rows=[r for r in v.prices if pack_matches(r,item,q)]
@@ -201,7 +222,7 @@ def oils(v):
         v.desc=f"{v.title}. {coverage}. {current_count} listed as available."
         if rows:v.desc+=' Last checked '+max(x['checked'] for x in rows)+'.'
         if not current_count:v.desc+=' Request a fresh quote.'
-        out+=sub(summary)
+        out+='<div class="evidence">'+sub(summary)+quote_link(item=item)+'</div>'
         if len(suppliers)==1:
             out+=tag('Single supplier')+sub('This selection has no competing seller. Use the price as a reference only.')
         for measure in ('oz','fl oz'):

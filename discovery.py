@@ -79,7 +79,13 @@ def metadata(v,brand):
             {'@type':'ListItem','position':i,'name':v.titles[k] if k!='/' else 'Home','item':base+k}
             for i,k in enumerate(trail,1)]})
     entity=None
-    if v.path=='/data':
+    if v.path=='/faq':
+        from research import questions
+        page['@type']='FAQPage'
+        page['mainEntity']=[{'@type':'Question','name':r['question'],'@id':url+'#'+r['key'],
+            'acceptedAnswer':{'@type':'Answer','text':r['answer'],'citation':base+r['path']}}
+            for r in questions(v)]
+    elif v.path=='/data':
         entity={'@type':'Dataset','name':'Fragrance oil supplier directory',
                 'description':description(v),'url':url,'license':'https://creativecommons.org/licenses/by/4.0/',
                 'isBasedOn':'https://fragranceoils.com/data','creator':{'@type':'Organization','name':'FragranceOils.com'},'publisher':publisher,
@@ -121,8 +127,11 @@ def metadata(v,brand):
     data=json.dumps({'@context':'https://schema.org','@graph':graph}).replace('<',r'\u003c')
     social={'og:url':url,'og:type':'article' if v.schema=='Article' else 'website',
             'og:description':description(v),'og:site_name':brand,'og:image':base+'/studio.webp',
-            'og:image:alt':'Perfume bottles with jasmine flowers and citrus'}
-    return ('<link rel="canonical" href="'+escape(url)+'">'+
+            'og:image:width':'1200','og:image:height':'800','og:image:alt':'Perfume bottles with jasmine flowers and citrus'}
+    feeds={'/faq':'faq','/research':'research','/suppliers':'suppliers','/oils':'scents'}
+    alternate=('<link rel="alternate" type="application/json" href="'+base+'/api/'+feeds[v.path]+'">'
+               if v.path in feeds else '')
+    return alternate+('<link rel="canonical" href="'+escape(url)+'">'+
             ''.join(f'<meta property="{k}" content="{escape(x)}">' for k,x in social.items())+
             '<meta name="twitter:card" content="summary_large_image">'+
             '<script type="application/ld+json">'+data+'</script>')

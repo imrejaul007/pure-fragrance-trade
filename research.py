@@ -205,7 +205,7 @@ def faq(v):
          '<button>Find answers</button></form>')
     if query:out+=sub(str(len(matches))+(' result' if len(matches)==1 else ' results'))+a('/faq','Clear search')
     if not matches:return out+sub('No answers found. Try a pack size or a single word such as delivery.')+a('/contact','Ask the directory')
-    out+='<div class="tabs" role="navigation" aria-label="Questions">'+''.join(a('#'+key,q) for key,q,_,_ in matches)+'</div>'
+    out+=('<details open>' if len(matches)<=5 else '<details>')+'<summary>Browse '+str(len(matches))+' questions</summary><div class="tabs" role="navigation" aria-label="Questions">'+''.join(a('#'+key,q) for key,q,_,_ in matches)+'</div></details>'
     for key,q,answer,path in matches:
         out+='<section id="'+key+'">'+h(q)+sub(answer)+a(path,v.titles[path])+'</section>'
     return out

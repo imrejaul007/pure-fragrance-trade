@@ -74,6 +74,20 @@ class DiscoveryTests(unittest.TestCase):
             self.assertIn(b'noindex',c.call('/'))
             self.assertEqual(len(ElementTree.fromstring(c.call('/sitemap.xml'))),0)
 
+    def test_answer_and_feed_discovery(self):
+        body=self.client.call('/faq').decode()
+        graph=json.loads(re.search(r'application/ld\+json">(.*?)</script>',body)[1])['@graph']
+        answers=next(item['mainEntity'] for item in graph if item['@type']=='FAQPage')
+        self.assertTrue(answers)
+        from html import unescape
+        for answer in answers:
+            self.assertIn(answer['name'],unescape(body))
+            self.assertIn(answer['acceptedAnswer']['text'],unescape(body))
+            self.assertIn('id="'+answer['@id'].split('#')[-1]+'"',body)
+        for path,api in [('faq','faq'),('research','research'),('suppliers','suppliers'),('oils','scents')]:
+            self.assertIn('href="https://example.org/api/'+api+'"',self.client.call('/'+path).decode())
+        self.assertNotIn(b'FAQPage',self.client.call('/faq?q=pack'))
+
     def test_metadata(self):
         for path,kind in [('/data','Dataset'),('/suppliers','ItemList'),('/suppliers/aldrome','Organization')]:
             body=self.client.call(path).decode()

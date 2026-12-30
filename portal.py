@@ -152,6 +152,7 @@ class RequestView:
         nav={'/oils':'Compare prices','/suppliers':'Suppliers','/scents':'Scents','/guides':'Guides','/recipes':'Recipes','/fragrance-oil-calculator':'Calculator'}
         links=''.join(a(k,l,'active' if path==k or path.startswith(k+'/') else '') for k,l in nav.items())
         top='<header><div class="wrap top">'+logo+'<nav id="nav">'+links+a('/suppliers-in','Countries','mobile')+a('/shop','Perfume & gifts','mobile')+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="Switch light and dark theme">◐</button>'+a('/account' if self.user else '/sign-in','Account' if self.user else 'Sign in','button outline')+'<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle menu">☰</button></div></div></header>'
+        top=top.replace('</nav>',a('/request-quote','Request a quote','quote')+'</nav>')
         foot={'Explore':['/oils','/compare','/suppliers','/suppliers-in','/scents','/search'],'Resources':['/research','/faq','/guides','/recipes','/shop','/fragrance-oil-calculator','/data','/data/changelog','/help'],'Directory':['/about','/contact','/request-quote','/pricing','/suppliers/claim','/report-correction','/drafts'],'Standards':['/methodology','/verification','/editorial-policy','/disclosures','/privacy','/cookies','/terms','/accessibility']}
         bottom='<footer><div class="wrap"><div class="foot">'+''.join('<div><strong>'+k+'</strong>'+''.join(a(x,self.titles.get(x,CORE.get(x,x)))for x in items)+'</div>' for k,items in foot.items())+'</div><div class="credits">'+logo+'<span>Supplier and usage data adapted from '+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</span></div></div></footer>'
         desc=discovery.description(self)
@@ -167,7 +168,9 @@ class RequestView:
             head=head.replace('<html lang="ar">','<html lang="ar" dir="rtl">')
             logo=logo.replace('href="/"','href="/ar" dir="ltr"')
             top='<header><div class="wrap top">'+logo+'<nav id="nav">'+''.join(a(k,l) for k,l in LABELS.items())+'</nav><div class="tools">'+switch(self)+'<button id="theme" aria-label="تغيير مظهر الموقع">◐</button><button id="menu" aria-controls="nav" aria-expanded="false" aria-label="القائمة">☰</button></div></div></header>'
+            top=top.replace('</nav>',a('/ar/request-quote','طلب عرض سعر','quote')+'</nav>')
             crumbs=('<div class="crumb">'+a('/ar','الرئيسية')+'</div>' if path!='/ar' else '')+'<h1>'+e(self.title)+'</h1>'
+            if path=='/ar':crumbs=''
             bottom='<footer><div class="wrap"><div class="tabs">'+''.join(a(k,l) for k,l in LABELS.items())+'</div>'+a('/privacy','الخصوصية بالإنجليزية')+' · '+a('/contact','تواصل معنا بالإنجليزية')+sub('بيانات المورّدين مقتبسة بتصرّف من المصدر التالي')+a('https://fragranceoils.com/data','FragranceOils.com')+' · '+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</div></footer>'
             return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">انتقل إلى المحتوى</a>'+top+'<main class="wrap" id="main" dir="rtl">'+crumbs+body+'</main>'+bottom+'</body></html>'
         return head+'<body data-metrics="'+metrics+'"><a class="skip" href="#main">Skip to content</a>'+top+'<main class="wrap" id="main"'+(' dir="rtl"' if ar else '')+'>'+crumbs+body+'</main>'+bottom+'</body></html>'
