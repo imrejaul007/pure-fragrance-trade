@@ -64,6 +64,9 @@ def arabic(v):
     out=tag('نسخة تجريبية')+sub('تحقّق من رمز المنتج وسعر العبوة وبلد الإرسال قبل الشراء. يمكنك طلب عرض سعر بالعربية.')
     out+=a('/ar/request-quote','طلب عرض سعر')
     if p=='/ar':
+        out=('<section class="hero"><div><small>دليل التوريد</small><h1>'+e(v.title)+'</h1>'+out+
+             '</div><figure class="studio"><figcaption>زيوت العطور</figcaption>'
+             '<img src="/studio.webp" width="1200" height="800" alt="زيوت عطرية مع الياسمين والحمضيات" fetchpriority="high"></figure></section>')
         return out+grid([card('/ar/suppliers','ابحث عن مورّد','تصفّح حسب البلد أو اسم الشركة.'),
             card('/ar/oils','قارن أسعار العبوات','افصل الوزن عن الحجم وتحقّق من تاريخ تسجيل السعر.'),
             card('/ar/scents','العائلات العطرية'),card('/ar/suppliers-in','الموردون حسب البلد'),
